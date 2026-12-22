@@ -143,13 +143,67 @@ function Shell() {
         {route.page === "desk" && <AgentDesk />}
         {route.page === "calls" && <Interactions openId={route.id} />}
         {route.page === "analytics" && <Analytics />}
-        {route.page === "demo" && <DemoControls />}
+        {route.page === "demo" && <DemoGate />}
       </main>
     </div>
   );
 }
 
+// Demo controls show one-time codes and can break or reset calls, so they always need the
+// password, even when the rest of the console is open to everyone.
+function DemoGate() {
+  const [auth, setAuth] = useState<"checking" | "ok" | "needed">("checking");
+  useEffect(() => {
+    api
+      .fault()
+      .then(() => setAuth("ok"))
+      .catch((e) => setAuth(e instanceof AuthRequired ? "needed" : "ok"));
+  }, []);
+  if (auth === "checking") return null;
+  if (auth === "needed")
+    return (
+      <div className="demo-gate">
+        <PasswordForm
+          title="Demo controls"
+          text="One-time codes, faults and resets need the console password."
+          button="Open demo controls"
+          onDone={() => setAuth("ok")}
+        />
+      </div>
+    );
+  return <DemoControls />;
+}
+
 function Login({ onDone }: { onDone: () => void }) {
+  return (
+    <div className="login">
+      <a className="wordmark" href="#/">
+        <img className="logo" src={`${import.meta.env.BASE_URL}logo-wordmark.png`} alt="AU Sathi" width={107} height={36} />
+      </a>
+      <PasswordForm
+        title="Bank team console"
+        text="Watch calls as they happen, take handoffs and check the audit chain. All customers are synthetic."
+        button="Open the console"
+        onDone={onDone}
+        homeLink
+      />
+    </div>
+  );
+}
+
+function PasswordForm({
+  title,
+  text,
+  button,
+  onDone,
+  homeLink = false,
+}: {
+  title: string;
+  text: string;
+  button: string;
+  onDone: () => void;
+  homeLink?: boolean;
+}) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
@@ -162,25 +216,22 @@ function Login({ onDone }: { onDone: () => void }) {
     }
   };
   return (
-    <div className="login">
-      <a className="wordmark" href="#/">
-        <img className="logo" src={`${import.meta.env.BASE_URL}logo-wordmark.png`} alt="AU Sathi" width={107} height={36} />
-      </a>
-      <form className="login-form" onSubmit={submit}>
-        <h1>Bank team console</h1>
-        <p className="muted">Watch calls as they happen, take handoffs and check the audit chain. All customers are synthetic.</p>
-        <label className="field">
-          Console password
-          <input className="input" type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
-        </label>
-        {error && <p className="error-line" role="alert">{error}</p>}
-        <button className="btn primary big" type="submit" disabled={!password}>
-          Open the console
-        </button>
+    <form className="login-form" onSubmit={submit}>
+      <h1>{title}</h1>
+      <p className="muted">{text}</p>
+      <label className="field">
+        Console password
+        <input className="input" type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
+      </label>
+      {error && <p className="error-line" role="alert">{error}</p>}
+      <button className="btn primary big" type="submit" disabled={!password}>
+        {button}
+      </button>
+      {homeLink && (
         <a className="site-link" href="#/">
           Back to the home page
         </a>
-      </form>
-    </div>
+      )}
+    </form>
   );
 }

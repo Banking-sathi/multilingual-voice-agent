@@ -136,14 +136,18 @@ async def check_factor(
     s.failed_attempts += 1
     await ctx.sessions.save(s, "failed_attempts")
     limit = ctx.policy.limits.verification_attempts
+    # Across calls, not just this one: hanging up and calling again must not reset the count
+    # (security review, 22 Dec 2026).
+    window = ctx.policy.limits.verification_lockout_minutes
+    failures = max(s.failed_attempts, await ctx.sessions.recent_failures(s.cif_id, window))
     await ctx.audit.write(
         s.interaction_id,
         actor=Actor.CONTROL,
         type=EventType.AUTH_FAILED,
         auth_level=int(s.auth_level),
-        result_summary={**summary, "attempt": s.failed_attempts},
+        result_summary={**summary, "attempt": failures},
     )
-    if s.failed_attempts >= limit:
+    if failures >= limit:
         await ctx.sessions.lock_customer(s, ctx.policy.limits.verification_lockout_minutes)
         s.awaiting = None
         await ctx.sessions.save(s, "awaiting")
@@ -162,7 +166,7 @@ async def check_factor(
         ResultStatus.DENIED,
         ReasonCode.VERIFICATION_FAILED,
         say=phrases.verify_failed(ctx.hindi),
-        data={"attempts_left": limit - s.failed_attempts},
+        data={"attempts_left": limit - failures},
     )
 
 
@@ -189,6 +193,7 @@ async def issue_otp(ctx: ToolContext) -> ToolResult:
         f"SIMULATED SMS: {code} is your AU one-time code. Valid for {ttl // 60} minutes. "
         "Never share it with anyone, including bank staff.",
         ttl,
+        call_id=s.call_id,
     )
     s.awaiting = "otp"
     await ctx.sessions.save(s, "awaiting")

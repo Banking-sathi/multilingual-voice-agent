@@ -66,12 +66,21 @@ async def new_call(body: CallRequest, request: Request, db: DbDep) -> dict:
     if body.customer and body.customer not in demo_reset.DEMO_CIFS:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not a demo customer")
     client = request.client.host if request.client else "unknown"
+    if body.customer and await _on_a_call(db, body.customer, phone_only=True):
+        # The desk only knows the page's own calls; a phone call as this customer would share
+        # their cards and their one-time codes (security review, 22 Dec 2026).
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Someone is on a phone call as this customer. Pick another.",
+        )
     try:
         ticket = web_calls.issue(body.customer, client)
     except Busy as exc:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, str(exc)) from None
     fresh = False
-    if body.customer and body.fresh and not await _on_a_call(db, body.customer):
+    # Fresh data only when nobody has called as this customer lately: otherwise the next
+    # visitor would silently undo a judge's block, and their follow-up call would hear "active".
+    if body.customer and body.fresh and not await _called_lately(db, body.customer):
         await demo_reset.restore_customer(db, body.customer)
         fresh = True
     log.info("demo page call issued (%s, %s)", body.customer or "not a customer",
@@ -80,12 +89,25 @@ async def new_call(body: CallRequest, request: Request, db: DbDep) -> dict:
             "fresh": fresh}  # fmt: skip
 
 
-async def _on_a_call(db, cif_id: str) -> bool:
-    """A phone call in progress as this customer (the desk only knows the page's calls)."""
+async def _on_a_call(db, cif_id: str, phone_only: bool = False) -> bool:
+    """A call in progress as this customer (the desk only knows the page's calls)."""
     async with db.acquire() as conn:
         return bool(await conn.fetchval(
             "SELECT count(*) FROM control.sessions WHERE cif_id = $1 AND ended_at IS NULL"
-            f" AND started_at > now() - interval '{demo_reset.LIVE_MINUTES} minutes'",
+            f" AND started_at > now() - interval '{demo_reset.LIVE_MINUTES} minutes'"
+            " AND (NOT $2 OR channel <> 'browser')",
+            cif_id, phone_only,
+        ))  # fmt: skip
+
+
+RECENT_MINUTES = 10  # a call this recent keeps the customer's data as the caller left it
+
+
+async def _called_lately(db, cif_id: str) -> bool:
+    async with db.acquire() as conn:
+        return bool(await conn.fetchval(
+            "SELECT count(*) FROM control.sessions WHERE cif_id = $1"
+            f" AND started_at > now() - interval '{RECENT_MINUTES} minutes'",
             cif_id,
         ))  # fmt: skip
 
@@ -131,12 +153,12 @@ async def call_sms(call_id: str, t: Secret, db: DbDep) -> list[dict]:
     if ticket.cif_id is None:
         return []
     otps = [{"body": m.body, "kind": "otp", "sent_at": m.created}
-            for m in inbox.for_customer(ticket.cif_id)]  # fmt: skip
+            for m in inbox.for_call(ticket.call_id)]  # fmt: skip
     async with db.acquire() as conn:
         rows = await conn.fetch(
             "SELECT body, kind, extract(epoch FROM created_at) AS sent_at"
-            " FROM control.notifications WHERE cif_id = $1"
-            " AND created_at > now() - interval '15 minutes' ORDER BY created_at DESC LIMIT 20",
-            ticket.cif_id,
+            " FROM control.notifications WHERE call_id = $1"
+            " ORDER BY created_at DESC LIMIT 20",
+            ticket.call_id,
         )
     return sorted(otps + [dict(r) for r in rows], key=lambda m: -float(m["sent_at"]))

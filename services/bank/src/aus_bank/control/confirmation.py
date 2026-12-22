@@ -28,11 +28,17 @@ NO = {
     "no", "nope", "nah", "dont", "don't", "cancel", "stop", "nahi", "nahin", "nai", "na",
     "mat", "ruko", "ruk", "rukiye", "रद्द",
     "नहीं", "नही", "ना", "मत", "रुको", "रुकिए", "मना",
+    # Negators (security review, 22 Dec): "not okay", "I'm not sure", "that's wrong", and
+    # Marathi नाही / नको. With a yes word beside them the reply is unclear, never yes.
+    "not", "never", "wrong", "isn't", "isnt", "galat", "गलत", "नाही", "नको", "nako",
 }  # fmt: skip
 # Words that turn a yes into a question or a condition.
 HEDGES = {
     "but", "wait", "which", "what", "why", "lekin", "par", "magar", "kaunsa", "kaun", "kya",
     "kyun", "pehle", "लेकिन", "पर", "मगर", "कौनसा", "कौन", "क्या", "क्यों", "पहले",
+    # Postponed or doubtful: "do it later", "maybe", "hold on", "first tell me", "kal".
+    "later", "maybe", "perhaps", "hold", "first", "before", "tomorrow", "mind",
+    "baad", "kal", "shayad", "बाद", "कल", "शायद",
 }  # fmt: skip
 # Words that carry no answer and may appear in either kind of reply.
 FILLER = {"do", "kar", "ji", "please", "go", "ahead", "दो", "कर", "जी",

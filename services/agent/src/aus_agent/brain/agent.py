@@ -147,7 +147,7 @@ class TextAgent:
     # --- caller input ----------------------------------------------------------
     async def say(self, text: str) -> str:
         """One spoken caller turn (in text mode: one typed line)."""
-        red = redact(text)
+        red = redact(text, strict=self.state.awaiting_keypad)
         if red.changed:
             await self.bank.event(
                 self.call_id,
@@ -300,6 +300,10 @@ class TextAgent:
         if tool is ToolName.PREPARE_CARD_ACTION and result.status is ResultStatus.OK:
             self.state.readback_text = result.say
             self.state.pending_id = result.data.get("pending_id")
+            # Consent must come after the read-back: the request itself ("block kar do") is
+            # not an answer to it (security review, 22 Dec 2026).
+            self.state.last_user_transcript, self.state.last_keypad_digit = None, None
+        self._track_verification(result)
         if tool is ToolName.CONFIRM_CARD_ACTION:
             self.state.last_keypad_digit = None
             if (
@@ -323,6 +327,19 @@ class TextAgent:
         if tool is ToolName.END_CALL and result.status is ResultStatus.OK:
             self.state.ended = True
         return for_llm(result)
+
+    def _track_verification(self, result) -> None:
+        reason = result.reason.value if result.reason else None
+        if result.data.get("expect_keypad"):
+            self.state.awaiting_keypad = True
+        if (
+            result.data.get("verified")
+            or result.data.get("step_up")
+            or reason in ("VERIFICATION_LOCKED",)
+        ):
+            self.state.awaiting_keypad = False
+        if reason == "ALREADY_DONE":
+            self.guard.already_done = True
 
     # --- preview languages ---------------------------------------------------------
     async def localise(self, text: str) -> str:

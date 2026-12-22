@@ -26,28 +26,54 @@ _LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost", "testclient"}
 CONSOLE_COOKIE = "aus_console"
 
 
-def require_console_access(
-    request: Request,
-    x_console_password: Annotated[str | None, Header()] = None,
-    settings: BankSettings = Depends(get_settings),
-) -> None:
-    """Console and demo routes. With no password configured they answer only on localhost,
-    so an ngrok tunnel never exposes fault injection or customer bindings. The password comes
-    in a header, or in the cookie POST /console/login sets (the browser's live feed cannot
-    send headers). CONSOLE_OPEN turns the check off for everyone: the hackathon site, where
-    judges open the console without a password and all data is synthetic."""
-    if settings.console_open:
-        return
+def console_cookie_value(password: str) -> str:
+    """The login cookie holds a keyed hash of the password, never the password itself, so a
+    copied cookie does not reveal it (security review, 22 Dec 2026)."""
+    return hmac.new(password.encode(), b"aus-console-cookie-v1", "sha256").hexdigest()
+
+
+def _check_password(request: Request, supplied_header: str | None, settings: BankSettings) -> None:
+    """With no password configured, answer only on localhost, so an ngrok tunnel never exposes
+    fault injection or customer bindings. The password comes in a header, or in the cookie
+    POST /console/login sets (the browser's live feed cannot send headers)."""
     expected = settings.console_password.get_secret_value()
     if expected:
-        supplied = x_console_password or request.cookies.get(CONSOLE_COOKIE) or ""
-        if not hmac.compare_digest(supplied, expected):
+        if supplied_header is not None:
+            ok = hmac.compare_digest(supplied_header, expected)
+        else:
+            cookie = request.cookies.get(CONSOLE_COOKIE) or ""
+            ok = hmac.compare_digest(cookie, console_cookie_value(expected))
+        if not ok:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "console password required")
         return
     client = request.client.host if request.client else ""
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded or client not in _LOCAL_HOSTS:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "set CONSOLE_PASSWORD for remote access")
+
+
+def require_console_access(
+    request: Request,
+    x_console_password: Annotated[str | None, Header()] = None,
+    settings: BankSettings = Depends(get_settings),
+) -> None:
+    """Console routes (reading calls, the agent desk). CONSOLE_OPEN turns the check off for
+    everyone: the hackathon site, where judges open the console without a password and all
+    data is synthetic."""
+    if settings.console_open:
+        return
+    _check_password(request, x_console_password, settings)
+
+
+def require_demo_access(
+    request: Request,
+    x_console_password: Annotated[str | None, Header()] = None,
+    settings: BankSettings = Depends(get_settings),
+) -> None:
+    """Demo controls: one-time codes, faults, bindings and resets. Always the password, even
+    with CONSOLE_OPEN: an open /demo/sms showed every live one-time code, which made the
+    step-up check worthless (security review, 22 Dec 2026)."""
+    _check_password(request, x_console_password, settings)
 
 
 def get_sessions(request: Request) -> Any:

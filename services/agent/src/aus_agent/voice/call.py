@@ -37,7 +37,7 @@ from pipecat.services.llm_service import FunctionCallParams
 from pipecat.services.settings import ServiceSettings
 from pipecat.transports.base_transport import BaseTransport
 from pipecat.turns.user_mute import FunctionCallUserMuteStrategy
-from pipecat.turns.user_start import MinWordsUserTurnStartStrategy, VADUserTurnStartStrategy
+from pipecat.turns.user_start import VADUserTurnStartStrategy
 from pipecat.turns.user_stop import ExternalUserTurnStopStrategy, SpeechTimeoutUserTurnStopStrategy
 from pipecat.turns.user_turn_strategies import (
     StrategyMode,
@@ -79,6 +79,7 @@ from aus_agent.voice.processors import (
     SpeechMonitor,
     fallback_sentence,
 )
+from aus_agent.voice.turns import BackchannelAwareStartStrategy
 from aus_shared.envelope import ResultStatus
 from aus_shared.events import CallChannel, Disposition
 from aus_shared.tools import ToolName, ToolStage
@@ -93,6 +94,28 @@ FILLERS = {
     ReplyLanguage.ENGLISH: "One moment.",
     ReplyLanguage.HINDI: "जी, एक second।",
     ReplyLanguage.HINGLISH: "जी, एक second।",
+}
+# A silent caller (Pipecat's idle event, 15 s after the agent stops speaking). Twice "are you
+# there?", then a polite close. Before, nothing happened: the line stayed open in silence.
+IDLE_PROMPTS = 2
+IDLE_SECONDS = 15.0
+STILL_THERE = {
+    ReplyLanguage.ENGLISH: "Are you still there? I'm listening.",
+    ReplyLanguage.HINDI: "क्या आप line पर हैं? मैं सुन रही हूँ।",
+    ReplyLanguage.HINGLISH: "क्या आप line पर हैं? मैं सुन रही हूँ।",
+}
+STILL_THERE_KEYPAD = {
+    ReplyLanguage.ENGLISH: "Please type the digits on your keypad, then press hash.",
+    ReplyLanguage.HINDI: "कृपया अंक keypad पर डालिए, फिर hash दबाइए।",
+    ReplyLanguage.HINGLISH: "कृपया अंक keypad पर डालिए, फिर hash दबाइए।",
+}
+IDLE_GOODBYE = {
+    ReplyLanguage.ENGLISH: "I can't hear anything, so I'll end this call now. Please call again "
+    "any time. Goodbye!",
+    ReplyLanguage.HINDI: "मुझे आपकी आवाज़ नहीं आ रही, इसलिए मैं यह call अभी समाप्त कर रही हूँ। "
+    "आप कभी भी दोबारा call कर सकते हैं। नमस्ते!",
+    ReplyLanguage.HINGLISH: "मुझे आपकी आवाज़ नहीं आ रही, इसलिए मैं यह call अभी समाप्त कर रही हूँ। "
+    "आप कभी भी दोबारा call कर सकते हैं। नमस्ते!",
 }
 FILLER_TOOLS = {
     ToolName.GET_ACCOUNT_BALANCE,
@@ -152,6 +175,9 @@ class VoiceCall:
         self.interaction_id: str | None = None
         self.latencies_ms: list[float] = []
         self._first_words = True
+        self._idle_count = 0  # "are you there?" prompts since the caller last spoke
+        self.last_key_at = 0.0  # monotonic time of the last keypad press
+        self._abandoned = False
         self._spoken_this_turn: list[str] = []  # server sentences played since the caller spoke
         # Transcript lines for the console, sent in order by one background task.
         self._turn_queue: asyncio.Queue | None = None
@@ -179,7 +205,11 @@ class VoiceCall:
 
     async def end_session(self) -> None:
         disposition = (
-            Disposition.TRANSFERRED if self.state.transfer_requested else Disposition.ANSWERED
+            Disposition.TRANSFERRED
+            if self.state.transfer_requested
+            else Disposition.ABANDONED
+            if self._abandoned
+            else Disposition.ANSWERED
         )
         await self._close_transcript()
         latency: dict[str, float] = {}
@@ -299,7 +329,8 @@ class VoiceCall:
                 user_turn_strategies=UserTurnStrategies(
                     start=[
                         VADUserTurnStartStrategy(),
-                        MinWordsUserTurnStartStrategy(min_words=2, use_interim=True),
+                        # Two real words, or one stop word; 'haan', 'hmm' do not count.
+                        BackchannelAwareStartStrategy(min_words=2, use_interim=True),
                     ],
                     stop=[
                         ExternalUserTurnStopStrategy(timeout=0.3, wait_for_transcript=True),
@@ -315,9 +346,14 @@ class VoiceCall:
                 # while a tool runs are dropped, so they cannot start a second reply (observed
                 # 14 Dec: an 'okay' during transfer_to_human announced the transfer twice).
                 user_mute_strategies=[ReadbackMuteStrategy(self), FunctionCallUserMuteStrategy()],
-                user_idle_timeout=15.0,
+                user_idle_timeout=IDLE_SECONDS,
             ),
         )
+
+        @user_agg.event_handler("on_user_turn_idle")
+        async def _idle(aggregator) -> None:
+            await self.on_idle()
+
         latency = UserBotLatencyObserver()
 
         @latency.event_handler("on_latency_breakdown")
@@ -392,6 +428,25 @@ class VoiceCall:
         self.note_agent_text(text)
         await self.worker.queue_frame(TTSSpeakFrame(text))
 
+    async def on_idle(self) -> None:
+        """The caller has said nothing for a while after the agent finished speaking."""
+        if self.state.ended or self.state.transfer_phase or self.state.readback_phase:
+            return
+        if time.monotonic() - self.last_key_at < IDLE_SECONDS:
+            return  # typing on the keypad; a part entry is submitted and answered anyway
+        self._idle_count += 1
+        lang = self.lang.current
+        if self._idle_count <= IDLE_PROMPTS:
+            table = STILL_THERE_KEYPAD if self.state.awaiting_keypad else STILL_THERE
+            await self.speak(await self.localise(table.get(lang, table[ReplyLanguage.ENGLISH])))
+            return
+        logger.info(f"Call {self.call_id}: caller silent; closing the call")
+        self._abandoned = True
+        self.state.ended, self.state.closing_phase = True, "queued"
+        self.worker.create_task(self._hang_up_anyway(), name="hang-up-fallback")
+        text = IDLE_GOODBYE.get(lang, IDLE_GOODBYE[ReplyLanguage.ENGLISH])
+        await self.speak(await self.localise(text))
+
     # --- events from processors ------------------------------------------------------
     async def on_caller_words(self, red: Redaction) -> str | None:
         """Returns a language note to add before this utterance, if any."""
@@ -401,9 +456,13 @@ class VoiceCall:
                 "secret.redacted",
                 {"count": red.secrets + red.long_numbers, "kinds": red.kinds},
             )
-        self.state.last_user_transcript = red.text
-        self.state.last_keypad_digit = None
+        if self.state.readback_phase is None:
+            # Words said while a read-back plays are muted downstream; they are not an answer
+            # to it either (security review, 22 Dec 2026).
+            self.state.last_user_transcript = red.text
+            self.state.last_keypad_digit = None
         self._spoken_this_turn = []
+        self._idle_count = 0
         before = self.lang.current
         changed = self.lang.observe(red.text) or self._first_words
         self._first_words = False
@@ -434,6 +493,7 @@ class VoiceCall:
         return bool(n) and any(n in s for s in self._spoken_this_turn)
 
     async def on_keypad(self, digits: str) -> None:
+        self._idle_count = 0
         resp = await self.bank.keypad(self.call_id, digits)
         if resp.say:
             await self.speak(await self.localise(resp.say))
@@ -493,6 +553,20 @@ class VoiceCall:
             self.state.readback_text = result.say
             self.state.pending_id = result.data.get("pending_id")
             self.state.readback_phase = "queued"
+            # Consent must come after the read-back: the request itself ("block kar do") is
+            # not an answer to it (security review, 22 Dec 2026).
+            self.state.last_user_transcript, self.state.last_keypad_digit = None, None
+        reason_code = result.reason.value if result.reason else None
+        if result.data.get("expect_keypad"):
+            self.state.awaiting_keypad = True
+        if (
+            result.data.get("verified")
+            or result.data.get("step_up")
+            or (reason_code == "VERIFICATION_LOCKED")
+        ):
+            self.state.awaiting_keypad = False
+        if reason_code == "ALREADY_DONE":
+            self.guard.already_done = True
         if tool is ToolName.CONFIRM_CARD_ACTION:
             self.state.last_keypad_digit = None
             reason = result.reason.value if result.reason else None

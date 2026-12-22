@@ -6,12 +6,13 @@ from aus_bank.config import get_settings
 from aus_bank.main import create_app
 
 
-def _client(settings, sessions, audit) -> TestClient:
+def _client(settings, sessions, audit, raise_errors: bool = True) -> TestClient:
     app = create_app(settings)
     app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[get_sessions] = lambda: sessions
     app.dependency_overrides[get_audit] = lambda: audit
-    return TestClient(app)
+    # No database in unit tests: a route that reaches it answers 500, after the access check.
+    return TestClient(app, raise_server_exceptions=raise_errors)
 
 
 def test_health_reports_simulated_and_database_state(settings, sessions, audit):
@@ -71,6 +72,47 @@ def test_demo_routes_are_local_only_without_password(settings, sessions, audit):
 def test_open_console_needs_no_password(settings, sessions, audit):
     settings.console_open = True
     settings.console_password = SecretStr("demo-pass")
+    with _client(settings, sessions, audit, raise_errors=False) as client:
+        r = client.get("/console/live-calls", headers={"X-Forwarded-For": "203.0.113.9"})
+        assert r.status_code != 401
+
+
+def test_open_console_still_guards_demo_controls_and_codes(settings, sessions, audit):
+    """Security review, 22 Dec 2026: with CONSOLE_OPEN, /demo/sms showed every live one-time
+    code and /demo/faults could break every call. Reads of the console stay open; /demo needs
+    the password."""
+    settings.console_open = True
+    settings.console_password = SecretStr("demo-pass")
+    remote = {"X-Forwarded-For": "203.0.113.9"}
+    with _client(settings, sessions, audit, raise_errors=False) as client:
+        assert client.get("/demo/sms", headers=remote).status_code == 401
+        assert client.delete("/demo/faults", headers=remote).status_code == 401
+        ok = client.delete("/demo/faults", headers={**remote, "X-Console-Password": "demo-pass"})
+        assert ok.status_code == 200
+
+
+def test_fault_size_is_capped(settings, sessions, audit):
     with _client(settings, sessions, audit) as client:
-        r = client.delete("/demo/faults", headers={"X-Forwarded-For": "203.0.113.9"})
-        assert r.status_code == 200
+        r = client.post("/demo/faults", json={"mode": "error", "count": 1000000})
+        assert r.status_code == 422
+        r = client.post("/demo/faults", json={"mode": "slow", "delay_seconds": 600})
+        assert r.status_code == 422
+        assert client.delete("/demo/faults").status_code == 200
+
+
+def test_login_cookie_is_not_the_password(settings, sessions, audit):
+    """Security review, 22 Dec 2026: the cookie held the password in clear and was never Secure."""
+    settings.console_password = SecretStr("demo-pass")
+    with _client(settings, sessions, audit, raise_errors=False) as client:
+        r = client.post("/console/login", json={"password": "demo-pass"})
+        assert r.status_code == 204
+        cookie = r.headers["set-cookie"]
+        assert "demo-pass" not in cookie and "HttpOnly" in cookie and "Secure" not in cookie
+        assert client.delete("/demo/faults").status_code == 200  # the cookie alone lets it in
+        client.cookies.clear()
+        client.cookies.set("aus_console", "demo-pass")  # the password itself is not a cookie
+        assert client.delete("/demo/faults").status_code == 401
+    with _client(settings, sessions, audit, raise_errors=False) as secure:
+        secure.base_url = "https://testserver"
+        r = secure.post("/console/login", json={"password": "demo-pass"})
+        assert "Secure" in r.headers["set-cookie"]

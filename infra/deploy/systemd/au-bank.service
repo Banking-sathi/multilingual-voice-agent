@@ -20,6 +20,8 @@ RestartSec=3
 TimeoutStopSec=20
 # Hardening that does not get in the way of a Python web service.
 NoNewPrivileges=true
+# A runaway process is stopped before it starves the other service and SSH (1.8 GB host).
+MemoryMax=512M
 PrivateTmp=true
 ProtectSystem=full
 # No ProtectHome: Python 3.12 comes from uv under /home/ubuntu.

@@ -48,6 +48,19 @@ def test_mixed_or_hedged_replies_are_unclear(text):
     assert classify_text(text) is Reply.UNCLEAR
 
 
+# Security review, 22 Dec 2026: each of these used to count as YES and would have run the
+# action. A negated or postponed yes must never be a yes; asking again is always safe.
+@pytest.mark.parametrize(
+    "text",
+    ["I'm not sure", "not right now", "that's not correct", "not okay", "do it later",
+     "ठीक नाही", "never mind", "no, that's wrong", "yes, but later", "maybe", "shayad",
+     "haan, baad mein", "ok, hold on", "sure, first tell me the fee", "not this card",
+     "galat card hai", "ये गलत है", "kal kar dena"],
+)  # fmt: skip
+def test_negated_or_postponed_yes_is_never_yes(text):
+    assert classify_text(text) is not Reply.YES
+
+
 def test_keypad_press_wins_over_speech():
     assert classify_reply(TurnEvidence(last_user_transcript="nahi", keypad_digit="1")) is Reply.YES
     assert classify_reply(TurnEvidence(last_user_transcript="haan", keypad_digit="2")) is Reply.NO
@@ -209,3 +222,37 @@ def test_derived_figures():
     assert Decimal("107400") < one_year < Decimal("107500")  # 7.25% compounded quarterly
     assert available_credit(Decimal("200000"), Decimal("31448.83")) == Decimal("168551.17")
     assert available_credit(Decimal("100"), Decimal("150")) == Decimal("0.00")
+
+
+# --- lockout across calls (security review, 22 Dec 2026) -------------------------------
+# Failures were counted per call, so two wrong guesses per call never locked: a caller could
+# hang up and try again for ever.
+
+
+async def test_failures_in_earlier_calls_count_towards_the_lock(monkeypatch):
+    from aus_bank.audit.writer import InMemoryAuditWriter
+    from aus_bank.config import BankSettings
+    from aus_bank.control import verification
+    from aus_bank.control.context import Session, ToolContext
+    from aus_bank.control.policy import load_policy
+    from aus_bank.control.sessions import InMemorySessionStore
+    from aus_shared.auth import CaptureMethod
+
+    async def wrong(*_args) -> bool:
+        return False
+
+    monkeypatch.setattr(verification, "_matches", wrong)
+    store = InMemorySessionStore()
+    earlier = Session("call-1", "AU-T-1", "phone", auth_level=1, cif_id="CIF0000001",
+                      failed_attempts=2)  # fmt: skip
+    now = Session("call-2", "AU-T-2", "phone", auth_level=1, cif_id="CIF0000001")
+    store.put(earlier)
+    store.put(now)
+    ctx = ToolContext(session=now, evidence=TurnEvidence(), policy=load_policy(),
+                      settings=BankSettings(_env_file=None, db_connect_on_startup=False),
+                      audit=InMemoryAuditWriter(), sessions=store)  # fmt: skip
+    r = await verification.check_factor(
+        ctx, VerificationFactor.DATE_OF_BIRTH, "01011990", CaptureMethod.KEYPAD
+    )
+    assert r.reason is ReasonCode.VERIFICATION_LOCKED
+    assert await store.is_locked("CIF0000001")

@@ -149,6 +149,12 @@ async def _restore(conn: asyncpg.Connection, cifs: list[str], *, unlink_phones: 
     )
     for table in ("verification_locks", "otp_challenges", "notifications"):
         await conn.execute(f"DELETE FROM control.{table} WHERE cif_id = ANY($1)", cifs)
+    # Failed attempts in earlier calls count towards the lock; a reset starts them afresh.
+    await conn.execute(
+        "UPDATE control.sessions SET failed_attempts = 0"
+        " WHERE cif_id = ANY($1) AND failed_attempts > 0",
+        cifs,
+    )
     # Used read-backs keep their stored result (a retried confirm stays idempotent).
     await conn.execute(
         "DELETE FROM control.pending_actions WHERE cif_id = ANY($1) AND used_at IS NULL", cifs

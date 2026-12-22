@@ -40,10 +40,31 @@ _SUCCESS = [
     re.compile(r"^\W*done\b", re.I),
     re.compile(
         r"(?:\b(?:block|blocked|unblock|band|chalu|on|off)\b|ब्लॉक|अनब्लॉक|बंद|चालू)"
-        r"[^.।!?]{0,20}?(?:ho gaya|ho gayi|kar diya|kar di|हो गया|हो गई|कर दिया|कर दी)",
+        r"[^.।!?]{0,20}?(?:ho gaya|ho gayi|kar diya|kar di|हो गया|हो गई|कर दिया|कर दी"
+        r"|ho chuka|ho chuki|ho chuke|kar chuki|kar chuka|हो चुका|हो चुकी|हो चुके|कर चुकी|कर चुका)",
+        re.I,
+    ),
+    # Security review, 22 Dec 2026: first-person claims, "is blocked now" and "अब block है"
+    # passed the patterns above.
+    re.compile(
+        r"\b(?:i've|i have|i|we've|we have|we)\s+(?:just\s+|now\s+|already\s+)?"
+        r"(?:blocked|unblocked|switched (?:off|on)|turned (?:off|on)|disabled|enabled|"
+        r"activated|deactivated)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:is|are)\s+(?:temporarily\s+|permanently\s+)?(?:blocked|unblocked|"
+        r"switched (?:off|on)|turned (?:off|on)|disabled|enabled)\s+(?:now|from now on)\b",
+        re.I,
+    ),
+    re.compile(
+        r"(?:\bab\b|अब)[^.।!?]{0,20}?(?:\b(?:block|blocked|band|chalu|unblock)\b|ब्लॉक|बंद|चालू)"
+        r"\s*(?:hai|hain|है|हैं)",
         re.I,
     ),
 ]
+# "Already blocked" is true after the bank answered ALREADY_DONE (Grounding.already_done).
+_ALREADY = re.compile(r"\balready\b|pehle se|pahle se|पहले से", re.I)
 # In a preview language we cannot read the grammar of a claim ("blocked" vs "shall I block"),
 # so before a successful action any statement that names a card action is held back. Questions
 # pass. Banking terms stay in English (the prompt says so), and 'block' in Devanagari is listed.
@@ -77,7 +98,9 @@ class Grounding:
     facts: set[str] = field(default_factory=set)
     dates: set[str] = field(default_factory=set)
     server_sentences: list[str] = field(default_factory=list)
+    server_parts: set[str] = field(default_factory=set)  # each sentence of them, normalised
     successful_actions: int = 0
+    already_done: bool = False  # the bank answered ALREADY_DONE this call
     extra_script: str = ""  # a preview language's character range, e.g. "\u0B80-\u0BFF"
     preview: bool = False  # a preview language is in use: stricter action-claim check
 
@@ -101,13 +124,26 @@ class Grounding:
 
     def add_server_sentence(self, text: str) -> None:
         self.server_sentences.append(normalise(text))
+        self.server_parts |= {normalise(p) for p in split_sentences(text)}
         nums, dates = figures(text)
         self.facts |= nums
         self.dates |= dates
 
     # --- checks --------------------------------------------------------------
+    def _from_server(self, sentence: str) -> bool:
+        """A whole server sentence, or a long word-bounded piece of one. A fragment such as
+        "Done." inside "can't be undone" is not a free pass (security review, 22 Dec)."""
+        n = normalise(sentence)
+        if not n:
+            return False
+        if n in self.server_parts or n in self.server_sentences:
+            return True
+        return len(n.split()) >= 4 and any(
+            re.search(rf"(?<!\w){re.escape(n)}(?!\w)", server) for server in self.server_sentences
+        )
+
     def problems(self, sentence: str) -> list[str]:
-        if normalise(sentence) and any(normalise(sentence) in s for s in self.server_sentences):
+        if self._from_server(sentence):
             return []
         found = []
         others = "".join(_OTHER_SCRIPT.findall(sentence))
@@ -118,9 +154,14 @@ class Grounding:
         for m in _LONG_DIGITS.finditer(sentence):
             if re.sub(r"\D", "", m.group()) not in HELPLINES:
                 found.append("long_digits")
-        if self.successful_actions == 0 and (
-            any(p.search(sentence) for p in _SUCCESS)
-            or (self.preview and _ACTION_WORD.search(sentence) and not _is_question(sentence))
+        already = self.already_done and _ALREADY.search(sentence)
+        if (
+            self.successful_actions == 0
+            and not already
+            and (
+                any(p.search(sentence) for p in _SUCCESS)
+                or (self.preview and _ACTION_WORD.search(sentence) and not _is_question(sentence))
+            )
         ):
             found.append("unearned_success")
         nums, dates = figures(_HELPLINE_TEXT.sub(" ", sentence))
