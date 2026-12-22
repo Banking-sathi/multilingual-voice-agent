@@ -44,6 +44,7 @@ async def main_async(args: argparse.Namespace) -> int:
     async with local_bank() as bank:
         agent_app.state.bank = bank
         agent_app.state.call_channel = CallChannel.EVAL_AUDIO  # recorded as eval traffic
+        agent_app.state.trust_unsigned = True  # the simulator cannot sign as Plivo
         server = uvicorn.Server(uvicorn.Config(agent_app, port=PORT, log_level="warning",
                                                ws="websockets"))  # fmt: skip
         serve = asyncio.create_task(server.serve())

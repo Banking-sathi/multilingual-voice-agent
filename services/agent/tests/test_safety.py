@@ -36,6 +36,40 @@ def test_ordinary_text_untouched():
     assert r.text == "Mera balance kitna hai? Account ending 4821." and not r.changed
 
 
+# Security review, 22 Dec 2026: a code said before its keyword, a "code" without "OTP", and a
+# spoken date of birth all reached the LLM, the transcript and the logs.
+@pytest.mark.parametrize(
+    ("text", "leak"),
+    [
+        ("482913 is my OTP", "482913"),
+        ("4 8 2 9 1 3 mera otp hai", "4 8 2 9 1 3"),
+        ("mera code 4 8 2 9 1 3 hai", "4 8 2 9 1 3"),
+        ("verification code is 482913", "482913"),
+        ("कोड 482913 है", "482913"),
+        ("meri date of birth 23 April 1987 hai", "1987"),
+        ("DOB 23/04/1987", "1987"),
+        ("मेरी जन्म तिथि 23 अप्रैल 1987 है", "1987"),
+    ],
+)
+def test_more_secret_shapes_are_redacted(text, leak):
+    assert leak not in redact(text).text
+
+
+@pytest.mark.parametrize(
+    ("text", "leak"),
+    [("23 April 1987", "1987"), ("4 8 2 1", "4 8 2 1"), ("haan 4821", "4821"),
+     ("23 04 1987", "1987"), ("2 3 0 4 1 9 8 7", "1 9 8 7")],
+)  # fmt: skip
+def test_while_verification_is_pending_every_code_and_date_is_redacted(text, leak):
+    assert leak not in redact(text, strict=True).text
+    assert leak in redact(text).text or text == "23 April 1987"  # ordinary turns keep them
+
+
+def test_ordinary_figures_survive_outside_verification():
+    for t in ["444 days ki FD ka rate", "Card ending 4821 block karo", "1 lakh ka loan"]:
+        assert redact(t).text == t
+
+
 # --- figures --------------------------------------------------------------------------
 
 
@@ -83,6 +117,40 @@ def test_success_claim_needs_a_successful_action():
     assert not g.check("Verification ho gaya hai.").blocked
     g.successful_actions = 1
     assert not g.check("Your card has been blocked.").blocked
+
+
+# Security review, 22 Dec 2026: these claims passed the check with no action done.
+@pytest.mark.parametrize(
+    "text",
+    ["I have blocked your card.", "I've blocked your card.", "Your card is blocked now.",
+     "Aapka card block ho chuka hai.", "मैंने आपका card block कर दिया है।",
+     "I just switched off online payments.", "I turned off international usage for you.",
+     "आपका card अब block है।"],
+)  # fmt: skip
+def test_first_person_and_hindi_success_claims_need_an_action(text):
+    assert guard().check(text).blocked
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Your card is currently blocked.", "Shall I block your card?",
+     "I can block your card for you.", "Should I switch off online payments?"],
+)  # fmt: skip
+def test_status_and_offers_are_not_success_claims(text):
+    assert not guard().check(text).blocked
+
+
+def test_already_done_allows_saying_so():
+    g = guard()
+    assert g.check("Aapka card pehle se block ho chuka hai.").blocked
+    g.already_done = True  # the bank said ALREADY_DONE this call
+    assert not g.check("Aapka card pehle se block ho chuka hai.").blocked
+
+
+def test_part_of_a_server_sentence_is_not_a_free_pass():
+    g = guard()
+    g.add_server_sentence("A permanent block can't be undone. Shall I go ahead?")
+    assert g.check("Done.").blocked
 
 
 def test_server_sentences_pass_unchanged():

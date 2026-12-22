@@ -23,6 +23,7 @@ from aus_bank.api.deps import (
     DbDep,
     LiveDep,
     SettingsDep,
+    console_cookie_value,
     require_console_access,
 )
 from aus_bank.audit.chain import HASHED_FIELDS, verify_chain
@@ -69,12 +70,18 @@ class LoginRequest(BaseModel):
 
 
 @login_router.post("/login", status_code=status.HTTP_204_NO_CONTENT)
-async def login(body: LoginRequest, response: Response, settings: SettingsDep) -> None:
+async def login(
+    body: LoginRequest, request: Request, response: Response, settings: SettingsDep
+) -> None:
     expected = settings.console_password.get_secret_value()
     if not expected or not hmac.compare_digest(body.password, expected):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "wrong password")
-    response.set_cookie(CONSOLE_COOKIE, body.password, httponly=True, samesite="strict",
-                        secure=False, max_age=12 * 3600)  # fmt: skip
+    # Secure whenever the browser came in over HTTPS (Nginx sets X-Forwarded-Proto); plain
+    # http stays usable on localhost.
+    response.set_cookie(
+        CONSOLE_COOKIE, console_cookie_value(expected), httponly=True, samesite="strict",
+        secure=request.url.scheme == "https", max_age=12 * 3600,
+    )  # fmt: skip
 
 
 # --- interactions ----------------------------------------------------------------------

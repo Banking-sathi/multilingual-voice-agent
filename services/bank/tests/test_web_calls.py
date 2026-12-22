@@ -149,3 +149,13 @@ def test_page_cancel_frees_the_place(page):
     assert client.post(path, params={"t": "x" * 16}).status_code == 404
     assert client.post(path, params={"t": first["token"]}).status_code == 204
     assert client.post("/try/call", json={"customer": None}).status_code == 200
+
+
+def test_a_call_sees_only_its_own_codes():
+    """Security review, 22 Dec 2026: the demo page read every code for its customer."""
+    from aus_bank.sms_inbox import SmsInbox
+
+    box = SmsInbox()
+    box.send("CIF0000001", "code for the phone call", 300, call_id="phone-call")
+    box.send("CIF0000001", "code for the page", 300, call_id="page-call")
+    assert [m.body for m in box.for_call("page-call")] == ["code for the page"]

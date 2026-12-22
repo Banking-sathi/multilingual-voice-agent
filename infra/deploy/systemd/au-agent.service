@@ -12,6 +12,8 @@ WorkingDirectory=/opt/au-saathi/app
 Environment=PYTHONUNBUFFERED=1
 # Overrides the laptop value in .env: on the server the bank is always on localhost.
 Environment=BANK_SERVICE_URL=http://127.0.0.1:8001
+# Never log the LLM context (caller words, verification answers, balances).
+Environment=PIPECAT_LOG_LLM_CONTEXT=off
 ExecStart=/opt/au-saathi/app/.venv/bin/uvicorn aus_agent.server:app \
     --host 127.0.0.1 --port 8000 --ws websockets \
     --proxy-headers --forwarded-allow-ips 127.0.0.1 \
@@ -21,6 +23,8 @@ RestartSec=3
 # Let a call in progress finish its goodbye before the process is killed.
 TimeoutStopSec=30
 NoNewPrivileges=true
+# A runaway process is stopped before it starves the other service and SSH (1.8 GB host).
+MemoryMax=1G
 PrivateTmp=true
 ProtectSystem=full
 # No ProtectHome: Python 3.12 comes from uv under /home/ubuntu.

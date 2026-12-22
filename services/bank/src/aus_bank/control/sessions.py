@@ -31,6 +31,7 @@ class SessionStoreFull(Protocol):
     async def raise_level(self, session: Session, level: AuthLevel, method: str) -> None: ...
     async def lock_customer(self, session: Session, minutes: int) -> None: ...
     async def is_locked(self, cif_id: str) -> bool: ...
+    async def recent_failures(self, cif_id: str, minutes: int) -> int: ...
 
 
 class PostgresSessionStore:
@@ -254,6 +255,18 @@ class PostgresSessionStore:
                 )
             )
 
+    async def recent_failures(self, cif_id: str, minutes: int) -> int:
+        """Failed verification attempts for this customer across all calls started in the last
+        `minutes` (a success resets its own call's count to 0)."""
+        async with self.pool.acquire() as conn:
+            return int(
+                await conn.fetchval(
+                    "SELECT coalesce(sum(failed_attempts), 0) FROM control.sessions"
+                    " WHERE cif_id = $1 AND started_at > now() - make_interval(mins => $2)",
+                    cif_id, minutes,
+                )
+            )  # fmt: skip
+
 
 class InMemorySessionStore:
     """For unit tests: the same interface with no database."""
@@ -283,3 +296,6 @@ class InMemorySessionStore:
 
     async def is_locked(self, cif_id: str) -> bool:
         return cif_id in self.locked
+
+    async def recent_failures(self, cif_id: str, minutes: int) -> int:
+        return sum(s.failed_attempts for s in self.sessions.values() if s.cif_id == cif_id)

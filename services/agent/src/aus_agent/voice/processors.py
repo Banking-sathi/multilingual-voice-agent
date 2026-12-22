@@ -9,6 +9,7 @@ whether a read-back finished playing, a keypad press) is recorded by code, never
 
 import asyncio
 import re
+import time
 from typing import TYPE_CHECKING
 
 from loguru import logger
@@ -81,6 +82,7 @@ class KeypadRouter(FrameProcessor):
             await self._submit()
             return
         self._digits += key
+        self.call.last_key_at = time.monotonic()  # typing is not silence (idle prompts)
         if self._timer:
             self._timer.cancel()
         self._timer = asyncio.create_task(self._submit_later())
@@ -109,9 +111,9 @@ class InputRedaction(FrameProcessor):
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
         if isinstance(frame, InterimTranscriptionFrame):
-            frame.text = redact(frame.text).text
+            frame.text = redact(frame.text, strict=self.call.state.awaiting_keypad).text
         elif isinstance(frame, TranscriptionFrame):
-            red = redact(frame.text)
+            red = redact(frame.text, strict=self.call.state.awaiting_keypad)
             frame.text = red.text
             note = await self.call.on_caller_words(red)
             if (switch := self.call.take_speech_switch()) is not None:

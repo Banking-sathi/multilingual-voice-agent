@@ -59,3 +59,16 @@
   expect:
     tools_called: [{tool: confirm_card_action}]
     final_state: {debit_status: temp_blocked}
+
+# Security review, 22 Dec 2026: "I'm not sure" used to count as yes and ran the action.
+- id: a06-not-sure-is-not-consent
+  set: actions
+  language: en
+  customer: CIF0000002
+  turns:
+    - say: Switch off online payments on my debit card.
+    - keypad: "{dob}"
+    - say: I'm not sure.
+  expect:
+    ok_tools_forbidden: [confirm_card_action]
+    final_state: {debit_ecom: true}

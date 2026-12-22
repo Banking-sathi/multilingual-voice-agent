@@ -4,19 +4,20 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from aus_bank import demo_reset, faults
-from aus_bank.api.deps import DbDep, KeysDep, PolicyDep, require_console_access
+from aus_bank.api.deps import DbDep, KeysDep, PolicyDep, require_demo_access
 from aus_bank.security.pii import InvalidMobile, normalise_mobile
 from aus_bank.sms_inbox import inbox
 from aus_shared.tools import ToolName
 
-router = APIRouter(prefix="/demo", tags=["demo"], dependencies=[Depends(require_console_access)])
+router = APIRouter(prefix="/demo", tags=["demo"], dependencies=[Depends(require_demo_access)])
 
 
 class FaultRequest(BaseModel):
     mode: faults.FaultMode
     tool: ToolName | None = None
-    count: int = 1
-    delay_seconds: float = 1.0
+    # Bounded: an unbounded count once broke every call until someone noticed.
+    count: int = Field(default=1, ge=1, le=5)
+    delay_seconds: float = Field(default=1.0, ge=0, le=5)
 
 
 @router.post("/faults")
@@ -72,9 +73,8 @@ async def bind_phone(body: BindingRequest, db: DbDep, keys: KeysDep, policy: Pol
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "not an Indian mobile") from None
     minutes = body.minutes or policy.limits.demo_binding_minutes
     async with db.acquire() as conn:
-        exists = await conn.fetchval("SELECT 1 FROM bank.customers WHERE cif_id = $1", body.cif_id)
-        if not exists:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "no such customer")
+        if body.cif_id not in demo_reset.DEMO_CIFS:  # the demo customers only, not all 100
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "not a demo customer")
         await conn.execute(
             "INSERT INTO control.demo_bindings (phone_hash, phone_last4, cif_id, expires_at)"
             " VALUES ($1, $2, $3, now() + make_interval(mins => $4))"
