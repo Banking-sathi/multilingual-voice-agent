@@ -4,7 +4,7 @@ from aus_bank import faults
 from aus_bank.control.gateway import UnknownCall, handle_tool_call
 from aus_bank.control.policy import load_policy
 from aus_bank.control.registry import registered_tools
-from aus_shared.api import ToolCallRequest
+from aus_shared.api import ToolCallRequest, TurnEvidence
 from aus_shared.envelope import ReasonCode, ResultStatus
 from aus_shared.events import EventType
 from aus_shared.tools import ToolName
@@ -90,3 +90,56 @@ async def test_end_call_gives_the_server_goodbye(sessions, audit, settings):
     assert result.status is ResultStatus.OK
     assert result.data["hang_up"] is True
     assert "Goodbye" in result.say or "धन्यवाद" in result.say
+
+
+async def _end(transcript, sessions, audit, settings):
+    return await handle_tool_call(
+        ToolName.END_CALL,
+        ToolCallRequest(
+            call_id="call-anon",
+            args={"disposition": "answered"},
+            evidence=TurnEvidence(last_user_transcript=transcript),
+        ),
+        sessions=sessions,
+        policy=policy,
+        audit=audit,
+        settings=settings,
+    )
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        # Finale demo, 22 Dec 2026: this question ended the call.
+        "अच्छा जी क्या आप मुझे like India के President का name बता सकते हैं?",
+        "Who is the president of India?",
+        "Loan ke baare mein bataiye",
+        "What is the weather in Jaipur today",
+    ],
+)
+async def test_end_call_refused_while_the_caller_still_asks(said, sessions, audit, settings):
+    result = await _end(said, sessions, audit, settings)
+    assert result.status is ResultStatus.DENIED
+    assert result.reason is ReasonCode.CALLER_NOT_DONE
+    assert result.say is None  # nothing is spoken; the LLM answers instead
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Bye",
+        "That's all, thanks.",
+        "Theek hai, baad mein baat karte hain.",
+        "नहीं, धन्यवाद",
+        "nahi",
+        "बस इतना ही",
+        "call cut kar do",
+        "நன்றி",
+        "ਧੰਨਵਾਦ ਜੀ",
+        "",
+    ],
+)
+async def test_end_call_allowed_when_the_caller_closes(said, sessions, audit, settings):
+    result = await _end(said, sessions, audit, settings)
+    assert result.status is ResultStatus.OK
+    assert result.data["hang_up"] is True

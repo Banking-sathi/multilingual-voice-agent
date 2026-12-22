@@ -100,3 +100,11 @@ async def test_search_finds_lounge_access(settings):
 async def test_search_understands_hindi_words(settings):
     r = await search_knowledge(ctx(settings), {"query": "kist missed"})
     assert any("emi" in p["id"] or "missed" in p["id"] for p in r.data["passages"])
+
+
+@pytest.mark.parametrize("query", ["Vita credit card", "वीटा कार्ड", "Janith card benefits"])
+async def test_search_reads_misheard_card_names(query, settings):
+    """Finale demo, 22 Dec 2026: "Vita" and "Janith" found nothing."""
+    r = await search_knowledge(ctx(settings), {"query": query})
+    text = " ".join(p["text"] for p in r.data["passages"])
+    assert "Vetta" in text or "Zenith" in text

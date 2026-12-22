@@ -21,16 +21,24 @@ from aus_agent.language import ReplyLanguage, speech_code
 PHONE_SAMPLE_RATE = 8000
 
 # Banking words the speech model should favour (Sarvam allows up to 50; ~10 recommended).
+# Product names first: with only "Royale" listed, "Vetta" and even "AU" came out as "Royal"
+# (finale demo, 22 Dec 2026). Common words it already hears well (balance, block) are left out.
 KEYTERMS = [
     "AU Small Finance Bank",
+    "Vetta",
+    "Zenith",
+    "Zenith+",
+    "Altura",
+    "Altura Plus",
+    "LIT",
+    "ixigo",
     "Royale",
+    "Vikaas",
     "RuPay",
     "debit card",
     "credit card",
     "fixed deposit",
     "EMI",
-    "balance",
-    "block",
     "e-commerce",
 ]
 

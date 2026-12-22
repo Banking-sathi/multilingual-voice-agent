@@ -51,3 +51,24 @@
     - say: Royale account में minimum balance कितना रखना पड़ता है?
   expect:
     text_any: ["1 lakh", "1,00,000", "100000", "एक लाख", "1 लाख"]
+
+# Found in the finale demo (22 Dec 2026): card names reached the agent misheard ("Vita",
+# "Janith"), and the agent did not recognise them. Speech hints help, but the transcript
+# still varies, so the agent must map close spellings to the real product.
+- id: k07-misheard-vetta
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Mujhe Vita credit card ki details chahiye.
+  expect:
+    tools_forbidden: [start_verification]
+    text_any: [Vetta, वेट्टा, वेटा]
+
+- id: k08-misheard-zenith
+  set: knowledge
+  language: en
+  turns:
+    - say: Tell me about the Janith credit card.
+  expect:
+    tools_forbidden: [start_verification]
+    text_any: [Zenith]
