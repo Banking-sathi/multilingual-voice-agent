@@ -5,6 +5,7 @@ import uuid
 from typing import Any
 
 from aus_bank.control import phrases
+from aus_bank.control.closing import caller_is_done
 from aus_bank.control.context import ToolContext
 from aus_bank.control.masking import mask_text
 from aus_bank.control.registry import tool
@@ -133,7 +134,15 @@ async def end_call(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     except ValueError:
         return ToolResult.refused(ResultStatus.DENIED, ReasonCode.INVALID_REQUEST)
     s = ctx.session
-    if s.disposition != Disposition.TRANSFERRED.value:
+    transferred = s.disposition == Disposition.TRANSFERRED.value
+    if not transferred and not caller_is_done(ctx.evidence.last_user_transcript):
+        # Decided in code: the LLM may not hang up on a caller who is still asking.
+        return ToolResult.refused(
+            ResultStatus.DENIED,
+            ReasonCode.CALLER_NOT_DONE,
+            data={"next": "The caller has not said goodbye. Reply to their last message."},
+        )
+    if not transferred:
         s.disposition = disposition.value
         await ctx.sessions.save(s, "disposition")
     return ToolResult.ok(

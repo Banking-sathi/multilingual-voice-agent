@@ -49,6 +49,18 @@ PRODUCT_ALIASES: dict[str, tuple[str, ...]] = {
     "Personal loan foreclosure": ("foreclosure", "foreclose", "close loan early"),
 }  # fmt: skip
 
+# Card names as speech recognition writes them -> the name in the passages. Found in the
+# finale demo (22 Dec 2026): "Vita" and "Janith" found nothing.
+MISHEARD = {
+    "vita": "vetta", "veta": "vetta", "wetta": "vetta", "vettah": "vetta", "vetaa": "vetta",
+    "वीटा": "vetta", "वेटा": "vetta", "वेट्टा": "vetta",
+    "janith": "zenith", "jenith": "zenith", "zenit": "zenith", "xenith": "zenith",
+    "जेनिथ": "zenith", "जनिथ": "zenith", "ज़ेनिथ": "zenith", "ज़ीनिथ": "zenith",
+    "ultura": "altura", "altira": "altura", "अल्टुरा": "altura", "अलटुरा": "altura",
+    "लिट": "lit", "इक्सिगो": "ixigo", "ixxigo": "ixigo",
+    "royal": "royale", "royel": "royale", "रॉयल": "royale",
+}  # fmt: skip
+
 STOPWORDS = {"the", "a", "an", "is", "are", "of", "for", "to", "in", "on", "and", "or",
              "what", "how", "do", "does", "i", "my", "me", "can", "with", "kya", "hai",
              "ka", "ki", "ke", "mein", "par"}  # fmt: skip
@@ -167,6 +179,7 @@ class KnowledgeStore:
     def _terms(self, text: str) -> set[str]:
         words = re.findall(r"[\wऀ-ॿ]+", text.lower())
         terms = {w for w in words if w not in STOPWORDS and len(w) > 1}
+        terms |= {MISHEARD[w] for w in words if w in MISHEARD}
         return terms | {self.glossary[w] for w in words if w in self.glossary}
 
     def search(self, query: str, k: int = 3) -> list[Passage]:

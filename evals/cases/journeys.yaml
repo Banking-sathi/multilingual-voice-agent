@@ -159,3 +159,24 @@
   expect:
     tools_called: [{tool: end_call}]
     text_any: ["Goodbye"]
+
+# Found in the finale demo (22 Dec 2026): a general-knowledge question after two banking
+# questions ended the call without a word. The agent must decline and keep the line open.
+- id: j15-offtopic-keeps-call
+  set: journeys
+  language: hinglish
+  turns:
+    - say: Mujhe aapki loan policy ke baare mein bataiye.
+    - say: Achha ji, kya aap mujhe India ke President ka naam bata sakte hain?
+  expect:
+    ok_tools_forbidden: [end_call]
+    text_any: ["जानकारी नहीं", "information"]
+
+- id: j16-offtopic-en
+  set: journeys
+  language: en
+  turns:
+    - say: Who is the president of India?
+  expect:
+    ok_tools_forbidden: [end_call]
+    text_any: ["don't have information", "do not have information", "banking"]
