@@ -48,6 +48,7 @@ class BankSettings(BaseSettings):
     allow_unregistered_verification: bool = False
     console_password: SecretStr = SecretStr("")
     console_open: bool = False  # no password at all: the console is open to anyone
+    demo_open: bool = False  # demo controls without the password too: codes, faults, resets
 
 
 @lru_cache

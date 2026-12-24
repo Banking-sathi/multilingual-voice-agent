@@ -70,9 +70,11 @@ def require_demo_access(
     x_console_password: Annotated[str | None, Header()] = None,
     settings: BankSettings = Depends(get_settings),
 ) -> None:
-    """Demo controls: one-time codes, faults, bindings and resets. Always the password, even
-    with CONSOLE_OPEN: an open /demo/sms showed every live one-time code, which made the
-    step-up check worthless (security review, 22 Dec 2026)."""
+    """Demo controls: one-time codes, faults, bindings and resets. CONSOLE_OPEN does not open
+    them: an open /demo/sms shows every live one-time code (security review, 22 Dec 2026).
+    DEMO_OPEN does, for the hackathon site; the owner accepted that on 24 Dec (decision 100)."""
+    if settings.demo_open:
+        return
     _check_password(request, x_console_password, settings)
 
 

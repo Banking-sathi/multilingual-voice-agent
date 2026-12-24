@@ -4,8 +4,8 @@ One AWS EC2 instance in Mumbai runs both services. GitHub Actions deploys it. De
 
 | Item | Value |
 | --- | --- |
-| Instance | `au-sathi-agent`, t4g.small (2 vCPU, 2 GB, arm64), Ubuntu 26.04, ap-south-1b |
-| Address | `au-sathi.prashantsh.in` → Elastic IP 16.4.87.25 (A record at GoDaddy) |
+| Instance | `au-sathi` in the AWS account AU Bank provided, t4g.small (2 vCPU, 2 GB, arm64), Ubuntu 26.04, ap-south-1a. Moved here on 24 Dec 2026 |
+| Address | `au-sathi.prashantsh.in` → Elastic IP 3.7.42.159 (A record at GoDaddy) |
 | App folder | `/opt/au-saathi/app` (repo root; `.env` lives here) |
 | User | `ubuntu` (the instance's normal user) owns the folder, runs both services and receives deploys |
 | Bank | systemd `au-bank`, `127.0.0.1:8001` |
@@ -21,7 +21,7 @@ One AWS EC2 instance in Mumbai runs both services. GitHub Actions deploys it. De
 | `/web/ws` | agent | The demo page's call audio. Needs a ticket from `/try/call` |
 | `/try/*` | bank | The demo page: tickets, and its own call's record, feed and SMS. No password; limits in `aus_bank/web_calls.py` |
 | `/app/` | bank | Home page (`/app/`), call page (`/app/#/try`) and the ops console (`/app/#/live` and on) |
-| `/console/*`, `/demo/*` | bank | Need `CONSOLE_PASSWORD` |
+| `/console/*`, `/demo/*` | bank | Need `CONSOLE_PASSWORD`, unless `CONSOLE_OPEN` (console) or `DEMO_OPEN` (demo controls) is true. Both are true on the hackathon site |
 | `/health`, `/ready` | bank | `/ready` checks the database |
 | `/session/*`, `/tools/*`, `/docs` | nothing (404) | Agent-to-bank API stays on localhost |
 
@@ -41,19 +41,19 @@ Add these under Settings → Secrets and variables → Actions → New repositor
 
 | Secret | Value |
 | --- | --- |
-| `DEPLOY_HOST` | `16.4.87.25` (the Elastic IP). The public name is set in the Nginx site and in the workflow's `PUBLIC_HOST` |
-| `DEPLOY_SSH_KEY` | Whole contents of `.exclude/user-key.pem`, the key the instance accepts for `ubuntu` |
-| `DEPLOY_KNOWN_HOSTS` | Whole contents of `.exclude/deploy_known_hosts.txt` |
+| `DEPLOY_HOST` | `3.7.42.159` (the Elastic IP). The public name is set in the Nginx site and in the workflow's `PUBLIC_HOST` |
+| `DEPLOY_SSH_KEY` | Whole contents of `.exclude/developer-key.pem`, the key the instance accepts for `ubuntu` |
+| `DEPLOY_KNOWN_HOSTS` | Whole contents of `.exclude/deploy_known_hosts_new.txt` |
 
 GitHub logs in as `ubuntu`, which has `sudo`, so this secret gives full control of the server. Keep the repository's Actions locked down: no workflows from forks, and only trusted actions. If the key may have leaked, make a new key pair in AWS, put its public key in `/home/ubuntu/.ssh/authorized_keys`, remove the old one, and update the secret.
 
-## First-time server setup (already done on 14 Dec 2026)
+## First-time server setup (done on 24 Dec 2026 for this server)
 
 Run from the repo root on the laptop:
 
 ```bash
-scp -i .exclude/user-key.pem -r infra/deploy ubuntu@<host>:/tmp/au-deploy
-ssh -i .exclude/user-key.pem ubuntu@<host> 'sudo bash /tmp/au-deploy/bootstrap.sh'
+scp -i .exclude/developer-key.pem -r infra/deploy ubuntu@<host>:/tmp/au-deploy
+ssh -i .exclude/developer-key.pem ubuntu@<host> 'sudo bash /tmp/au-deploy/bootstrap.sh'
 ```
 
 `bootstrap.sh` installs Nginx, certbot, uv and Python 3.12. It also adds 2 GB of swap, creates the app folder for `ubuntu`, and installs the systemd units and the Nginx site. Running it again is safe. Run it again after changing a systemd unit. Once certbot has added TLS to the Nginx site, `bootstrap.sh` leaves the site alone: change it by hand on the server, then copy the result back to `infra/deploy/nginx/`.
@@ -76,7 +76,7 @@ To change a value, edit `/opt/au-saathi/app/.env` on the server, then restart bo
 Plivo needs `https` and `wss`, and browsers only allow the microphone on an `https` page. Once the A record resolves:
 
 ```bash
-ssh -i .exclude/user-key.pem ubuntu@au-sathi.prashantsh.in \
+ssh -i .exclude/developer-key.pem ubuntu@au-sathi.prashantsh.in \
   'sudo certbot --nginx -d au-sathi.prashantsh.in --redirect --agree-tos --register-unsafely-without-email -n'
 ```
 
@@ -85,7 +85,7 @@ certbot renews the certificate by itself (a systemd timer). Then set `PUBLIC_BAS
 ## Everyday commands
 
 ```bash
-ssh -i .exclude/user-key.pem ubuntu@au-sathi.prashantsh.in
+ssh -i .exclude/developer-key.pem ubuntu@au-sathi.prashantsh.in
 sudo systemctl status au-bank au-agent
 sudo journalctl -u au-agent -f            # follow call logs
 sudo systemctl restart au-bank au-agent
