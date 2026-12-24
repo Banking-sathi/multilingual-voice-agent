@@ -22,11 +22,11 @@ def test_at_most_two_calls_at_once():
 
 def test_one_call_per_demo_customer_at_a_time():
     desk = WebCallDesk()
-    first = desk.issue("CIF0000001", "1.1.1.1")
+    first = desk.issue("CIF100012", "1.1.1.1")
     with pytest.raises(Busy, match="this customer"):
-        desk.issue("CIF0000001", "2.2.2.2")
+        desk.issue("CIF100012", "2.2.2.2")
     desk.ended(first.call_id)
-    desk.issue("CIF0000001", "2.2.2.2")
+    desk.issue("CIF100012", "2.2.2.2")
 
 
 def test_one_address_is_limited_per_hour():
@@ -40,7 +40,7 @@ def test_one_address_is_limited_per_hour():
 
 def test_a_ticket_is_claimed_once_with_its_secret():
     desk = WebCallDesk()
-    t = desk.issue("CIF0000002", "1.1.1.1")
+    t = desk.issue("CIF100025", "1.1.1.1")
     assert desk.claimed(t.call_id) is None
     assert not desk.claim(t.call_id, "wrong-secret")
     assert desk.claim(t.call_id, t.token)
@@ -60,16 +60,16 @@ def test_an_unclaimed_ticket_expires(monkeypatch):
 
 def test_a_cancelled_ticket_frees_the_customer_at_once():
     desk = WebCallDesk()
-    t = desk.issue("CIF0000002", "1.1.1.1")
+    t = desk.issue("CIF100025", "1.1.1.1")
     assert not desk.cancel(t.call_id, "wrong-secret")
     assert desk.cancel(t.call_id, t.token)
     assert not desk.claim(t.call_id, t.token)  # a cancelled ticket cannot be used
-    assert desk.issue("CIF0000002", "1.1.1.1")  # the same customer is free again
+    assert desk.issue("CIF100025", "1.1.1.1")  # the same customer is free again
 
 
 def test_a_claimed_call_cannot_be_cancelled():
     desk = WebCallDesk()
-    t = desk.issue("CIF0000002", "1.1.1.1")
+    t = desk.issue("CIF100025", "1.1.1.1")
     assert desk.claim(t.call_id, t.token)
     assert not desk.cancel(t.call_id, t.token)
     assert desk.live_count() == 1
@@ -127,7 +127,7 @@ def test_page_reads_only_with_the_secret(page):
 
 def test_page_refuses_a_customer_who_is_not_a_demo_customer(page):
     client, _ = page
-    assert client.post("/try/call", json={"customer": "CIF0000099"}).status_code == 404
+    assert client.post("/try/call", json={"customer": "CIF100099"}).status_code == 404
 
 
 def test_page_says_why_when_the_line_is_busy(page):
@@ -156,6 +156,6 @@ def test_a_call_sees_only_its_own_codes():
     from aus_bank.sms_inbox import SmsInbox
 
     box = SmsInbox()
-    box.send("CIF0000001", "code for the phone call", 300, call_id="phone-call")
-    box.send("CIF0000001", "code for the page", 300, call_id="page-call")
+    box.send("CIF100012", "code for the phone call", 300, call_id="phone-call")
+    box.send("CIF100012", "code for the page", 300, call_id="page-call")
     assert [m.body for m in box.for_call("page-call")] == ["code for the page"]

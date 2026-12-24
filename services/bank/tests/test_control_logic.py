@@ -243,9 +243,9 @@ async def test_failures_in_earlier_calls_count_towards_the_lock(monkeypatch):
 
     monkeypatch.setattr(verification, "_matches", wrong)
     store = InMemorySessionStore()
-    earlier = Session("call-1", "AU-T-1", "phone", auth_level=1, cif_id="CIF0000001",
+    earlier = Session("call-1", "AU-T-1", "phone", auth_level=1, cif_id="CIF100012",
                       failed_attempts=2)  # fmt: skip
-    now = Session("call-2", "AU-T-2", "phone", auth_level=1, cif_id="CIF0000001")
+    now = Session("call-2", "AU-T-2", "phone", auth_level=1, cif_id="CIF100012")
     store.put(earlier)
     store.put(now)
     ctx = ToolContext(session=now, evidence=TurnEvidence(), policy=load_policy(),
@@ -255,4 +255,119 @@ async def test_failures_in_earlier_calls_count_towards_the_lock(monkeypatch):
         ctx, VerificationFactor.DATE_OF_BIRTH, "01011990", CaptureMethod.KEYPAD
     )
     assert r.reason is ReasonCode.VERIFICATION_LOCKED
-    assert await store.is_locked("CIF0000001")
+    assert await store.is_locked("CIF100012")
+
+
+# --- organiser test run, 24 Dec 2026: transaction search and totals --------------------
+# "Both balances" got one account; "transactions above 5,000 in the last seven days" stopped
+# at "which account?"; "the salary one" could not be resolved. The periods, the amount ranges
+# and the word lists behind the fixes are checked here; the queries run in the database tests.
+
+
+def test_spoken_periods_become_dates_on_the_server():
+    from aus_bank.control.handlers.data import _window
+
+    thu = date(2026, 12, 24)  # a Thursday
+    assert _window("today", thu) == (thu, thu)
+    assert _window("yesterday", thu) == (date(2026, 12, 23), date(2026, 12, 23))
+    assert _window("last_7_days", thu) == (date(2026, 12, 18), thu)
+    assert _window("this_week", thu) == (date(2026, 12, 21), thu)  # from Monday
+    assert _window("this_month", thu) == (date(2026, 12, 1), thu)
+    assert _window(None, thu) == (None, None)
+
+
+def test_amount_filters():
+    from aus_bank.control.handlers.data import _amount_range
+
+    assert _amount_range(8499, "exact") == (Decimal("8499"), Decimal("8499"))
+    assert _amount_range(2000, "about") == (Decimal("1800.0"), Decimal("2200.0"))
+    assert _amount_range(5000, "at_least") == (Decimal("5000"), None)
+    assert _amount_range(5000, "at_most") == (None, Decimal("5000"))
+    assert _amount_range(None, "exact") == (None, None)
+
+
+@pytest.mark.parametrize(
+    "hint", ["both", "all my accounts", "dono account", "each account separately", "दोनों", "total"]
+)
+def test_words_that_ask_for_every_balance(hint):
+    from aus_bank.control.handlers.data import TOTAL_WORDS
+
+    assert TOTAL_WORDS.search(hint.lower())
+
+
+@pytest.mark.parametrize(
+    "hint", ["salary account", "the salary one", "salary wala", "सैलरी account"]
+)
+def test_words_that_mean_the_salary_account(hint):
+    from aus_bank.control.handlers.data import SALARY_WORDS
+
+    assert SALARY_WORDS.search(hint.lower())
+
+
+def test_a_card_with_no_type_and_a_loan_with_no_number_read_naturally():
+    typed = Candidate("credit", "CC-1", "0106", "Zenith+")
+    untyped = Candidate("credit", "CC-2", "0496", "")
+    loan = Candidate("loan", "LN100012", "0012", "Loan")
+    assert typed.option() == "Credit card (Zenith+) ending 0 1 0 6"
+    assert untyped.option() == "Credit card ending 0 4 9 6"
+    assert loan.option() == "Loan"  # its key is ours, so it is never spoken
+    # an empty card type must not match every hint
+    assert resolve([typed, untyped], "zenith")[0].key == "CC-1"
+    assert len(resolve([typed, untyped], "zenith")) == 1
+
+
+def test_zenith_plus_is_found_however_it_is_said():
+    card = Candidate("credit", "CC-1", "0106", "Zenith+")
+    other = Candidate("debit", "DC-1", "3257", "RuPay Platinum")
+    for hint in ("Zenith+", "zenith plus card", "my Zenith card"):
+        assert [c.key for c in resolve([card, other], hint)] == ["CC-1"], hint
+
+
+@pytest.mark.parametrize(
+    ("said", "kind"),
+    [
+        ("मेरा debit card temporarily block कर दो।", "debit"),
+        ("I lost my credit card", "credit"),
+        ("मेरा क्रेडिट कार्ड खो गया", "credit"),
+        ("My card is missing. Please block it.", None),  # two cards: ask
+        ("Block my debit card, not the credit card", None),  # names both: ask
+        ("", None),
+    ],
+)
+def test_card_kind_comes_from_the_callers_own_words(said, kind):
+    """Rehearsal, 24 Dec 2026: the LLM left the hint out and the caller was asked again."""
+    from aus_bank.control.resolve import card_kind_said
+
+    assert card_kind_said(said) == kind
+
+
+def test_second_account_is_found_by_position():
+    from aus_bank.control.resolve import by_position
+
+    accounts = [
+        Candidate("savings", "1", "0017", "Platinum"),
+        Candidate("savings", "2", "0018", "Digital"),
+    ]
+    assert [c.key for c in by_position(accounts, "second savings account")] == ["2"]
+    assert by_position(accounts, "third account") == []  # they hold two
+    assert by_position(accounts, "doosra account") == []  # "second" or "the other": ask
+    assert by_position(accounts, "savings account") == []
+
+
+@pytest.mark.parametrize(
+    ("said", "language", "goes"),
+    [
+        ("Don't close the FD. I only want to know the premature-closure charges.", "en-IN", False),
+        ("सिर्फ domestic online transactions चालू करने हैं, international नहीं।", "hi-IN", False),
+        ("Yes please.", "en-IN", True),
+        ("हाँ, जोड़ दीजिए", "hi-IN", True),
+        ("Can I speak to someone from the loans team?", "en-IN", True),
+        ("मुझे किसी executive से connect कर दीजिए", "hi-IN", True),
+        ("ஆமாம்", "ta-IN", True),  # a preview language: we cannot judge, so never held back
+        (None, None, True),
+    ],
+)
+def test_out_of_scope_transfer_needs_the_callers_agreement(said, language, goes):
+    from aus_bank.control.transferring import caller_wants_a_person
+
+    assert caller_wants_a_person(said, language) is goes

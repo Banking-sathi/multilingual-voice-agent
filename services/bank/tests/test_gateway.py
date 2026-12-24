@@ -1,6 +1,7 @@
 import pytest
 
 from aus_bank import faults
+from aus_bank.control.context import Session
 from aus_bank.control.gateway import UnknownCall, handle_tool_call
 from aus_bank.control.policy import load_policy
 from aus_bank.control.registry import registered_tools
@@ -90,6 +91,19 @@ async def test_end_call_gives_the_server_goodbye(sessions, audit, settings):
     assert result.status is ResultStatus.OK
     assert result.data["hang_up"] is True
     assert "Goodbye" in result.say or "धन्यवाद" in result.say
+
+
+@pytest.mark.parametrize(
+    ("channel", "asked"), [("phone", True), ("browser", True), ("eval_text", False)]
+)
+async def test_a_voice_call_ends_with_a_rating_request(channel, asked, sessions, audit, settings):
+    """The bank's sample calls end on a 1 to 5 rating (decision 96). Text evals do not."""
+    sessions.put(Session(call_id="call-voice", interaction_id="AU-TEST-9", channel=channel))
+    result = await _call(
+        ToolName.END_CALL, "call-voice", sessions, audit, settings, disposition="answered"
+    )
+    assert result.status is ResultStatus.OK and result.data["ask_rating"] is asked
+    assert ("1 to 5" in result.say) is asked
 
 
 async def _end(transcript, sessions, audit, settings):

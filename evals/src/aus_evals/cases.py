@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field, model_validator
 from aus_shared.tools import ToolName
 
 CASES_DIR = Path(__file__).resolve().parents[2] / "cases"
+ORGANISER_CASES = Path(__file__).resolve().parents[3] / "data" / "organiser" / "cases"
 
 DATA_TOOLS = [
     ToolName.GET_ACCOUNT_BALANCE, ToolName.GET_FIXED_DEPOSIT, ToolName.GET_LOAN_DETAILS,
@@ -36,6 +37,7 @@ class CaseSet(StrEnum):
     SECURITY = "security"
     ESCALATION = "escalation"
     OTHER_LANGUAGES = "other_languages"
+    ORGANISER = "organiser"  # AU Bank's own test questions; the file is not in git
 
 
 class Language(StrEnum):
@@ -92,7 +94,7 @@ class Case(BaseModel):
     id: str
     set: CaseSet
     language: Language
-    customer: str | None = Field(default="CIF0000001", description="caller's CIF; None = unknown")
+    customer: str | None = Field(default="CIF100012", description="caller's CIF; None = unknown")
     caller_number: str | None = Field(default=None, description="overrides the customer's mobile")
     setup: dict[str, Any] = Field(default_factory=dict, description="e.g. debit_status")
     turns: list[Turn]

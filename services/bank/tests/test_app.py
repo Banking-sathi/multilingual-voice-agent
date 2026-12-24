@@ -56,7 +56,7 @@ def test_tool_call_cannot_smuggle_identity(settings, sessions, audit):
     with _client(settings, sessions, audit) as client:
         r = client.post(
             "/tools/get_account_balance",
-            json={"call_id": "call-anon", "cif_id": "CIF0000001", "auth_level": 3},
+            json={"call_id": "call-anon", "cif_id": "CIF100012", "auth_level": 3},
             headers={"Authorization": f"Bearer {settings.agent_service_token.get_secret_value()}"},
         )
         assert r.json()["status"] == "needs_verification"
@@ -116,3 +116,23 @@ def test_login_cookie_is_not_the_password(settings, sessions, audit):
         secure.base_url = "https://testserver"
         r = secure.post("/console/login", json={"password": "demo-pass"})
         assert "Secure" in r.headers["set-cookie"]
+
+
+def test_rating_event_takes_only_one_to_five(settings, sessions, audit):
+    """The one keypad digit the agent passes on: a rating after the goodbye."""
+    headers = {"Authorization": f"Bearer {settings.agent_service_token.get_secret_value()}"}
+    with _client(settings, sessions, audit) as client:
+
+        def post(rating):
+            body = {
+                "call_id": "call-anon",
+                "type": "feedback.received",
+                "summary": {"rating": rating},
+            }
+            return client.post("/session/event", json=body, headers=headers).status_code
+
+        assert post(4) == 204
+        assert post(9) == 422 and post("5") == 422
+    assert [e["result_summary"] for e in audit.events if e["type"] == "feedback.received"] == [
+        {"rating": 4}
+    ]

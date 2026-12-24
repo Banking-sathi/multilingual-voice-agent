@@ -23,14 +23,17 @@ class Candidate:
     row: dict[str, Any] = field(default_factory=dict)
 
     def option(self) -> str:
+        credit = f"Credit card ({self.label})" if self.label else "Credit card"
         noun = {"savings": f"{self.label} savings account", "debit": f"Debit card ({self.label})",
-                "credit": f"Credit card ({self.label})", "fd": "Fixed deposit",
-                "loan": self.label}[self.kind]  # fmt: skip
+                "credit": credit, "fd": "Fixed deposit", "loan": self.label}[self.kind]  # fmt: skip
+        if self.kind in ("fd", "loan") and not self.key.isdigit():
+            return noun  # an internal key, not a number the customer knows (provided data)
         return f"{noun} ending {' '.join(self.last4)}"
 
 
 def _norm(text: str) -> str:
-    return re.sub(r"\s+", " ", text.lower()).strip()
+    """Lower case, and "Zenith+" as "zenith plus": callers and speech recognition say "plus"."""
+    return re.sub(r"\s+", " ", text.lower().replace("+", " plus ")).strip()
 
 
 def resolve(candidates: list[Candidate], hint: str | None) -> list[Candidate]:
@@ -48,7 +51,9 @@ def resolve(candidates: list[Candidate], hint: str | None) -> list[Candidate]:
     if len(digits) >= 4:
         return [c for c in candidates if c.last4 == digits[-4:]]
 
-    by_label = [c for c in candidates if c.label.lower() in h or _label_word_in(c.label, h)]
+    by_label = [
+        c for c in candidates if c.label and (_norm(c.label) in h or _label_word_in(c.label, h))
+    ]
     if by_label:
         return by_label
     kinds = {k for k, words in KIND_WORDS.items() if any(w in h for w in words)}
@@ -56,8 +61,29 @@ def resolve(candidates: list[Candidate], hint: str | None) -> list[Candidate]:
     return by_kind or candidates
 
 
+ORDINALS = {"first": 0, "1st": 0, "second": 1, "2nd": 1, "third": 2, "3rd": 2}
+
+
+def by_position(candidates: list[Candidate], hint: str | None) -> list[Candidate]:
+    """ "My second savings account": the accounts are listed in the bank's own order. English
+    ordinals only: "doosra" also means "the other one", so there the caller is asked."""
+    words = set(_norm(hint or "").split())
+    places = {i for w, i in ORDINALS.items() if w in words}
+    if len(places) != 1 or (i := places.pop()) >= len(candidates):
+        return []
+    return [candidates[i]]
+
+
+def card_kind_said(transcript: str | None) -> str | None:
+    """'debit' or 'credit' when the caller's own last words name exactly one of them. Fills in
+    a hint the LLM left out, so a caller who said "my debit card" is not asked which card."""
+    h = _norm(transcript or "")
+    said = [k for k in ("debit", "credit") if any(w in h for w in KIND_WORDS[k])]
+    return said[0] if len(said) == 1 else None
+
+
 def _label_word_in(label: str, hint: str) -> bool:
     """'Royale Debit Card' matches a hint containing 'royale'; generic words do not count."""
     generic = {"card", "debit", "credit", "loan", "classic", "platinum", "gold", "plus"}
-    words = [w for w in re.findall(r"[a-z0-9+]+", label.lower()) if w not in generic]
+    words = [w for w in re.findall(r"[a-z0-9]+", _norm(label)) if w not in generic]
     return any(re.search(rf"\b{re.escape(w)}\b", hint) for w in words)

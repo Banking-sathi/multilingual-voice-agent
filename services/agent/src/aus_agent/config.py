@@ -16,6 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 class LLMProvider(StrEnum):
     OPENAI = "openai"
     GOOGLE = "google"  # Gemini; wired in Phase 4
+    SARVAM = "sarvam"  # Sarvam's own chat model, on the speech key (speed trial, 24 Dec)
 
 
 class AgentSettings(BaseSettings):
@@ -53,8 +54,19 @@ class AgentSettings(BaseSettings):
     llm_fallback: LLMProvider | None = None
     openai_api_key: SecretStr = SecretStr("")
     openai_model: str = "gpt-5.6-luna"
+    # OpenAI's faster queue for the same model, at twice the token price (decision 98).
+    # Empty uses the standard tier.
+    openai_service_tier: str = "fast"
+
+    @property
+    def openai_extra(self) -> dict[str, str]:
+        # Function tools on chat completions need reasoning off for the Luna models.
+        tier = {"service_tier": self.openai_service_tier} if self.openai_service_tier else {}
+        return {"reasoning_effort": "none"} | tier
+
     google_api_key: SecretStr = SecretStr("")
     google_model: str = "gemini-3.6-flash"
+    sarvam_llm_model: str = "sarvam-105b-conversations"
     google_reasoning_effort: str = "low"  # assumption: lowest Gemini 3 accepts; test with a key
 
     # Bank service

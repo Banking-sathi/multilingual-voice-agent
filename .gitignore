@@ -41,3 +41,5 @@ Thumbs.db
 # Saved Plivo link, so plivo-link --restore can put the number back
 .plivo-previous-app
 .exclude
+# The dummy-data workbook AU Bank provided, and our layout of it: never committed (decision 94)
+data/organiser/

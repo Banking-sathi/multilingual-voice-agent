@@ -307,6 +307,9 @@ PANELS: dict[str, dict[str, str]] = {
         " count(*) FILTER (WHERE disposition IN ('answered', 'completed')) AS resolved,"
         " count(*) FILTER (WHERE disposition IS DISTINCT FROM 'transferred') AS contained"
         " FROM audit.interactions i WHERE {where}",
+        "ratings": "SELECT (e.result_summary->>'rating')::int AS rating, count(*) AS calls"
+        " FROM audit.events e JOIN audit.interactions i USING (interaction_id)"
+        " WHERE {where} AND e.type = 'feedback.received' GROUP BY 1 ORDER BY 1 DESC",
     },
     "escalations": {
         "by_department": "SELECT h.department, h.reason, h.status, count(*) AS calls"

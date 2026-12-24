@@ -88,10 +88,14 @@ SPECS: dict[ToolName, ToolSpec] = {
         ),
         ToolSpec(
             ToolName.GET_ACCOUNT_BALANCE,
-            "Balance of the caller's savings account.",
+            "Balance of the caller's savings account. With account_hint 'both' or 'all' it "
+            "returns every account and the total; with 'salary' it returns the account that "
+            "receives salary credits.",
             {"account_hint": _str(HINT)},
         ),
-        ToolSpec(ToolName.GET_FIXED_DEPOSIT, "The caller's fixed deposit, with maturity estimate."),
+        ToolSpec(
+            ToolName.GET_FIXED_DEPOSIT, "The caller's fixed deposit: value, rate, maturity date."
+        ),
         ToolSpec(
             ToolName.GET_LOAN_DETAILS, "The caller's loan: outstanding, EMI, EMIs left, due date."
         ),
@@ -103,10 +107,49 @@ SPECS: dict[ToolName, ToolSpec] = {
         ),
         ToolSpec(
             ToolName.GET_RECENT_TRANSACTIONS,
-            "Up to five recent transactions on the caller's account.",
-            {"account_hint": _str(HINT), "count": {"type": "integer", "minimum": 1, "maximum": 5}},
+            "Find transactions on the caller's savings accounts, newest first. With no "
+            "account_hint it searches every savings account, so do not ask which account "
+            "first. Returns how many match and their totals, worked out by the bank.",
+            {
+                "account_hint": _str(
+                    "Only if the caller named one account, e.g. 'ending 4821', 'Royale wala' "
+                    "or 'salary account'. Omit to search all savings accounts."
+                ),
+                "count": {"type": "integer", "minimum": 1, "maximum": 5},
+                "type": _str("Only credits or only debits.", ["credit", "debit"]),
+                "amount": {
+                    "type": "number",
+                    "description": "An amount the caller said, in rupees, e.g. 8499.",
+                },
+                "amount_match": _str(
+                    "How to use amount: 'about' for 'around 2,000', 'at_least' for 'above "
+                    "5,000', 'at_most' for 'below'. Default exact.",
+                    ["exact", "about", "at_least", "at_most"],
+                ),
+                "period": _str(
+                    "When, if the caller said it. The bank works out the dates.",
+                    [
+                        "today",
+                        "yesterday",
+                        "last_7_days",
+                        "this_week",
+                        "this_month",
+                        "last_30_days",
+                    ],
+                ),
+                "contains": _str(
+                    "A word to find in the description: 'salary', 'UPI', 'refund', 'ATM', "
+                    "'EMI', 'NEFT', 'IMPS', 'POS', 'cheque', 'bill', 'recharge', 'interest'."
+                ),
+            },
         ),
-        ToolSpec(ToolName.GET_RELATIONSHIP_SUMMARY, "Overview of all products the caller holds."),
+        ToolSpec(
+            ToolName.GET_RELATIONSHIP_SUMMARY,
+            "Overview of all products the caller holds: each account's balance, the totals "
+            "(deposits, loans, card dues), the account with the highest balance, the account "
+            "that receives salary, and what falls due in the coming days.",
+            {"days_ahead": {"type": "integer", "minimum": 1, "maximum": 60}},
+        ),
         ToolSpec(
             ToolName.PREPARE_CARD_ACTION,
             "Prepare a card action. Returns a read-back sentence to speak exactly, then wait for "

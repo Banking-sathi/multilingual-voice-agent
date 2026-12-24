@@ -9,20 +9,24 @@ Each tool:
 """
 
 import re
-from datetime import date
+from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any
 
 from aus_bank.control.context import ToolContext
 from aus_bank.control.masking import mask_text
 from aus_bank.control.registry import tool
-from aus_bank.control.resolve import Candidate, resolve
+from aus_bank.control.resolve import Candidate, by_position, resolve
 from aus_bank.core import derived
 from aus_bank.core import repository as repo
 from aus_shared.envelope import ReasonCode, ResultStatus, ToolResult
 from aus_shared.formatting import canonical_amount, format_inr, spoken_date, spoken_last4
 from aus_shared.tools import ToolName
 
-TOTAL_WORDS = re.compile(r"\b(total|all|sab|sabhi|saare|sare|combined)\b|सब|कुल")
+TOTAL_WORDS = re.compile(
+    r"\b(total|all|both|each|every|separately|sab|sabhi|saare|sare|dono|donon|combined)\b"
+    r"|सब|कुल|दोनों|अलग"
+)
 
 
 def _cif(ctx: ToolContext) -> str:
@@ -48,6 +52,16 @@ def clarify(matches: list[Candidate]) -> ToolResult:
     )
 
 
+def ending(number: str) -> str:
+    """' ending 2 7 5 2' for a number the customer knows; nothing for an internal key. The data
+    AU Bank provided gives fixed deposits and loans no number, so theirs are never spoken."""
+    return f" ending {spoken_last4(number)}" if number.isdigit() else ""
+
+
+def _last4_fact(number: str) -> list[str]:
+    return [number[-4:]] if number.isdigit() else []
+
+
 def not_found(what: str) -> ToolResult:
     return ToolResult(status=ResultStatus.NOT_FOUND, data={"product": what, "held": False})
 
@@ -71,16 +85,28 @@ async def get_account_balance(ctx: ToolContext, args: dict[str, Any]) -> ToolRes
             for a in accounts
         ]
         return ToolResult.ok(
-            {"accounts": items, "total": money(total)},
+            {
+                "accounts": items,
+                "total": money(total),
+                "total_note": "Savings only. For a total that includes fixed deposits, call "
+                "get_relationship_summary: it returns total_deposits.",
+            },
             facts=[canonical_amount(a["balance"]) for a in accounts]
             + [canonical_amount(total)]
             + [a["account_no"][-4:] for a in accounts],
         )
+    by_salary = bool(SALARY_WORDS.search(hint.lower()))
+    if by_salary:  # "the salary one" (organiser case A): the account salary is credited to
+        async with ctx.db.acquire() as conn:
+            accounts = await _salary_accounts(conn, cif, accounts)
+        if not accounts:
+            return not_found("account with a salary credit on record")
+        hint = ""
     candidates = [
         Candidate("savings", a["account_no"], a["account_no"][-4:], a["account_type"], a)
         for a in accounts
     ]
-    matches = resolve(candidates, hint)
+    matches = by_position(candidates, hint) or resolve(candidates, hint)
     if not matches:
         return not_found("savings account matching that description")
     if len(matches) > 1:
@@ -91,6 +117,7 @@ async def get_account_balance(ctx: ToolContext, args: dict[str, Any]) -> ToolRes
         {
             "account": f"{a['account_type']} savings account ending {ending}",
             "balance": money(a["balance"]),
+            **({"note": "This is the account that receives salary credits."} if by_salary else {}),
         },
         facts=[canonical_amount(a["balance"]), a["account_no"][-4:]],
     )
@@ -107,10 +134,35 @@ async def get_fixed_deposit(ctx: ToolContext, args: dict[str, Any]) -> ToolResul
     today = date.today()
     items, facts = [], []
     for fd in fds:
+        days_left = max(derived.days_between(today, fd["maturity_date"]), 0)
+        if fd["start_date"] is None:
+            # Provided data: a value, a rate and a maturity date. No booking date, so no
+            # maturity estimate; the pay-out is for the deposits team to confirm.
+            item = {
+                "deposit": f"Fixed deposit{ending(fd['fd_id'])}",
+                "value": money(fd["principal"]),
+                "rate_pct": str(fd["rate_pct"]),
+                "matures_on": when(fd["maturity_date"]),
+                "maturity_amount": "not available here; the deposits team can confirm it",
+                "number_note": "The record gives this deposit no number. If the caller named "
+                "one, say you see one deposit and cannot match the number they gave.",
+            }
+            if fd["maturity_date"] < today:
+                item["note"] = "The maturity date on record has passed."
+            else:
+                item["days_to_maturity"] = days_left
+            items.append(item)
+            facts += [
+                canonical_amount(fd["principal"]),
+                str(fd["rate_pct"]),
+                fd["maturity_date"].isoformat(),
+                str(days_left),
+                *_last4_fact(fd["fd_id"]),
+            ]
+            continue
         maturity_amount = derived.fd_maturity_amount(
             fd["principal"], fd["rate_pct"], fd["start_date"], fd["maturity_date"]
         )
-        days_left = max(derived.days_between(today, fd["maturity_date"]), 0)
         items.append(
             {
                 "deposit": f"Fixed deposit ending {spoken_last4(fd['fd_id'])}",
@@ -146,7 +198,7 @@ async def get_loan_details(ctx: ToolContext, args: dict[str, Any]) -> ToolResult
     for ln in loans:
         items.append(
             {
-                "loan": f"{ln['loan_type']} ending {spoken_last4(ln['loan_id'])}",
+                "loan": f"{ln['loan_type']}{ending(ln['loan_id'])}",
                 "outstanding": money(ln["outstanding"]),
                 "emi": money(ln["emi"]),
                 "emis_paid": ln["emis_paid"],
@@ -160,7 +212,7 @@ async def get_loan_details(ctx: ToolContext, args: dict[str, Any]) -> ToolResult
             str(ln["emis_paid"]),
             str(ln["emis_left"]),
             ln["next_due_date"].isoformat(),
-            ln["loan_id"][-4:],
+            *_last4_fact(ln["loan_id"]),
         ]
     return ToolResult.ok({"loans": items}, facts=facts)
 
@@ -178,7 +230,7 @@ async def get_credit_card(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         available = derived.available_credit(c["credit_limit"], c["outstanding"])
         items.append(
             {
-                "card": f"{c['card_type']} credit card ending {spoken_last4(c['last4'])}",
+                "card": f"{c['card_type']} credit card ending {spoken_last4(c['last4'])}".strip(),
                 "status": c["status"],
                 "outstanding": money(c["outstanding"]),
                 "credit_limit": money(c["credit_limit"]),
@@ -227,84 +279,271 @@ async def get_debit_card_status(ctx: ToolContext, args: dict[str, Any]) -> ToolR
     )
 
 
+SALARY_WORDS = re.compile(r"\b(salary|sal|payroll|tankhwah|tankha|vetan)\b|तनख्वाह|वेतन|सैलरी")
+PERIODS = ("today", "yesterday", "last_7_days", "this_week", "this_month", "last_30_days")
+AMOUNT_MATCH = ("exact", "about", "at_least", "at_most")
+
+
+def _window(period: str | None, today: date) -> tuple[date | None, date | None]:
+    """The dates a spoken period covers. Worked out here, so the LLM does no date sums."""
+    if period == "today":
+        return today, today
+    if period == "yesterday":
+        return today - timedelta(days=1), today - timedelta(days=1)
+    if period == "last_7_days":
+        return today - timedelta(days=6), today
+    if period == "this_week":
+        return today - timedelta(days=today.weekday()), today
+    if period == "this_month":
+        return today.replace(day=1), today
+    if period == "last_30_days":
+        return today - timedelta(days=29), today
+    return None, None
+
+
+def _amount_range(amount, how: str) -> tuple[Decimal | None, Decimal | None]:
+    if amount in (None, ""):
+        return None, None
+    value = Decimal(str(amount))
+    if how == "about":  # "around 2,000": ten per cent either side
+        return value * Decimal("0.9"), value * Decimal("1.1")
+    if how == "at_least":
+        return value, None
+    if how == "at_most":
+        return None, value
+    return value, value
+
+
+async def _salary_accounts(conn, cif: str, accounts: list[dict]) -> list[dict]:
+    """The savings accounts that have received a salary credit. The data has no 'salary
+    account' flag, so this is the only honest way to tell (organiser case A)."""
+    numbers = set(await repo.accounts_with_credit(conn, cif, "salary", date.today()))
+    return [a for a in accounts if a["account_no"] in numbers]
+
+
 @tool(ToolName.GET_RECENT_TRANSACTIONS)
 async def get_recent_transactions(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
-    """args: account_hint (optional), count (1-5). Savings accounts unless the hint names an
-    FD, loan or credit card."""
+    """args: account_hint, count (1-5), type (credit|debit), amount + amount_match, period,
+    contains. With no account_hint every savings account is searched, so "was my salary
+    credited" or "what did I spend on UPI this week" needs no "which account?" first. Counts
+    and totals of the matches are worked out here."""
     cif = _cif(ctx)
     limit = max(1, min(int(args.get("count") or 5), ctx.policy.limits.max_transactions))
+    hint = str(args.get("account_hint") or "").strip()
+    kind = str(args.get("type") or "").lower()
+    cr_dr = {"credit": "CR", "debit": "DR"}.get(kind)
+    how = str(args.get("amount_match") or "exact")
+    try:
+        low, high = _amount_range(args.get("amount"), how if how in AMOUNT_MATCH else "exact")
+    except (ArithmeticError, ValueError):
+        low = high = None
+    today = date.today()
+    period = str(args.get("period") or "")
+    since, until = _window(period if period in PERIODS else None, today)
+    contains = str(args.get("contains") or "").strip()[:40] or None
+
     async with ctx.db.acquire() as conn:
         accounts = await repo.list_accounts(conn, cif)
-        fds = await repo.get_fixed_deposits(conn, cif)
-        loans = await repo.get_loans(conn, cif)
-        cards = await repo.list_credit_cards(conn, cif)
-        candidates = (
-            [
-                Candidate("savings", a["account_no"], a["account_no"][-4:], a["account_type"], a)
-                for a in accounts
-            ]
-            + [Candidate("fd", f["fd_id"], f["fd_id"][-4:], "Fixed deposit", f) for f in fds]
-            + [
-                Candidate("loan", ln["loan_id"], ln["loan_id"][-4:], ln["loan_type"], ln)
-                for ln in loans
-            ]
-            + [
-                Candidate("credit", c["card_account_no"], c["last4"], c["card_type"], c)
-                for c in cards
-            ]
+        savings = [
+            Candidate("savings", a["account_no"], a["account_no"][-4:], a["account_type"], a)
+            for a in accounts
+        ]
+        if not savings:
+            return not_found("savings account")
+        if not hint:
+            chosen = savings
+        elif SALARY_WORDS.search(hint.lower()):
+            paid_into = {a["account_no"] for a in await _salary_accounts(conn, cif, accounts)}
+            chosen = [c for c in savings if c.key in paid_into]
+            if not chosen:
+                return not_found("account with a salary credit on record")
+        else:
+            fds = await repo.get_fixed_deposits(conn, cif)
+            loans = await repo.get_loans(conn, cif)
+            cards = await repo.list_credit_cards(conn, cif)
+            others = (
+                [Candidate("fd", f["fd_id"], f["fd_id"][-4:], "Fixed deposit", f) for f in fds]
+                + [
+                    Candidate("loan", ln["loan_id"], ln["loan_id"][-4:], ln["loan_type"], ln)
+                    for ln in loans
+                ]
+                + [
+                    Candidate("credit", c["card_account_no"], c["last4"], c["card_type"], c)
+                    for c in cards
+                ]
+            )
+            matches = resolve(savings + others, hint)
+            if not matches:
+                return not_found("account matching that description")
+            # A hint that names no single product ("my account") means all savings accounts.
+            chosen = (
+                savings
+                if len(matches) > 1 and set(map(id, savings)) <= set(map(id, matches))
+                else matches
+            )
+            if len(chosen) > 1 and any(c.kind != "savings" for c in chosen):
+                return clarify(chosen)
+        keys = [c.key for c in chosen]
+        # Nothing dated after today is a transaction yet: the provided data runs to 31 December.
+        until = min(until or today, today)
+        txns = await repo.search_transactions(
+            conn, cif, keys, cr_dr, low, high, since, until, contains
         )
-        hint = args.get("account_hint")
-        matches = (
-            resolve(candidates, hint) if hint else [c for c in candidates if c.kind == "savings"]
+        # "Was my salary credited this month?" with no match this month: the useful answer is
+        # when it last came, so the same search runs once more without the period.
+        earlier = (
+            await repo.search_transactions(conn, cif, keys, cr_dr, low, high, None, until, contains)
+            if since and not txns
+            else []
         )
-        if not matches:
-            return not_found("account matching that description")
-        if len(matches) > 1:
-            return clarify(matches)
-        chosen = matches[0]
-        txns = await repo.recent_transactions(conn, cif, chosen.key, limit)
+
+    label = {c.key: c.option() for c in chosen}
+    many = len(chosen) > 1
     items = [
         {
             "date": when(t["txn_date"]),
             "description": mask_text(t["description"]),
             "type": "credit" if t["cr_dr"] == "CR" else "debit",
             "amount": money(t["amount"]),
+            **({"account": label[t["account_no"]]} if many else {}),
         }
-        for t in txns
+        for t in txns[:limit]
     ]
-    facts = [canonical_amount(t["amount"]) for t in txns] + [
-        t["txn_date"].isoformat() for t in txns
-    ]
-    return ToolResult.ok(
-        {"account": chosen.option(), "transactions": items}, facts=[*facts, chosen.last4]
-    )
+    searched: dict[str, Any] = {
+        "accounts": "all savings accounts" if many else chosen[0].option(),
+    }
+    facts = [c.last4 for c in chosen]
+    if cr_dr:
+        searched["type"] = kind
+    if low is not None or high is not None:
+        searched["amount"] = {"match": how, "value": money(Decimal(str(args["amount"])))}
+        facts.append(canonical_amount(Decimal(str(args["amount"]))))
+    if since:
+        searched["from"], searched["to"] = when(since), when(until)
+        facts += [since.isoformat(), until.isoformat()]
+    if contains:
+        searched["description_contains"] = contains
+    data: dict[str, Any] = {
+        "searched": searched,
+        "today": when(today),
+        "matching_count": len(txns),
+        "transactions": items,
+    }
+    facts += [today.isoformat(), str(len(txns))]
+    filtered = bool(cr_dr or low is not None or high is not None or since or contains)
+    if filtered and txns:
+        credits = sum((t["amount"] for t in txns if t["cr_dr"] == "CR"), start=Decimal(0))
+        debits = sum((t["amount"] for t in txns if t["cr_dr"] == "DR"), start=Decimal(0))
+        if credits:
+            data["total_credited"] = money(credits)
+            facts.append(canonical_amount(credits))
+        if debits:
+            data["total_debited"] = money(debits)
+            facts.append(canonical_amount(debits))
+    if earlier:
+        last = earlier[0]
+        data["latest_match_before_that_period"] = {
+            "date": when(last["txn_date"]),
+            "description": mask_text(last["description"]),
+            "amount": money(last["amount"]),
+            "account": label[last["account_no"]],
+        }
+        facts += [last["txn_date"].isoformat(), canonical_amount(last["amount"])]
+        facts.append(last["account_no"][-4:])
+        data["note"] = "Nothing in that period. Say so, then give the latest earlier match."
+    elif not txns:
+        data["note"] = "No transaction on record matches. Offer a colleague to trace it."
+    facts += [canonical_amount(t["amount"]) for t in txns[:limit]]
+    facts += [t["txn_date"].isoformat() for t in txns[:limit]]
+    return ToolResult.ok(data, facts=facts)
 
 
 @tool(ToolName.GET_RELATIONSHIP_SUMMARY)
 async def get_relationship_summary(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
-    """Products held, one headline figure each."""
+    """args: days_ahead (1-60, default 7). Products held with one headline figure each, the
+    totals (worked out here, never by the LLM), the largest balance, and what falls due in the
+    coming days."""
     cif = _cif(ctx)
+    ahead = max(1, min(int(args.get("days_ahead") or 7), 60))
     async with ctx.db.acquire() as conn:
         accounts = await repo.list_accounts(conn, cif)
         fds = await repo.get_fixed_deposits(conn, cif)
         loans = await repo.get_loans(conn, cif)
         dcards = await repo.list_debit_cards(conn, cif)
         ccards = await repo.list_credit_cards(conn, cif)
-    savings_total = sum((a["balance"] for a in accounts), start=0)
-    fd_total = sum((f["principal"] for f in fds), start=0)
-    loan_total = sum((ln["outstanding"] for ln in loans), start=0)
-    cc_total = sum((c["outstanding"] for c in ccards), start=0)
-    data = {
-        "savings_accounts": {"count": len(accounts), "total_balance": money(savings_total)},
-        "fixed_deposits": {"count": len(fds), "total_principal": money(fd_total)},
+        salary = await _salary_accounts(conn, cif, accounts)
+    savings_total = sum((a["balance"] for a in accounts), start=Decimal(0))
+    fd_total = sum((f["principal"] for f in fds), start=Decimal(0))
+    loan_total = sum((ln["outstanding"] for ln in loans), start=Decimal(0))
+    cc_total = sum((c["outstanding"] for c in ccards), start=Decimal(0))
+    deposits_total = savings_total + fd_total
+    owed_total = loan_total + cc_total
+
+    def account_label(a: dict) -> str:
+        return f"{a['account_type']} savings account ending {spoken_last4(a['account_no'])}"
+
+    data: dict[str, Any] = {
+        "savings_accounts": {
+            "count": len(accounts),
+            "total_balance": money(savings_total),
+            "accounts": [
+                {"account": account_label(a), "balance": money(a["balance"])} for a in accounts
+            ],
+        },
+        "fixed_deposits": {"count": len(fds), "total_value": money(fd_total)},
         "loans": {"count": len(loans), "total_outstanding": money(loan_total)},
         "debit_cards": {
             "count": len(dcards),
             "statuses": sorted({c["status"] for c in dcards}),
         },
         "credit_cards": {"count": len(ccards), "total_outstanding": money(cc_total)},
+        "total_deposits": money(deposits_total),
+        "total_deposits_note": "Savings balances plus fixed deposits.",
+        "total_owed": money(owed_total),
+        "total_owed_note": "Loan outstanding plus credit card outstanding.",
     }
-    facts = [canonical_amount(x) for x in (savings_total, fd_total, loan_total, cc_total)] + [
-        str(len(x)) for x in (accounts, fds, loans, dcards, ccards)
-    ]
+    facts = [
+        canonical_amount(x)
+        for x in (savings_total, fd_total, loan_total, cc_total, deposits_total, owed_total)
+    ] + [str(len(x)) for x in (accounts, fds, loans, dcards, ccards)]
+    facts += [canonical_amount(a["balance"]) for a in accounts]
+    facts += [a["account_no"][-4:] for a in accounts]
+    if len(accounts) > 1:
+        top = max(accounts, key=lambda a: a["balance"])
+        data["savings_accounts"]["highest_balance"] = account_label(top)
+    if salary:
+        data["savings_accounts"]["receives_salary_credits"] = [account_label(a) for a in salary]
+    else:
+        data["savings_accounts"]["receives_salary_credits"] = "no salary credit on record"
+
+    today = date.today()
+    until = today + timedelta(days=ahead)
+    due: list[dict[str, Any]] = []
+    for ln in loans:
+        if today <= ln["next_due_date"] <= until:
+            due.append(
+                {"what": "Loan EMI", "amount": money(ln["emi"]), "on": when(ln["next_due_date"])}
+            )
+            facts += [canonical_amount(ln["emi"]), ln["next_due_date"].isoformat()]
+    for c in ccards:
+        if today <= c["due_date"] <= until:
+            due.append(
+                {
+                    "what": f"Credit card ending {spoken_last4(c['last4'])} payment",
+                    "amount": money(c["outstanding"]),
+                    "on": when(c["due_date"]),
+                }
+            )
+            facts += [c["due_date"].isoformat(), c["last4"]]
+    for f in fds:
+        if today <= f["maturity_date"] <= until:
+            due.append({"what": "Fixed deposit maturity", "on": when(f["maturity_date"])})
+            facts.append(f["maturity_date"].isoformat())
+    data["today"] = when(today)
+    data["due_in_coming_days"] = {
+        "days": ahead,
+        "until": when(until),
+        "items": due or "nothing falls due in this period",
+    }
+    facts += [today.isoformat(), until.isoformat(), str(ahead)]
     return ToolResult.ok(data, facts=facts)

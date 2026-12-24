@@ -9,6 +9,7 @@ from pipecat.pipeline.llm_switcher import LLMSwitcher
 from pipecat.pipeline.service_switcher import ServiceSwitcherStrategyFailover
 from pipecat.services.llm_service import LLMService
 from pipecat.services.openai.llm import OpenAILLMService
+from pipecat.services.sarvam.llm import SarvamLLMService
 from pipecat.services.sarvam.stt import SarvamRealtimeSTTService
 from pipecat.services.sarvam.tts import SarvamTTSService
 from pipecat.transcriptions.language import Language
@@ -33,6 +34,8 @@ KEYTERMS = [
     "Altura Plus",
     "LIT",
     "ixigo",
+    "Ananta",
+    "Laksya",
     "Royale",
     "Vikaas",
     "RuPay",
@@ -131,6 +134,16 @@ def _make_one_llm(s: AgentSettings, provider: LLMProvider) -> LLMService:
                 extra={"reasoning_effort": s.google_reasoning_effort},
             ),
         )
+    if provider is LLMProvider.SARVAM:
+        return SarvamLLMService(
+            api_key=_key(s.sarvam_api_key, "SARVAM_API_KEY"),
+            settings=SarvamLLMService.Settings(
+                model=s.sarvam_llm_model,
+                system_instruction=prompt,
+                max_tokens=200,
+                temperature=0.3,
+            ),
+        )
     return OpenAILLMService(
         api_key=_key(s.openai_api_key, "OPENAI_API_KEY"),
         settings=OpenAILLMService.Settings(
@@ -139,7 +152,7 @@ def _make_one_llm(s: AgentSettings, provider: LLMProvider) -> LLMService:
             max_completion_tokens=200,
             # Function tools on chat completions need reasoning off for the Luna models; the
             # API default (medium) rejects tools. Same setting as the text agent.
-            extra={"reasoning_effort": "none"},
+            extra=dict(s.openai_extra),
         ),
     )
 

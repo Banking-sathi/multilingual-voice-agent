@@ -11,6 +11,7 @@ was delivered, which is what the bank checks before it accepts a confirmation.
 
 import json
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 from aus_agent.bank_client import BankClient
@@ -31,12 +32,16 @@ MAX_TOOL_ROUNDS = 6
 # The Hinglish greeting opens every call. Its middle line invites the preview languages
 # (decision 85). A caller whose record names a preview language hears the English one,
 # machine-translated.
+# The bank's own sample calls open with a welcome and tell the caller that the call is recorded
+# (organiser pack, decision 94). We keep a transcript and an audit trail, not audio, so the
+# line says a record is kept.
 GREETING = {
-    ReplyLanguage.HINGLISH: "नमस्ते! मैं AU Saathi हूँ, AU Small Finance Bank की AI assistant, "
-    "demo line पर। आप Tamil, Marathi जैसी दूसरी भाषा में भी बात कर सकते हैं। बताइए, कैसे "
-    "मदद करूँ?",
-    ReplyLanguage.ENGLISH: "Hello! I'm AU Saathi, AU Small Finance Bank's AI assistant, on a "
-    "demo line. How can I help?",
+    ReplyLanguage.HINGLISH: "नमस्ते, AU Small Finance Bank की demo line पर आपका स्वागत है। मैं "
+    "AU Saathi हूँ, bank की AI assistant। Quality और training के लिए इस call का record रखा "
+    "जाता है। आप Tamil या Marathi जैसी भाषा में भी बात कर सकते हैं। बताइए, कैसे मदद करूँ?",
+    ReplyLanguage.ENGLISH: "Hello, welcome to AU Small Finance Bank's demo line. I'm AU Saathi, "
+    "the bank's AI assistant. A record of this call is kept for quality and training. How may "
+    "I help you today?",
 }
 REPAIR_NOTE = (
     "Your draft reply was not spoken because a safety check failed ({}). Answer again. State "
@@ -45,6 +50,21 @@ REPAIR_NOTE = (
     "unless confirm_card_action returned ok. Reply in the language of the latest language note, "
     "in its script."
 )
+UNBACKED_NOTE = (
+    " These figures in your draft had no source: {}. If the caller said one of them, do not "
+    'repeat it: say "that amount" or "that transaction". Never add up or work out an '
+    "amount yourself; say only totals a tool returned."
+)
+
+
+def repair_note(blocked: list, guard) -> str:
+    """What the LLM is told after a blocked draft: the reasons, and the figures to leave out."""
+    reasons = sorted({r for _, rs in blocked for r in rs})
+    note = REPAIR_NOTE.format(", ".join(reasons))
+    unbacked = sorted({f for sentence, _ in blocked for f in guard.unbacked(sentence)})
+    return note + UNBACKED_NOTE.format(", ".join(unbacked)) if unbacked else note
+
+
 VERIFIED_NOTE = (
     "The caller is now verified. Personal-information and card-action tools are available. "
     "Continue with what the caller asked for."
@@ -104,6 +124,7 @@ class TextAgent:
         self.state = TurnState(call_id=call_id)
         self.lang = LanguageTracker()
         self.guard = Grounding(kb_numbers=set(kb_numbers()))
+        self.guard.add_facts([date.today().isoformat()])  # the call note gives today's date
         self.messages: list[dict[str, Any]] = []
         self.turns: list[Turn] = []
         self.interaction_id: str | None = None
@@ -222,7 +243,7 @@ class TextAgent:
             )
             # One repair attempt: the draft is never shown to the caller or kept in context.
             self.messages.append(
-                {"role": "system", "content": REPAIR_NOTE.format(", ".join(reasons))}
+                {"role": "system", "content": repair_note(outcome.blocked, self.guard)}
             )
             retry = self.guard.check(
                 self._enforce_server_sentences(await self._llm_loop(turn)), hindi, fallback

@@ -33,7 +33,7 @@ def _rows(ws) -> list[dict]:
 
 
 def read_workbook(path: Path | None = None) -> WorkbookData:
-    path = path or spec.DATA_RAW / spec.WORKBOOK_NAME
+    path = path or spec.workbook_path()
     wb = load_workbook(path, read_only=True, data_only=True)
     mapping = {r["Account_Type"]: r["Debit_Card_Type"] for r in _rows(wb["Card_Mapping"])}
     data = WorkbookData(

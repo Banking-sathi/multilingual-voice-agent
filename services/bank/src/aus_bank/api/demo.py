@@ -59,7 +59,7 @@ async def clear_fault() -> dict:
 
 class BindingRequest(BaseModel):
     phone: str
-    cif_id: str = Field(pattern=r"^CIF\d{7}$")
+    cif_id: str = Field(pattern=r"^CIF\d{6,7}$")
     minutes: int | None = Field(default=None, ge=1, le=240)
 
 

@@ -1,7 +1,7 @@
 """Talk to the agent by voice in the browser, with the real pipeline, data and control layer.
 
     uv run poe voice                 # then open http://localhost:7860/client and allow the mic
-    VOICE_CUSTOMER=CIF0000002 uv run poe voice
+    VOICE_CUSTOMER=CIF100025 uv run poe voice
 
 The bank runs in this process (as for the text chat). The caller is a demo customer, so you can
 verify by saying their date of birth (printed at start-up) or their debit card's last 4 digits.
@@ -39,7 +39,7 @@ async def _shared_bank() -> BankClient:
 
 
 def _caller() -> tuple[str, str]:
-    cif = os.environ.get("VOICE_CUSTOMER", "CIF0000001")
+    cif = os.environ.get("VOICE_CUSTOMER", "CIF100012")
     c = customers()[cif]
     logger.info(f"Calling as {cif} {c.name} (SIMULATED). Verify with date of birth "
                 f"{c.dob:%d %B %Y} or debit card ending {c.debit_card.last4}.")  # fmt: skip

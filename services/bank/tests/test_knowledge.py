@@ -36,9 +36,9 @@ def test_amount_parsing(text, amount):
 
 
 def test_product_matching_prefers_the_longest_phrase():
-    assert STORE.match_product("tax saver fd") == "Tax saver fixed deposit"
     assert STORE.match_product("FD") == "Fixed deposit"
-    assert STORE.match_product("home loan prepayment") == "Home loan prepayment (floating rate)"
+    assert STORE.match_product("non-callable FD") == "Non-callable fixed deposit"
+    assert STORE.match_product("credit card annual fee") == "Credit card annual fee"
     assert STORE.match_product("सावधि जमा") == "Fixed deposit"
 
 
@@ -46,33 +46,57 @@ async def test_fd_rate_for_one_year_gives_regular_and_senior(settings):
     r = await get_rate(ctx(settings), {"product": "FD", "tenure": "1 year"})
     assert r.status is ResultStatus.OK
     values = {i["variant"]: i["value"] for i in r.data["rates"]}
-    assert values == {"regular": "7.25", "senior citizen": "7.75"}
-    assert "7.25" in r.facts and "2026-04-23" in r.facts
+    assert values == {"regular": "6.35", "senior citizen": "6.85"}  # AU Bank's sheet
+    assert "6.35" in r.facts and "2026-04-23" in r.facts
     assert r.data["caveat"]
 
 
 async def test_fd_rate_without_tenure_asks_which_tenure(settings):
     r = await get_rate(ctx(settings), {"product": "fixed deposit"})
     assert r.status is ResultStatus.NEEDS_CLARIFICATION
-    assert "1 year to 443 days" in r.options or any("444" in o for o in r.options)
+    assert len(r.options) == 12  # the sheet's twelve tenure bands
 
 
 async def test_senior_variant(settings):
     r = await get_rate(ctx(settings), {"product": "FD", "variant": "senior citizen",
                                        "tenure": "444 days"})  # fmt: skip
-    assert [i["value"] for i in r.data["rates"]] == ["8.25"]
+    assert [i["value"] for i in r.data["rates"]] == ["7.60"]
 
 
-async def test_tax_saver_needs_no_tenure_question(settings):
-    r = await get_rate(ctx(settings), {"product": "tax saver FD"})
-    assert r.status is ResultStatus.OK
+@pytest.mark.parametrize(
+    "args",
+    [
+        {"product": "tax saver FD"},
+        {"product": "recurring deposit", "tenure": "1 year"},
+        {"product": "home loan", "variant": "prepayment charge"},
+        {"product": "personal loan foreclosure"},
+        {"product": "FD premature withdrawal penalty"},
+    ],
+)
+async def test_what_the_sheet_does_not_price_is_never_given_a_neighbours_figure(args, settings):
+    """AU Bank's sheet has no figure for these. Each one used to match a nearby product."""
+    r = await get_rate(ctx(settings), args)
+    assert r.reason is ReasonCode.NO_APPROVED_CONTENT and not r.facts
+
+
+async def test_the_one_pre_closure_charge_in_the_sheet_is_still_found(settings):
+    r = await get_rate(ctx(settings), {"product": "Xpress Loan", "variant": "Pre-closure"})
+    assert [i["value"] for i in r.data["rates"]] == ["3"]
+
+
+@pytest.mark.parametrize(
+    ("said", "fee"), [("Zenith", "7999"), ("Zenith+", "4999"), ("zenith plus", "4999")]
+)
+async def test_zenith_and_zenith_plus_are_told_apart(said, fee, settings):
+    r = await get_rate(ctx(settings), {"product": "credit card annual fee", "variant": said})
+    assert [i["value"] for i in r.data["rates"]] == [fee]
 
 
 async def test_card_fee_asks_which_card(settings):
     r = await get_rate(ctx(settings), {"product": "debit card annual fee"})
     assert r.status is ResultStatus.NEEDS_CLARIFICATION
     r = await get_rate(ctx(settings), {"product": "debit card annual fee", "variant": "Royale"})
-    assert r.data["rates"][0]["value"] == "0"
+    assert r.data["rates"][0]["value"] == "1399"
 
 
 async def test_variant_words_never_pull_in_another_product(settings):
@@ -82,7 +106,7 @@ async def test_variant_words_never_pull_in_another_product(settings):
     )
     assert r.status is ResultStatus.OK
     assert [(i["product"], i["value"]) for i in r.data["rates"]] == [
-        ("Debit card annual fee", "249")
+        ("Debit card annual fee", "349")
     ]
 
 
@@ -94,12 +118,14 @@ async def test_unknown_product_has_no_approved_content(settings):
 async def test_search_finds_lounge_access(settings):
     r = await search_knowledge(ctx(settings), {"query": "which card has airport lounge access"})
     assert r.status is ResultStatus.OK
-    assert r.data["passages"][0]["id"] == "casa_td#airport-lounge-access"
+    text = " ".join(p["text"] for p in r.data["passages"]).lower()
+    assert "lounge" in text and "royale" in text
 
 
 async def test_search_understands_hindi_words(settings):
-    r = await search_knowledge(ctx(settings), {"query": "kist missed"})
-    assert any("emi" in p["id"] or "missed" in p["id"] for p in r.data["passages"])
+    r = await search_knowledge(ctx(settings), {"query": "bachat khata zero balance"})
+    assert r.status is ResultStatus.OK
+    assert any("savings" in p["id"] for p in r.data["passages"])
 
 
 @pytest.mark.parametrize("query", ["Vita credit card", "वीटा कार्ड", "Janith card benefits"])
@@ -108,3 +134,19 @@ async def test_search_reads_misheard_card_names(query, settings):
     r = await search_knowledge(ctx(settings), {"query": query})
     text = " ".join(p["text"] for p in r.data["passages"])
     assert "Vetta" in text or "Zenith" in text
+
+
+@pytest.mark.parametrize(
+    ("heard", "passed", "fee"),
+    [
+        ("Zenith plus credit card ki annual fee kitni hai?", "Zenith", "4999"),
+        ("What is the fee on the Altura plus card?", "Altura", "499"),
+        ("Zenith card ki annual fee?", "Zenith", "7999"),
+    ],
+)
+async def test_the_callers_words_settle_a_dropped_plus(heard, passed, fee, settings):
+    """Rehearsal, 24 Dec 2026: the LLM passed "Zenith" for "Zenith plus" and quoted 7,999."""
+    c = ctx(settings)
+    c.evidence = TurnEvidence(last_user_transcript=heard)
+    r = await get_rate(c, {"product": "credit card annual fee", "variant": passed})
+    assert [i["value"] for i in r.data["rates"]] == [fee]

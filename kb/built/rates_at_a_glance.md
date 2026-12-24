@@ -1,6 +1,6 @@
 # Rates at a Glance
 
-> **SIMULATED — illustrative content, not AU Small Finance Bank's published terms or rates.** Written for the AUreka hackathon prototype.
+> **SIMULATED BANK. Figures from the "Rates at a Quick Glance" sheet that AU Small Finance Bank provided for the AUreka hackathon.** GST of 18% applies on all charges.
 
 Effective 2026-04-23. Every figure the phone agent quotes comes from this sheet.
 
@@ -8,97 +8,178 @@ Effective 2026-04-23. Every figure the phone agent quotes comes from this sheet.
 
 | Balance slab | Rate | Note |
 | --- | --- | --- |
-| 0 to 100,000 | 3.00 % p.a. | Slab-wise on the end-of-day balance; paid quarterly |
-| 100,001 to 1,000,000 | 5.00 % p.a. | Applies to the portion of the balance in this slab |
-| 1,000,001 to 2,500,000 | 6.00 % p.a. | Applies to the portion of the balance in this slab |
-| 2,500,001 to 100,000,000 | 7.00 % p.a. | Applies to the portion of the balance in this slab |
-| 100,000,001 to and above | 7.25 % p.a. | Applies to the portion of the balance in this slab |
+| 0 to 99,999 | 2.50 % p.a. | Slab-wise: the rate applies to the part of the balance in this slab |
+| 100,000 to 299,999 | 2.50 % p.a. | Slab-wise: the rate applies to the part of the balance in this slab |
+| 300,000 to 499,999 | 2.75 % p.a. | Slab-wise: the rate applies to the part of the balance in this slab |
+| 500,000 to 999,999 | 3.50 % p.a. | Slab-wise: the rate applies to the part of the balance in this slab |
+| 1,000,000 to 249,999,999 | 6.50 % p.a. | Slab-wise: the rate applies to the part of the balance in this slab |
+| 250,000,000 to 999,999,999 | 6.75 % p.a. | Slab-wise: the rate applies to the part of the balance in this slab; for 100 crore and above the branch quotes the rate |
+
+## Savings account minimum balance
+
+| Item | Applies to | Charge or rate | Note |
+| --- | --- | --- | --- |
+| Minimum balance | BSBDA | 0 INR average monthly balance | No minimum balance (Basic Savings Bank Deposit Account) |
+| Minimum balance | Digital | 0 INR average monthly balance | No minimum balance |
+| Minimum balance | Vikaas | 1000 INR average monthly balance |  |
+| Minimum balance | Value | 5000 to 10000 INR average monthly balance | 10,000 in urban branches and 5,000 in core branches |
+| Minimum balance | Platinum | 25000 INR average monthly balance |  |
+| Minimum balance | Royale | 100000 INR average monthly balance |  |
+| Minimum balance | Eternity | 1000000 INR average monthly balance |  |
+| Minimum balance | Ivy | 2500000 INR average quarterly balance |  |
+| Minimum balance | Women | 5000 to 10000 INR average monthly balance | 10,000 in urban branches and 5,000 in core branches |
+| Minimum balance | Senior Citizen | 5000 to 10000 INR average monthly balance | 10,000 in urban branches and 5,000 in core branches |
+| Minimum balance | Swadesh | 5000 INR average monthly balance |  |
+| Minimum balance | Kisan | 2000 INR average quarterly balance |  |
+| Minimum balance | Kids | 0 INR average monthly balance | No minimum balance |
+| Minimum balance | Student | 0 INR average monthly balance | No minimum balance |
+| Minimum balance | AU Lite | 0 INR average monthly balance | No minimum balance |
 
 ## Fixed deposit interest
 
 | Product | Variant | Tenure | Rate | Note |
 | --- | --- | --- | --- | --- |
-| Fixed deposit | regular | 7 days to 45 days | 3.75 % p.a. | Deposits below 3 crore |
-| Fixed deposit | regular | 46 days to 90 days | 4.50 % p.a. | Deposits below 3 crore |
-| Fixed deposit | regular | 91 days to 180 days | 5.50 % p.a. | Deposits below 3 crore |
-| Fixed deposit | regular | 181 days to 364 days | 6.50 % p.a. | Deposits below 3 crore |
-| Fixed deposit | regular | 1 year to 443 days | 7.25 % p.a. | Deposits below 3 crore |
-| Fixed deposit | regular | 444 days | 7.75 % p.a. | 444-day special tenure; deposits below 3 crore |
-| Fixed deposit | regular | 445 days to 729 days | 7.40 % p.a. | Deposits below 3 crore |
-| Fixed deposit | regular | 2 years to 1094 days | 7.25 % p.a. | Deposits below 3 crore |
-| Fixed deposit | regular | 3 years to 1824 days | 7.10 % p.a. | Deposits below 3 crore |
-| Fixed deposit | regular | 5 years to 10 years | 7.00 % p.a. | Deposits below 3 crore |
-| Fixed deposit | senior citizen | 7 days to 45 days | 4.25 % p.a. | Age 60 and above; deposits below 3 crore |
-| Fixed deposit | senior citizen | 46 days to 90 days | 5.00 % p.a. | Age 60 and above; deposits below 3 crore |
-| Fixed deposit | senior citizen | 91 days to 180 days | 6.00 % p.a. | Age 60 and above; deposits below 3 crore |
-| Fixed deposit | senior citizen | 181 days to 364 days | 7.00 % p.a. | Age 60 and above; deposits below 3 crore |
-| Fixed deposit | senior citizen | 1 year to 443 days | 7.75 % p.a. | Age 60 and above; deposits below 3 crore |
-| Fixed deposit | senior citizen | 444 days | 8.25 % p.a. | 444-day special tenure; age 60 and above |
-| Fixed deposit | senior citizen | 445 days to 729 days | 7.90 % p.a. | Age 60 and above; deposits below 3 crore |
-| Fixed deposit | senior citizen | 2 years to 1094 days | 7.75 % p.a. | Age 60 and above; deposits below 3 crore |
-| Fixed deposit | senior citizen | 3 years to 1824 days | 7.60 % p.a. | Age 60 and above; deposits below 3 crore |
-| Fixed deposit | senior citizen | 5 years to 10 years | 7.50 % p.a. | Age 60 and above; deposits below 3 crore |
-| Tax saver fixed deposit | regular | 5 years | 7.00 % p.a. | Five-year lock-in; up to 1.5 lakh per year qualifies under section 80C |
-| Tax saver fixed deposit | senior citizen | 5 years | 7.50 % p.a. | Five-year lock-in; age 60 and above |
-
-## Recurring deposit interest
-
-| Product | Variant | Tenure | Rate | Note |
-| --- | --- | --- | --- | --- |
-| Recurring deposit | regular | 182 days to 364 days | 6.75 % p.a. | Minimum monthly instalment 500 |
-| Recurring deposit | regular | 1 year to 729 days | 7.25 % p.a. | Minimum monthly instalment 500 |
-| Recurring deposit | regular | 2 years to 5 years | 7.00 % p.a. | Minimum monthly instalment 500 |
-| Recurring deposit | senior citizen | 182 days to 364 days | 7.25 % p.a. | Age 60 and above |
-| Recurring deposit | senior citizen | 1 year to 729 days | 7.75 % p.a. | Age 60 and above |
-| Recurring deposit | senior citizen | 2 years to 5 years | 7.50 % p.a. | Age 60 and above |
+| Fixed deposit | regular | 7 days to 45 days | 3.50 % p.a. | Callable deposits below 3 crore |
+| Fixed deposit | regular | 46 days to 90 days | 4.75 % p.a. | Callable deposits below 3 crore |
+| Fixed deposit | regular | 91 days to 180 days | 5.25 % p.a. | Callable deposits below 3 crore |
+| Fixed deposit | regular | 181 days to 1 year | 6.35 % p.a. | Callable deposits below 3 crore |
+| Fixed deposit | regular | 366 days to 455 days | 7.10 % p.a. | Callable deposits below 3 crore |
+| Fixed deposit | regular | 456 days to 545 days | 7.00 % p.a. | Callable deposits below 3 crore |
+| Fixed deposit | regular | 546 days to 2 years | 7.00 % p.a. | Callable deposits below 3 crore |
+| Fixed deposit | regular | 731 days to 910 days | 7.10 % p.a. | Callable deposits below 3 crore |
+| Fixed deposit | regular | 911 days to 3 years | 7.25 % p.a. | Callable deposits below 3 crore |
+| Fixed deposit | regular | 1096 days to 1365 days | 7.00 % p.a. | Callable deposits below 3 crore |
+| Fixed deposit | regular | 1366 days to 1824 days | 6.75 % p.a. | Callable deposits below 3 crore |
+| Fixed deposit | regular | 5 years to 10 years | 6.75 % p.a. | Callable deposits below 3 crore |
+| Fixed deposit | senior citizen | 7 days to 45 days | 4.00 % p.a. | Senior citizens; callable deposits below 3 crore |
+| Fixed deposit | senior citizen | 46 days to 90 days | 5.25 % p.a. | Senior citizens; callable deposits below 3 crore |
+| Fixed deposit | senior citizen | 91 days to 180 days | 5.75 % p.a. | Senior citizens; callable deposits below 3 crore |
+| Fixed deposit | senior citizen | 181 days to 1 year | 6.85 % p.a. | Senior citizens; callable deposits below 3 crore |
+| Fixed deposit | senior citizen | 366 days to 455 days | 7.60 % p.a. | Senior citizens; callable deposits below 3 crore |
+| Fixed deposit | senior citizen | 456 days to 545 days | 7.50 % p.a. | Senior citizens; callable deposits below 3 crore |
+| Fixed deposit | senior citizen | 546 days to 2 years | 7.50 % p.a. | Senior citizens; callable deposits below 3 crore |
+| Fixed deposit | senior citizen | 731 days to 910 days | 7.60 % p.a. | Senior citizens; callable deposits below 3 crore |
+| Fixed deposit | senior citizen | 911 days to 3 years | 7.75 % p.a. | Senior citizens; callable deposits below 3 crore |
+| Fixed deposit | senior citizen | 1096 days to 1365 days | 7.50 % p.a. | Senior citizens; callable deposits below 3 crore |
+| Fixed deposit | senior citizen | 1366 days to 1824 days | 7.25 % p.a. | Senior citizens; callable deposits below 3 crore |
+| Fixed deposit | senior citizen | 5 years to 10 years | 7.25 % p.a. | Senior citizens; callable deposits below 3 crore |
+| Non-callable fixed deposit | regular | 366 days to 455 days | 7.20 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore |
+| Non-callable fixed deposit | regular | 456 days to 545 days | 7.10 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore |
+| Non-callable fixed deposit | regular | 546 days to 2 years | 7.10 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore |
+| Non-callable fixed deposit | regular | 731 days to 910 days | 7.20 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore |
+| Non-callable fixed deposit | regular | 911 days to 3 years | 7.35 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore |
 
 ## Loan interest
 
 | Item | Applies to | Charge or rate | Note |
 | --- | --- | --- | --- |
-| Home loan | floating | 8.75 to 10.50 % p.a. | Final rate depends on credit profile and loan-to-value |
-| Loan against property | floating | 9.50 to 12.00 % p.a. | Final rate depends on credit profile and property |
-| Car loan | fixed | 9.25 to 11.50 % p.a. | New cars; final rate depends on credit profile |
-| Two-wheeler loan | fixed | 10.50 to 14.00 % p.a. | Final rate depends on credit profile |
-| Personal loan | fixed | 11.50 to 18.00 % p.a. | Final rate depends on income and credit profile |
-| Gold loan | fixed | 9.50 to 14.50 % p.a. | Depends on loan-to-value and scheme |
-| Business loan | floating | 12.00 to 18.00 % p.a. | Final rate depends on business vintage and credit profile |
+| Home loan | all | 22 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile. Loan amount 2 lakh to 500 lakh |
+| Loan against property | all | 22 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile. Loan amount 2 lakh to 100 lakh |
+| Personal loan | all | 30 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile |
+| Consumer durable loan | all | 40 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile |
+| Two-wheeler loan | all | 28 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile. Same ceiling for new and used |
+| Three-wheeler loan | New | 25 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile |
+| Three-wheeler loan | Used | 28 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile |
+| Car loan | New | 17 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile |
+| Car loan | Used | 26 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile |
+| Tractor loan | New | 20 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile. Tractor and farm equipment |
+| Tractor loan | Used | 28 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile. Tractor and farm equipment |
+| Commercial vehicle loan | all | 26 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile. Commercial vehicle and construction equipment; the sheet lists up to 18% for one group and up to 26% for the other |
+| Gold loan | all | 24 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile |
+| Education loan | all | 24 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile |
+| Business loan | Unsecured | 22 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile |
+| Micro business loan | Secured by collateral | 24 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile |
+| Micro business loan | Secured by credit guarantee | 24 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile |
 
 ## Card fees and charges
 
 | Item | Applies to | Charge or rate | Note |
 | --- | --- | --- | --- |
-| Debit card annual fee | RuPay Classic | 99 INR per year | Waived for AU Basic Savings (BSBDA) accounts |
-| Debit card annual fee | RuPay Platinum | 199 INR per year |  |
-| Debit card annual fee | Visa Gold | 249 INR per year |  |
-| Debit card annual fee | Platinum Debit Card | 399 INR per year |  |
-| Debit card annual fee | Royale Debit Card | 0 INR per year | Free for AU Royale account holders |
-| Debit card replacement | all | 200 INR per card | Waived when the card is replaced after a reported fraud |
-| Credit card annual fee | LIT | 0 INR per year | Pay only for the features you switch on |
-| Credit card annual fee | Altura | 199 INR per year | Waived on annual spends of 40000 or more |
-| Credit card annual fee | Altura Plus | 499 INR per year | Waived on annual spends of 80000 or more |
-| Credit card annual fee | Vetta | 2999 INR per year | Waived on annual spends of 2 lakh or more |
-| Credit card annual fee | Zenith | 4999 INR per year | Waived on annual spends of 5 lakh or more |
-| Credit card annual fee | Zenith+ | 7999 INR per year | Waived on annual spends of 8 lakh or more |
-| Credit card annual fee | ixigo AU | 999 INR per year | Waived on annual spends of 1 lakh or more |
-| Credit card finance charge | all | 3.50 % per month | On unpaid balances after the due date |
-| Credit card late payment fee | all | 950 INR per statement | When the outstanding is above 10000 and the minimum due is not paid |
+| Credit card annual fee | Altura | 199 INR per year |  |
+| Credit card annual fee | Altura Plus | 499 INR per year | Written Altura+ in the sheet |
+| Credit card annual fee | Vetta | 2999 INR per year |  |
+| Credit card annual fee | Zenith | 7999 INR per year |  |
+| Credit card annual fee | Zenith+ | 4999 INR per year |  |
+| Credit card annual fee | LIT | 0 INR per year | Lifetime free; a customisable card, with a fee for each feature the customer selects |
+| Credit card annual fee | ixigo AU | 0 INR per year | Lifetime free |
+| Credit card annual fee | Xcite | 249 INR per year | Plus applicable taxes |
+| Credit card annual fee | Xcite Ace | 749 INR per year | Plus applicable taxes |
+| Credit card annual fee | Xcite Ultra | 749 INR per year | Plus applicable taxes |
+| Credit card annual fee | ABC Pro | 999 INR per year |  |
+| Credit card annual fee | AU Traverse | 4999 INR per year | Plus applicable taxes |
+| Credit card annual fee | AU SPONT | 299 INR per year | Annual or renewal fee |
+| Credit card annual fee | AU KOSMO | 0 INR per year | Lifetime free |
+| Credit card annual fee | NOMO | 199 INR per year | One-time joining fee, not yearly |
+| Credit card finance charge | Zenith+ | 1.99 % per month | Interest on revolving credit. 23.88% a year |
+| Credit card finance charge | AU CA | 2.99 % per month | Interest on revolving credit. 35.88% a year |
+| Credit card finance charge | Other AU retail cards | 3.75 % per month | Interest on revolving credit. 45% a year; every retail card except Zenith+ and AU CA |
+| Credit card foreign currency markup | Altura | 3.49 % of the transaction |  |
+| Credit card foreign currency markup | Altura Plus | 3.49 % of the transaction |  |
+| Credit card foreign currency markup | LIT | 3.49 % of the transaction |  |
+| Credit card foreign currency markup | Xcite | 3.49 % of the transaction |  |
+| Credit card foreign currency markup | AU KOSMO | 3.49 % of the transaction |  |
+| Credit card foreign currency markup | Vetta | 2.99 % of the transaction |  |
+| Credit card foreign currency markup | Zenith | 1.99 % of the transaction |  |
+| Credit card foreign currency markup | Zenith+ | 0.99 % of the transaction |  |
+| Credit card foreign currency markup | NOMO | 0.99 % of the transaction |  |
+| Credit card foreign currency markup | AU Traverse | 0.99 % of the transaction |  |
+| Credit card foreign currency markup | ixigo AU | 0 % of the transaction | No markup |
+| Credit card late payment fee | all | 15 % of the total amount due | Minimum 10 rupees, maximum 1,300 rupees |
+| Credit card cash advance charge | all | 2.5 % of the cash withdrawn | Or 500 rupees, whichever is higher. No cash withdrawal fee on Zenith+ and Traverse |
+| Credit card overlimit charge | all | 2.5 % of the overlimit amount | Minimum 500 rupees |
+| Credit card payment return charge | all | 2 % of the total amount due | Or 500 rupees, whichever is higher; for a failed cheque, ECS, NACH or autopay |
+| Credit card EMI conversion | Xpress EMI | 1 % of the amount | Minimum 99 rupees plus GST |
+| Credit card EMI conversion | Instant EMI | 199 INR per transaction | Plus GST |
+| Credit card reward redemption fee | all | 99 INR per redemption | Plus GST |
+| Credit card duplicate statement | all | 100 INR per physical statement |  |
+| Debit card annual fee | RuPay Classic | 349 INR per year | The sheet also lists 200 rupees a year for Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan and Digital savings accounts, and free for Royale Savings, Ivy and BSBDA; it gives both |
+| Debit card annual fee | RuPay Platinum | 499 INR per year | The sheet also lists 200 rupees a year for Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan and Digital savings accounts, and free for Royale Savings, Ivy and BSBDA; it gives both |
+| Debit card annual fee | Visa Gold | 349 INR per year | Listed as AU Gold Debit Card. The sheet also lists 200 rupees a year for Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan and Digital savings accounts, and free for Royale Savings, Ivy and BSBDA; it gives both |
+| Debit card annual fee | Platinum Debit Card | 499 INR per year | No fee for a Platinum Business Current Account |
+| Debit card annual fee | Royale Debit Card | 1399 INR per year | 499 rupees for Royale Savings. The sheet also lists 200 rupees a year for Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan and Digital savings accounts, and free for Royale Savings, Ivy and BSBDA; it gives both |
+| Debit card annual fee | Swipe and Save | 349 INR per year | No fee for a Platinum Salary Account |
+| Debit card annual fee | Ivy Debit Card | 0 INR per year |  |
+| Debit card annual fee | Eternity Debit Card | 0 INR per year |  |
+| Debit card replacement | all | 300 INR per card | No fee for an Ivy account; 280 rupees for a Shakti account |
+| Debit card cross-currency markup | Royale | 2.50 % of the transaction |  |
+| Debit card cross-currency markup | Eternity | 0.90 % of the transaction |  |
+| Debit card cross-currency markup | Ivy | 0 % of the transaction |  |
+| Debit card cross-currency markup | Other debit cards | 3.50 % of the transaction |  |
 
 ## Service charges
 
 | Item | Applies to | Charge or rate | Note |
 | --- | --- | --- | --- |
-| Non-maintenance of minimum balance | BSBDA | 0 INR per month | No minimum balance |
-| Non-maintenance of minimum balance | Digital | 0 INR per month | No minimum balance |
-| Non-maintenance of minimum balance | Vikaas | 75 INR per month | Average monthly balance 2000 |
-| Non-maintenance of minimum balance | Value | 250 INR per month | Average monthly balance 10000 |
-| Non-maintenance of minimum balance | Platinum | 500 INR per month | Average monthly balance 50000 |
-| Non-maintenance of minimum balance | Royale | 750 INR per month | Average monthly balance 1 lakh or relationship value 5 lakh |
-| Cheque book | all | 4 INR per leaf | First 25 leaves each year are free |
-| Duplicate statement | all | 100 INR per request | Statements in the app are free |
-| SMS alerts | all | 15 INR per quarter |  |
-| NEFT and RTGS (online) | all | 0 INR per transfer |  |
-| Cash deposit at branch | all | 50 INR per deposit | After 4 free deposits a month |
-| Loan EMI bounce | all | 500 INR per instance |  |
-| Home loan prepayment (floating rate) | individuals | 0 INR | No charge on floating-rate loans to individuals |
-| Personal loan foreclosure | all | 4 % of principal outstanding | After 12 EMIs; not allowed before |
+| Loan processing fee | Home loan | 2 % of the loan amount at most |  |
+| Loan processing fee | Loan against property | 2 % of the loan amount at most |  |
+| Loan processing fee | Personal loan | 4 % of the loan amount at most | Minimum 2,000 rupees |
+| Loan processing fee | Two-wheeler loan | 4 % of the loan amount at most |  |
+| Loan processing fee | Three-wheeler loan (new) | 2 % of the loan amount at most |  |
+| Loan processing fee | Three-wheeler loan (used) | 3 % of the loan amount at most |  |
+| Loan processing fee | Car loan (new) | 2 % of the loan amount at most |  |
+| Loan processing fee | Car loan (used) | 3 % of the loan amount at most |  |
+| Loan processing fee | Tractor loan (new) | 2 % of the loan amount at most |  |
+| Loan processing fee | Tractor loan (used) | 3 % of the loan amount at most |  |
+| Loan processing fee | Gold loan | 1 % of the loan amount at most | The loans knowledge base says up to 750 rupees; the two documents differ |
+| Loan processing fee | Education loan | 2 % of the loan amount at most |  |
+| Loan processing fee | Unsecured business loan | 2 % of the loan amount at most |  |
+| Loan processing fee | Micro business loan (secured by collateral) | 2.5 % of the loan amount at most |  |
+| Loan processing fee | Micro business loan (secured by credit guarantee) | 3 % of the loan amount at most |  |
+| Xpress Loan or SmartLoan on a credit card | Processing fee | 2 % of the loan amount |  |
+| Xpress Loan or SmartLoan on a credit card | Pre-closure | 3 % of the balance principal |  |
+| NEFT transfer | all | 2 INR per transfer | Outward transfers; inward transfers are free |
+| NEFT transfer | all | 10 INR per transfer | Outward transfers; inward transfers are free |
+| RTGS transfer | all | 10 INR per transfer | Outward transfers; inward transfers are free |
+| IMPS transfer | all | 2.5 INR per transfer | Outward transfers; inward transfers are free |
+| IMPS transfer | all | 5 INR per transfer | Outward transfers; inward transfers are free |
+| IMPS transfer | all | 15 INR per transfer | Outward transfers; inward transfers are free |
+| Cheque book | all | 0 INR | No charge for any account |
+| Cheque return charge | Cheque you deposited (outward return) | 200 INR per cheque | Savings accounts |
+| Cheque return charge | Cheque you issued (inward return) | 500 to 550 INR per cheque | Savings accounts: 500 rupees the first time, 550 rupees after that |
+| Duplicate no dues certificate | all | 500 INR per certificate |  |
+| Demand draft cancellation | all | 100 INR per draft | Issuing a draft is free |
+| Locker annual rent | Small | 800 to 2000 INR per year | Metro 2,000; urban 1,800; semi-urban 1,400; rural 800 |
+| Locker annual rent | Medium | 1400 to 2800 INR per year | Metro 2,800; urban 2,400; semi-urban 2,000; rural 1,400 |
+| Locker annual rent | File | 1800 to 4000 INR per year | Metro 4,000; urban 3,400; semi-urban 2,800; rural 1,800 |
+| Locker annual rent | Large | 2400 to 6000 INR per year | Metro 6,000; urban 5,000; semi-urban 4,000; rural 2,400 |
+| Locker annual rent | Extra Large | 4000 to 10000 INR per year | Metro 10,000; urban 8,000; semi-urban 6,000; rural 4,000 |

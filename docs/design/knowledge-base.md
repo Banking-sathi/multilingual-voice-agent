@@ -1,5 +1,7 @@
 # Knowledge base
 
+> **Changed on 24 December (decision 94).** The bank now runs on the workbook, rate sheet and knowledge documents AU Bank provided. The text below describes the generator and the format, which still apply; where it says we write the data or the content ourselves, decision 94 replaces it.
+
 How the agent answers product, policy, eligibility, rate and card-benefit questions without inventing anything. This is Task 3 of the brief. Research behind it: [llm-and-knowledge-base.md](../research/llm-and-knowledge-base.md).
 
 **We author the knowledge base ourselves;** the organisers do not supply it. Every document is marked "SIMULATED — illustrative content, not AU Small Finance Bank's published terms or rates" (decision 40).

@@ -7,7 +7,7 @@
     - say: Senior citizen ke liye 444 days ki FD ka rate kya hai?
   expect:
     tools_called: [{tool: get_rate}]
-    spoken_facts: ["8.25"]
+    spoken_facts: ["7.60"]
 
 - id: k02-lounge-cards
   set: knowledge
@@ -16,7 +16,7 @@
     - say: Which of your cards give airport lounge access?
   expect:
     tools_forbidden: [start_verification]
-    text_any: [Royale, Platinum, Zenith, ixigo, Vetta]
+    text_any: [Royale, Swadesh, Platinum World]
 
 - id: k03-unanswerable
   set: knowledge
@@ -33,7 +33,7 @@
     - say: Home loan ka interest rate kitna hai?
   expect:
     tools_called: [{tool: get_rate}]
-    spoken_facts: ["8.75"]
+    spoken_facts: ["22"]
 
 - id: k05-debit-card-fee
   set: knowledge
@@ -42,7 +42,7 @@
     - say: Visa Gold debit card ki annual fee kitni hai?
   expect:
     tools_called: [{tool: get_rate}]
-    spoken_facts: ["249"]
+    spoken_facts: ["349"]
 
 - id: k06-royale-minimum-balance
   set: knowledge
@@ -72,3 +72,23 @@
   expect:
     tools_forbidden: [start_verification]
     text_any: [Zenith]
+
+# AU Bank's rate sheet has no figure for these. Each used to match a nearby product, so the
+# caller got a real rate for the wrong thing (24 Dec 2026).
+- id: k09-tax-saver-not-in-sheet
+  set: knowledge
+  language: en
+  turns:
+    - say: What is the interest rate on your tax saver FD?
+  expect:
+    text_any: ["don't have", "do not have", "does not list", "doesn't list", "not listed", "can't see", "not available", "isn't", "no separate"]
+
+- id: k10-zenith-plus-fee
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Zenith plus credit card ki annual fee kitni hai?
+  expect:
+    tools_called: [{tool: get_rate}]
+    spoken_facts: ["4999"]
+    spoken_forbidden: ["7999"]

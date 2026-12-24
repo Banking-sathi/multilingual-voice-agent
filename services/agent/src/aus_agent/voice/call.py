@@ -11,6 +11,7 @@ that come from audio:
 
 import asyncio
 import time
+from datetime import date
 from typing import Any
 
 from loguru import logger
@@ -46,7 +47,7 @@ from pipecat.turns.user_turn_strategies import (
 )
 
 from aus_agent.bank_client import BankClient
-from aus_agent.brain.agent import GREETING, REPAIR_NOTE, VERIFIED_NOTE
+from aus_agent.brain.agent import GREETING, VERIFIED_NOTE, repair_note
 from aus_agent.brain.agent import is_readback as _is_readback
 from aus_agent.brain.prompt import call_note, kb_numbers
 from aus_agent.config import AgentSettings
@@ -109,6 +110,12 @@ STILL_THERE_KEYPAD = {
     ReplyLanguage.HINDI: "कृपया अंक keypad पर डालिए, फिर hash दबाइए।",
     ReplyLanguage.HINGLISH: "कृपया अंक keypad पर डालिए, फिर hash दबाइए।",
 }
+# After the goodbye the line waits a few seconds for one key, as the bank's sample calls do.
+RATING_THANKS = {
+    ReplyLanguage.ENGLISH: "Thank you for your rating. Goodbye!",
+    ReplyLanguage.HINDI: "Rating देने के लिए धन्यवाद। नमस्ते!",
+    ReplyLanguage.HINGLISH: "Rating देने के लिए धन्यवाद। नमस्ते!",
+}
 IDLE_GOODBYE = {
     ReplyLanguage.ENGLISH: "I can't hear anything, so I'll end this call now. Please call again "
     "any time. Goodbye!",
@@ -166,6 +173,7 @@ class VoiceCall:
         self.state = TurnState(call_id=call_id)
         self.lang = LanguageTracker()
         self.guard = Grounding(kb_numbers=set(kb_numbers()))
+        self.guard.add_facts([date.today().isoformat()])  # the call note gives today's date
         self.translator = translator_for(settings)
         # Speech settings to send after a language switch (taken by InputRedaction).
         self._speech_switch: tuple[ServiceSettings, ServiceSettings] | None = None
@@ -506,6 +514,15 @@ class VoiceCall:
                 run_llm=resp.status == "VERIFICATION_LOCKED",
             )
 
+    async def on_rating(self, key: str) -> None:
+        """One key, 1 to 5, pressed after the goodbye. It goes to the bank's audit trail and
+        nowhere else; then a short thanks plays and the line drops."""
+        self.state.rating_phase = "given"
+        await self.bank.event(self.call_id, "feedback.received", {"rating": int(key)})
+        self.state.closing_phase = "queued"
+        thanks = RATING_THANKS.get(self.lang.current, RATING_THANKS[ReplyLanguage.ENGLISH])
+        await self.speak(await self.localise(thanks))
+
     async def on_guard_blocked(self, blocked: list, nothing_kept: bool) -> None:
         reasons = sorted({r for _, rs in blocked for r in rs})
         await self.bank.event(
@@ -514,7 +531,7 @@ class VoiceCall:
         if nothing_kept:
             fallback = fallback_sentence(self.lang.current)
             await self.speak(await self.localise(fallback))
-        await self.append_system(REPAIR_NOTE.format(", ".join(reasons)))
+        await self.append_system(repair_note(blocked, self.guard))
 
     async def _raise_level(self, level: int, run_llm: bool) -> None:
         self.state.auth_level = level
@@ -601,7 +618,12 @@ class VoiceCall:
         if closing:
             # The server's goodbye is the last thing said; the line drops once it has played.
             self.state.ended, self.state.closing_phase = True, "queued"
-            self.worker.create_task(self._hang_up_anyway(), name="hang-up-fallback")
+            rating = bool((result.data or {}).get("ask_rating"))
+            if rating:
+                self.state.rating_phase = "queued"
+            self.worker.create_task(
+                self._hang_up_anyway(40.0 if rating else 15.0), name="hang-up-fallback"
+            )
 
         if to_speak:
             view.pop("say", None)

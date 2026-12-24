@@ -35,6 +35,7 @@ class ReasonCode(StrEnum):
     READBACK_INCOMPLETE = "READBACK_INCOMPLETE"
     UNCLEAR_REPLY = "UNCLEAR_REPLY"
     CALLER_DECLINED = "CALLER_DECLINED"
+    OFFER_FIRST = "OFFER_FIRST"  # a transfer the caller has neither asked for nor agreed to
     CALLER_NOT_DONE = "CALLER_NOT_DONE"  # end_call while the caller still wants an answer
     SECRET_REFUSED = "SECRET_REFUSED"  # OTP/PIN/CVV offered by voice
     NO_APPROVED_CONTENT = "NO_APPROVED_CONTENT"

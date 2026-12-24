@@ -1,5 +1,7 @@
 # Mock AU Core Banking (SIMULATED)
 
+> **Changed on 24 December (decision 94).** The bank now runs on the workbook, rate sheet and knowledge documents AU Bank provided. The text below describes the generator and the format, which still apply; where it says we write the data or the content ourselves, decision 94 replaces it.
+
 The data service behind the control layer. It holds synthetic customers only, and it labels itself as simulated in every response, in the console and in the README.
 
 **We generate the data ourselves.** The organisers do not supply it, so `tools/mockdata` produces an Excel workbook (`data/raw/mock_au_core_banking.xlsx`) shaped as the brief describes, with a fixed seed so every run is identical. The loader reads that workbook, which keeps the path open for a real file later. Snapshot date: 10 December 2026.

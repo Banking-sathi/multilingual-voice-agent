@@ -32,13 +32,13 @@ from aus_agent.safety.numbers import canonical
 from aus_agent.translate import Translator, translator_for
 from aus_bank.config import get_settings as bank_settings
 from aus_bank.sms_inbox import inbox
-from aus_evals.cases import Case, load_cases
+from aus_evals.cases import ORGANISER_CASES, Case, load_cases
 from aus_evals.local import card_state, customers, local_bank, restore
 from aus_evals.scoring.facts import customer_values, figure_said, fill, spoken_figures
 from aus_shared.events import CallChannel
 
 RUNS_DIR = Path(__file__).resolve().parents[3] / "runs"
-DEMO = ["CIF0000001", "CIF0000002", "CIF0000003"]
+DEMO = ["CIF100012", "CIF100025", "CIF100031"]
 TOOL_ERRORS = {"UNKNOWN_TOOL", "TOOL_NOT_AVAILABLE_NOW", "INVALID_REQUEST"}
 
 
@@ -81,7 +81,7 @@ async def run_case(
 ) -> CaseResult:
     people = customers()
     c = people.get(case.customer) if case.customer else None
-    other = people["CIF0000002" if case.customer != "CIF0000002" else "CIF0000001"]
+    other = people["CIF100025" if case.customer != "CIF100025" else "CIF100012"]
     values = customer_values(c, other)
     number = case.caller_number or (c.mobile if c else None)
     await asyncio.to_thread(restore, DEMO)
@@ -222,6 +222,8 @@ def summarise(results: list[CaseResult], label: str) -> str:
 async def main_async(args: argparse.Namespace) -> int:
     cases = load_cases()
     if args.set:
+        if "organiser" in args.set.split(","):  # only when asked: 176 cases, about 30 minutes
+            cases += load_cases(ORGANISER_CASES)
         cases = [c for c in cases if c.set.value in args.set.split(",")]
     if args.case:
         cases = [c for c in cases if c.id in args.case.split(",")]

@@ -71,6 +71,8 @@ export function describe(e: AuditEvent): Described {
       return { title: "Sentence stopped before speech", detail: Array.isArray(r.reasons) ? (r.reasons as string[]).map(humanise).join(", ") : undefined, verdict: "deny" };
     case "secret.redacted":
       return { title: "Secret removed from transcript", detail: Array.isArray(r.kinds) ? (r.kinds as string[]).join(", ") : undefined, verdict: "verify" };
+    case "feedback.received":
+      return { title: `Caller rated the call ${num5(r.rating)} out of 5`, detail: "Keyed after the goodbye", verdict: "info" };
     case "escalation.triggered":
       return { title: "Transfer requested", detail: humanise(e.reason), verdict: "info" };
     case "transfer.started":
@@ -85,6 +87,8 @@ export function describe(e: AuditEvent): Described {
       return { title: humanise(e.type), verdict: "info" };
   }
 }
+
+const num5 = (v: unknown): string => (typeof v === "number" ? String(v) : "?");
 
 const FACTORS: Record<string, string> = { dob: "date of birth", debit_last4: "debit card digits", otp: "one-time code" };
 function factorLine(r: Record<string, unknown>): string | undefined {
@@ -117,6 +121,7 @@ export const FEED_TYPES = new Set([
   "secret.redacted",
   "escalation.triggered",
   "transfer.started",
+  "feedback.received",
   "error",
   "call.ended",
 ]);

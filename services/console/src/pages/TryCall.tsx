@@ -51,7 +51,7 @@ const dobText = (iso: string) =>
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s % 60)).padStart(2, "0")}`;
 
-/** `#/try?c=CIF0000002&go=1` from the home page: who to call as, and whether to start now. */
+/** `#/try?c=CIF100025&go=1` from the home page: who to call as, and whether to start now. */
 function fromHash(): { who: string | null; go: boolean } {
   const q = new URLSearchParams(location.hash.split("?")[1] ?? "");
   return { who: q.get("c"), go: q.get("go") === "1" };
@@ -60,7 +60,7 @@ function fromHash(): { who: string | null; go: boolean } {
 export function TryCall() {
   const asked = useRef(fromHash());
   const [customers, setCustomers] = useState<DemoCustomer[]>([]);
-  const [who, setWho] = useState<string>(asked.current.who ?? "CIF0000001");
+  const [who, setWho] = useState<string>(asked.current.who ?? "CIF100012");
   const [fresh, setFresh] = useState(true);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);

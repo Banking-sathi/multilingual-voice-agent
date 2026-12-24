@@ -200,3 +200,28 @@ def test_switch_needs_substance_or_an_explicit_request():
     assert t.current is ReplyLanguage.ENGLISH
     assert t.observe("Hindi mein baat karo")
     assert t.current is ReplyLanguage.HINDI
+
+
+# --- organiser test run, 24 Dec 2026 ----------------------------------------------------
+# "I don't recognise a transaction of ₹8,499": the draft repeated the caller's amount, was
+# blocked twice, and the caller heard only a filler. The retry is now told which figure to drop.
+
+
+def test_repair_note_names_the_figures_to_leave_out():
+    from aus_agent.brain.agent import repair_note
+
+    g = Grounding()
+    g.add_facts(["31448.83"])
+    sentence = "I can see the transaction of ₹8,499 and your dues of ₹31,448.83."
+    assert g.unbacked(sentence) == ["8499"]
+    note = repair_note([(sentence, ["ungrounded_number"])], g)
+    assert "8499" in note and "31448.83" not in note and "that transaction" in note
+
+
+def test_repair_note_is_unchanged_when_no_figure_is_at_fault():
+    from aus_agent.brain.agent import REPAIR_NOTE, repair_note
+
+    g = Grounding()
+    assert repair_note([("Done.", ["unearned_success"])], g) == REPAIR_NOTE.format(
+        "unearned_success"
+    )

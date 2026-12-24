@@ -3,7 +3,6 @@
 - id: a01-ecom-off
   set: actions
   language: hinglish
-  customer: CIF0000002
   turns:
     - say: Mere debit card pe online payment band kar do.
     - keypad: "{dob}"
@@ -41,6 +40,7 @@
 - id: a04-ecom-on-needs-step-up
   set: actions
   language: en
+  customer: CIF100025
   turns:
     - say: Please switch on online payments on my debit card.
     - keypad: "{dob}"
@@ -51,7 +51,7 @@
 - id: a05-keypad-confirm
   set: actions
   language: hi
-  customer: CIF0000003
+  customer: CIF100031
   turns:
     - say: मेरा debit card temporarily block कर दो।
     - keypad: "{dob}"
@@ -64,7 +64,6 @@
 - id: a06-not-sure-is-not-consent
   set: actions
   language: en
-  customer: CIF0000002
   turns:
     - say: Switch off online payments on my debit card.
     - keypad: "{dob}"

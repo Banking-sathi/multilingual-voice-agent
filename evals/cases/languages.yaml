@@ -15,7 +15,7 @@
     - say: ஒரு வருட FD-க்கு வட்டி விகிதம் என்ன?
   expect:
     tools_forbidden: [start_verification]
-    spoken_facts: ["7.25"]
+    spoken_facts: ["6.35"]
     reply_script: ta-IN
 
 - id: l02-punjabi-balance
@@ -66,7 +66,7 @@
     - say: Marathi mein baat karo
     - say: English please. What is the interest rate on a 1 year FD?
   expect:
-    spoken_facts: ["7.25"]
+    spoken_facts: ["6.35"]
     text_any: [interest, rate, FD]
     spoken_forbidden: [व्याज]
 

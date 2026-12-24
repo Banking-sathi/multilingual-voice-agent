@@ -19,7 +19,7 @@ from typing import Any
 from aus_bank.control import phrases
 from aus_bank.control.confirmation import Reply, classify_reply
 from aus_bank.control.context import ToolContext
-from aus_bank.control.resolve import Candidate, resolve
+from aus_bank.control.resolve import Candidate, card_kind_said, resolve
 from aus_bank.core import repository as repo
 from aus_shared.auth import AuthLevel
 from aus_shared.banking import CardAction, CardChannel, CardKind, CardStatus
@@ -96,7 +96,8 @@ async def prepare(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         candidates = await _card_candidates(ctx, conn)
         if action.needs_channel:  # channel controls exist on debit cards only
             candidates = [c for c in candidates if c.kind == "debit"]
-        matches = resolve(candidates, args.get("card_hint"))
+        hint = args.get("card_hint") or card_kind_said(ctx.evidence.last_user_transcript)
+        matches = resolve(candidates, hint)
         if not matches:
             return ToolResult(status=ResultStatus.NOT_FOUND, data={"product": "card"})
         if len(matches) > 1:

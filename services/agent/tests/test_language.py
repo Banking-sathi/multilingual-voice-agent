@@ -10,6 +10,7 @@ from aus_agent.config import AgentSettings
 from aus_agent.language import (
     LanguageTracker,
     ReplyLanguage,
+    detect,
     from_preference,
     requested,
     speech_code,
@@ -268,3 +269,24 @@ async def test_the_reworded_sentence_is_what_gets_translated():
     t, seen = _translator("4 7 6 1 ...")
     await t.to("Your debit card ending 4 7 6 1 is blocked.", R.TAMIL)
     assert "with last digits 4 7 6 1" in seen[0] and "ending" not in seen[0]
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "मेरा debit card temporarily block कर दो।",
+        "Total amount due, minimum due और payment की last date बता दीजिए।",
+        "मुझे ₹3 लाख का personal loan चाहिए। Interest rate, processing fee और required documents "
+        "क्या होंगे?",
+    ],
+)
+def test_hindi_with_many_english_words_is_not_english(said):
+    """Rehearsal, 24 Dec 2026: these callers were answered in English."""
+    assert detect(said) is not R.ENGLISH
+
+
+@pytest.mark.parametrize(
+    "said", ["My name is राहुल शर्मा, please check my balance", "What is the rate on a रुपे card?"]
+)
+def test_an_english_line_with_a_hindi_name_stays_english(said):
+    assert detect(said) is R.ENGLISH

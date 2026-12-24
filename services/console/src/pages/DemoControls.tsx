@@ -34,7 +34,7 @@ function LinkPhone({ tick }: { tick: number }) {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [bindings, setBindings] = useState<Binding[]>([]);
   const [phone, setPhone] = useState("");
-  const [cif, setCif] = useState("CIF0000001");
+  const [cif, setCif] = useState("CIF100012");
   const [minutes, setMinutes] = useState(60);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -91,7 +91,7 @@ function LinkPhone({ tick }: { tick: number }) {
           <label className="field">
             Customer
             <select className="select" value={cif} onChange={(e) => setCif(e.target.value)}>
-              {(customers.length ? customers : [{ cif_id: "CIF0000001", first_name: "", preferred_language: null }]).map((c) => (
+              {(customers.length ? customers : [{ cif_id: "CIF100012", first_name: "", preferred_language: null }]).map((c) => (
                 <option key={c.cif_id} value={c.cif_id}>
                   {c.first_name ? `${c.first_name} (${c.cif_id})` : c.cif_id}
                 </option>
@@ -341,7 +341,7 @@ function Reset({ tick, onDone }: { tick: number; onDone: () => void }) {
     <Panel title={<Title icon={<Undo2 size={18} aria-hidden />} text="Reset the demo customers" />}>
       <div style={{ display: "grid", gap: 12 }}>
         <p className="sub" style={{ fontSize: "var(--t-sm)" }}>
-          Puts CIF0000001 to CIF0000003 back as loaded, so the next caller starts clean. Call history and the audit trail are
+          Puts the three demo customers back as loaded, so the next caller starts clean. Call history and the audit trail are
           kept.
         </p>
         {state === null ? (

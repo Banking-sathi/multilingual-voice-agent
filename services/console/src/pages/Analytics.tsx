@@ -129,6 +129,14 @@ export function Analytics() {
               />
             </Panel>
 
+            <Panel title="Caller ratings">
+              <BarList
+                bars={(data.outcomes.ratings ?? []).map((r) => ({ label: `${num(r.rating)} out of 5`, value: num(r.calls) }))}
+                empty="No ratings yet"
+              />
+              <p className="chart-note">Keyed by the caller after the goodbye. 5 is the best.</p>
+            </Panel>
+
             <Panel title="Transfers">
               {(data.escalations.by_department ?? []).length === 0 ? (
                 <Empty title="No transfers in this period" />

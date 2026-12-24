@@ -66,6 +66,11 @@ def restore(cif_ids: list[str]) -> None:
             )
             conn.execute("UPDATE bank.credit_cards SET status = 'active' WHERE cif_id = %s", (cif,))
             conn.execute("DELETE FROM control.verification_locks WHERE cif_id = %s", (cif,))
+            conn.execute(
+                "UPDATE control.sessions SET failed_attempts = 0"
+                " WHERE cif_id = %s AND failed_attempts > 0",
+                (cif,),
+            )
 
 
 def card_state(cif: str) -> dict:
