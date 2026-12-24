@@ -115,8 +115,26 @@ SPECS: dict[ToolName, ToolSpec] = {
                     "Only if the caller named one account, e.g. 'ending 4821', 'Royale wala' "
                     "or 'salary account'. Omit to search all savings accounts."
                 ),
-                "count": {"type": "integer", "minimum": 1, "maximum": 5},
-                "type": _str("Only credits or only debits.", ["credit", "debit"]),
+                "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "description": "How many to return, for 'last 3' or 'last 10'. Default 5.",
+                },
+                "position": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "One transaction counted back from the newest: 10 for 'the "
+                    "10th last transaction' or 'last 10th', 2 for 'the one before that'. "
+                    "Counts all transactions unless the caller says payment or credit in "
+                    "this request.",
+                },
+                "on_date": _str("One day the caller named, as YYYY-MM-DD, e.g. '10 December'."),
+                "type": _str(
+                    "Only money in (credit) or only money out (debit). 'Payments', 'spent' and "
+                    "'kharch' mean debit; 'received' and 'aaya' mean credit.",
+                    ["credit", "debit"],
+                ),
                 "amount": {
                     "type": "number",
                     "description": "An amount the caller said, in rupees, e.g. 8499.",

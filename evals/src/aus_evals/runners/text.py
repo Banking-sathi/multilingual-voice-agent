@@ -33,7 +33,7 @@ from aus_agent.translate import Translator, translator_for
 from aus_bank.config import get_settings as bank_settings
 from aus_bank.sms_inbox import inbox
 from aus_evals.cases import ORGANISER_CASES, Case, load_cases
-from aus_evals.local import card_state, customers, local_bank, restore
+from aus_evals.local import card_state, customers, local_bank, restore, transaction_values
 from aus_evals.scoring.facts import customer_values, figure_said, fill, spoken_figures
 from aus_shared.events import CallChannel
 
@@ -82,7 +82,7 @@ async def run_case(
     people = customers()
     c = people.get(case.customer) if case.customer else None
     other = people["CIF100025" if case.customer != "CIF100025" else "CIF100012"]
-    values = customer_values(c, other)
+    values = customer_values(c, other) | transaction_values(case.customer)
     number = case.caller_number or (c.mobile if c else None)
     await asyncio.to_thread(restore, DEMO)
     await asyncio.to_thread(_apply_setup, case)

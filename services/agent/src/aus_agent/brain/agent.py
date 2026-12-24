@@ -183,7 +183,7 @@ class TextAgent:
             self.messages.append({"role": "system", "content": self.lang.note})
             await self.bank.event(self.call_id, "language.set", {"language": self.lang.current})
         self.state.detected_language = self.lang.current.value
-        self.messages.append({"role": "user", "content": red.text})
+        self.messages.append({"role": "user", "content": self.lang.in_reply_script(red.text)})
         turn = Turn(caller=red.text, keypad=False, reply="", redacted=red.changed)
         turn.reply = await self._respond(turn)
         self.turns.append(turn)

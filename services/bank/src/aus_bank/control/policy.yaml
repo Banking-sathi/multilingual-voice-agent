@@ -45,7 +45,7 @@ limits:
   verification_lockout_minutes: 30
   otp_ttl_seconds: 300
   otp_attempts: 3
-  max_transactions: 5
+  max_transactions: 10
   session_ttl_minutes: 30
   tool_timeout_seconds: 2.0
   demo_binding_minutes: 30

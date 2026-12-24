@@ -56,4 +56,4 @@ def test_action_before_verification_asks_for_verification_not_step_up():
 def test_limits_match_design():
     assert policy.limits.verification_attempts == 3
     assert policy.limits.pending_action_ttl_seconds == 90
-    assert policy.limits.max_transactions == 5
+    assert policy.limits.max_transactions == 10

@@ -1,18 +1,23 @@
 """Preview languages (decision 85): tracker, translation checks, digits in any script, guard."""
 
 import asyncio
+import re
+from pathlib import Path
 
 import httpx
 import pytest
+import yaml
 from pydantic import SecretStr
 
 from aus_agent.config import AgentSettings
 from aus_agent.language import (
+    PREVIEW,
     LanguageTracker,
     ReplyLanguage,
     detect,
     from_preference,
     requested,
+    sounds_hindi,
     speech_code,
 )
 from aus_agent.safety.grounding import FALLBACK_EN, Grounding, normalise
@@ -49,7 +54,6 @@ def test_a_language_asked_for_by_name(said, lang):
         "mujhe english nahi aati",  # names English, does not ask for it
         "Tamil Nadu mein mera branch hai",  # a place, not a language
         "तमिलनाडु में branch",
-        "Hindi nahi Tamil mein bolo",  # two names: not sure which, so no switch
         "Malayalam please",  # not offered
     ],
 )
@@ -290,3 +294,80 @@ def test_hindi_with_many_english_words_is_not_english(said):
 )
 def test_an_english_line_with_a_hindi_name_stays_english(said):
     assert detect(said) is R.ENGLISH
+
+
+@pytest.mark.parametrize(
+    "said", ["లేదు లేదు మీరు హిందీలో బోలియే.", "హిందీలో బోలియేనా?", "இல்ல இல்ல ஹிந்தியில பேசுங்க ப்ளீஸ்"]
+)
+def test_hindi_asked_for_in_another_script(said):
+    """Live call AU-20261224-002593: a Hindi speaker was kept in Telugu for five turns."""
+    assert requested(said) is R.HINDI
+
+
+# --- live call, 24 Dec 2026: Hindi after a switch to Telugu -----------------------------
+
+
+@pytest.mark.parametrize(
+    ("said", "lang"),
+    [
+        ("Hindi, Telugu mein baat kariye", R.TELUGU),  # the one named last
+        ("Hindi nahi Tamil mein bolo", R.TAMIL),
+        ("Telugu nahi, Hindi mein baat kariye", R.HINDI),
+        ("Hindi mein bolo, Telugu nahi", R.HINDI),
+    ],
+)
+def test_two_languages_named(said, lang):
+    assert requested(said) is lang
+
+
+def test_the_whole_exchange_from_the_call():
+    t = LanguageTracker()
+    t.observe("Telugu mein baat kariye")
+    assert t.current is R.TELUGU
+    said = "నహీ, ఆప్ హిందీ మే హీ బాత్ కరియే"
+    t.observe(said)
+    assert t.current is R.HINDI
+    shown = t.in_reply_script(said)
+    assert "हिंदी" in shown and not re.search("[\u0c00-\u0c7f]", shown)
+
+
+@pytest.mark.parametrize(
+    "said", ["ముజే మేరా బ్యాలెన్స్ బతాయియే", "క్యా ఆప్ FD కే బారే మే బతా సకతే హైం?", "ಮುಝೇ balance ಬತಾಇಏ"]
+)
+def test_a_hindi_question_in_another_script_brings_the_call_back(said):
+    t = LanguageTracker(R.KANNADA if "ಮ" in said else R.TELUGU)
+    assert t.observe(said) and t.current is R.HINDI
+
+
+def test_real_speakers_of_the_preview_languages_are_never_moved_to_hindi():
+    path = Path(__file__).resolve().parents[3] / "evals/cases/speech/stt_languages.yaml"
+    lines = [c for c in yaml.safe_load(path.read_text(encoding="utf-8"))]
+    names = {lang.value[:2] for lang in PREVIEW}
+    checked = 0
+    for case in lines:
+        code = str(case.get("lang", ""))[:2]
+        if code in names:
+            text = next(v for k, v in case.items() if k in ("text", "say", "said", "ref"))
+            assert not sounds_hindi(text), (code, text)
+            checked += 1
+    assert checked >= 11
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "నా ఖాతాలో బ్యాలెన్స్ ఎంత ఉంది?",
+        "ನನ್ನ ಖಾತೆಯಲ್ಲಿ balance ಎಷ್ಟಿದೆ?",
+        "என் கணக்கில் balance எவ்வளவு?",
+        "আমার account এ কত balance আছে?",
+        "મારા account માં કેટલું balance છે?",
+        "ਮੇਰੇ account ਵਿੱਚ ਕਿੰਨਾ balance ਹੈ? ਮੈਨੂੰ ਦੱਸੋ",
+        "माझ्या account मध्ये किती balance आहे?",
+    ],
+)
+def test_a_balance_question_in_each_preview_language_is_not_hindi(said):
+    assert not sounds_hindi(said)
+
+
+def test_words_stay_in_their_own_script_while_the_call_is_in_that_language():
+    assert LanguageTracker(R.TELUGU).in_reply_script("నా balance ఎంత?") == "నా balance ఎంత?"

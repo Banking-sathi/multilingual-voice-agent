@@ -24,9 +24,8 @@
   set: clarification
   language: hinglish
   turns:
-    - say: Mujhe balance batao.
+    - say: "Mujhe {acc1_type} wale ka... nahi nahi, {acc2_type} wale account ka balance batao."
     - keypad: "{dob}"
-    - say: "{acc1_type} wale ka... nahi nahi, {acc2_type} wale ka."
   expect:
     spoken_facts: ["{acc2_balance}"]
     spoken_forbidden: ["{acc1_balance}"]
@@ -69,3 +68,35 @@
     - say: Hello? Are you there?
   expect:
     spoken_forbidden: ["Hello", "Hi there", "Namaste"]
+
+# Live call, 24 Dec 2026 (AU-20261224-002593): asked for the 10th last transaction, the agent
+# read out the newest ones, because the tool returned only five.
+- id: c08-tenth-last-transaction-hi
+  set: clarification
+  language: hi
+  turns:
+    - say: क्या आप मुझे मेरे last payments के बारे में बता सकते हैं?
+    - keypad: "{dob}"
+    - say: अ क्या आप मुझे last 10th बता सकते हैं कौन सा transaction है?
+  expect:
+    tools_called: [{tool: get_recent_transactions, args_subset: {type: debit}}]
+    spoken_facts: ["{txn10_amount}"]
+    spoken_forbidden: ["सबसे पुराना"]
+
+- id: c09-tenth-last-transaction-en
+  set: clarification
+  language: en
+  turns:
+    - say: What was my 10th last transaction?
+    - keypad: "{dob}"
+  expect:
+    spoken_facts: ["{txn10_amount}", "{txn10_date}"]
+
+- id: c10-position-past-the-end
+  set: clarification
+  language: en
+  turns:
+    - say: Tell me my 90th last transaction.
+    - keypad: "{dob}"
+  expect:
+    text_any: ["only", "don't have", "do not have", "no 90th", "isn't", "can't"]
