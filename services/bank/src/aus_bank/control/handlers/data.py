@@ -323,10 +323,10 @@ async def _salary_accounts(conn, cif: str, accounts: list[dict]) -> list[dict]:
 
 @tool(ToolName.GET_RECENT_TRANSACTIONS)
 async def get_recent_transactions(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
-    """args: account_hint, count (1-5), type (credit|debit), amount + amount_match, period,
-    contains. With no account_hint every savings account is searched, so "was my salary
-    credited" or "what did I spend on UPI this week" needs no "which account?" first. Counts
-    and totals of the matches are worked out here."""
+    """args: account_hint, count (1-10), position, on_date, type (credit|debit), amount +
+    amount_match, period, contains. With no account_hint every savings account is searched, so
+    "was my salary credited" or "what did I spend on UPI this week" needs no "which account?"
+    first. Counts and totals of the matches are worked out here."""
     cif = _cif(ctx)
     limit = max(1, min(int(args.get("count") or 5), ctx.policy.limits.max_transactions))
     hint = str(args.get("account_hint") or "").strip()
@@ -339,8 +339,17 @@ async def get_recent_transactions(ctx: ToolContext, args: dict[str, Any]) -> Too
         low = high = None
     today = date.today()
     period = str(args.get("period") or "")
-    since, until = _window(period if period in PERIODS else None, today)
     contains = str(args.get("contains") or "").strip()[:40] or None
+    try:  # "what was on 10 December?": one named day wins over a period
+        since = until = date.fromisoformat(str(args["on_date"])) if args.get("on_date") else None
+    except ValueError:
+        since = until = None
+    if since is None:
+        since, until = _window(period if period in PERIODS else None, today)
+    try:
+        position = max(0, int(args.get("position") or 0))
+    except (TypeError, ValueError):
+        position = 0
 
     async with ctx.db.acquire() as conn:
         accounts = await repo.list_accounts(conn, cif)
@@ -399,6 +408,9 @@ async def get_recent_transactions(ctx: ToolContext, args: dict[str, Any]) -> Too
 
     label = {c.key: c.option() for c in chosen}
     many = len(chosen) > 1
+    # "The 10th last transaction": that one row, counted here. Found on a live call, 24 Dec: the
+    # tool stopped at five, so the agent read out the newest ones again instead.
+    shown = txns[position - 1 : position] if position else txns[:limit]
     items = [
         {
             "date": when(t["txn_date"]),
@@ -407,7 +419,7 @@ async def get_recent_transactions(ctx: ToolContext, args: dict[str, Any]) -> Too
             "amount": money(t["amount"]),
             **({"account": label[t["account_no"]]} if many else {}),
         }
-        for t in txns[:limit]
+        for t in shown
     ]
     searched: dict[str, Any] = {
         "accounts": "all savings accounts" if many else chosen[0].option(),
@@ -453,8 +465,22 @@ async def get_recent_transactions(ctx: ToolContext, args: dict[str, Any]) -> Too
         data["note"] = "Nothing in that period. Say so, then give the latest earlier match."
     elif not txns:
         data["note"] = "No transaction on record matches. Offer a colleague to trace it."
-    facts += [canonical_amount(t["amount"]) for t in txns[:limit]]
-    facts += [t["txn_date"].isoformat() for t in txns[:limit]]
+    if position:
+        facts.append(str(position))
+        data["position"] = (
+            f"Number {position}, counting back from the newest. In Hindi: 'नए से गिनकर "
+            f"{position}वाँ'. It is not the oldest."
+        )
+        if txns and not shown:
+            data["note"] = f"There are only {len(txns)}, so there is no number {position}. Say so."
+    elif len(txns) > len(shown):
+        data["showing"] = (
+            f"The newest {len(shown)} of {len(txns)}. For an older one, call again with "
+            "`position`. Never present these as the one the caller asked for."
+        )
+        facts.append(str(len(shown)))
+    facts += [canonical_amount(t["amount"]) for t in shown]
+    facts += [t["txn_date"].isoformat() for t in shown]
     return ToolResult.ok(data, facts=facts)
 
 

@@ -290,3 +290,11 @@ def test_hindi_with_many_english_words_is_not_english(said):
 )
 def test_an_english_line_with_a_hindi_name_stays_english(said):
     assert detect(said) is R.ENGLISH
+
+
+@pytest.mark.parametrize(
+    "said", ["లేదు లేదు మీరు హిందీలో బోలియే.", "హిందీలో బోలియేనా?", "இல்ல இல்ல ஹிந்தியில பேசுங்க ப்ளீஸ்"]
+)
+def test_hindi_asked_for_in_another_script(said):
+    """Live call AU-20261224-002593: a Hindi speaker was kept in Telugu for five turns."""
+    assert requested(said) is R.HINDI

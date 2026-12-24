@@ -8,6 +8,7 @@ package on purpose: the agent service itself never holds database credentials.
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import date
 
 import httpx
 import psycopg
@@ -49,6 +50,17 @@ async def local_bank(serve_port: int | None = None) -> AsyncIterator[BankClient]
 
 def customers() -> dict[str, Customer]:
     return {c.cif_id: c for c in generate().customers}
+
+
+def transaction_values(cif: str | None) -> dict[str, str]:
+    """The 10th newest savings transaction up to today, for cases that ask for one by number."""
+    data = generate()
+    own = {a.number for c in data.customers if c.cif_id == cif for a in c.accounts}
+    rows = [t for t in data.transactions if t.account_number in own and t.txn_date <= date.today()]
+    rows.sort(key=lambda t: t.txn_date, reverse=True)
+    if len(rows) < 10:
+        return {}
+    return {"txn10_amount": f"{rows[9].amount:.2f}", "txn10_date": rows[9].txn_date.isoformat()}
 
 
 def restore(cif_ids: list[str]) -> None:

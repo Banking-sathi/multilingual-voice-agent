@@ -102,7 +102,11 @@ _NAMES: dict[ReplyLanguage, str] = {
 _NAME_PATTERNS = {lang: re.compile(p, re.I) for lang, p in _NAMES.items()}
 # Words that make a language name a request ("... mein baat karo", "speak ...").
 _REQUEST = re.compile(
-    r"please|\bmein\b|में|\bbaat\b|बात|speak|talk|\bbol|बोल|language|bhasha|भाषा|reply", re.I
+    r"please|\bmein\b|में|\bbaat\b|बात|speak|talk|\bbol|बोल|language|bhasha|भाषा|reply"
+    # Hindi "bolo / baat karo" and each language's own "speak", as a preview speech model writes
+    # them. Live call, 24 Dec: "హిందీలో బోలియే" was not taken as a request for Hindi.
+    r"|బోల|బాత|మాట్లాడ|போல|பாத்|பேசு|ಬೋಲ|ಬಾತ್|ಮಾತನಾಡ|ਬੋਲ|ਗੱਲ|બોલ|વાત|বোল|বল|বাত|কথা",
+    re.I,
 )
 # "English nahi aati" names a language but is not a request for it.
 _NEGATION = re.compile(r"\b(?:nahi|nahin|not|no|don'?t)\b|नहीं|नही", re.I)
