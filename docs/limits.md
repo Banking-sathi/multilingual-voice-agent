@@ -35,7 +35,7 @@ The provided documents do not give a tax-saver deposit rate, a recurring deposit
 - One speech provider does both listening and speaking. If it is down, calls fail; there is no second provider.
 - The language model and the voice service receive the balances and amounts they speak. They never receive a customer ID, a full account or card number, a keypad entry or a one-time code.
 - Speech recognition can mishear. Nothing runs on a mishearing alone: a card action needs a read-back and a clear yes, checked in code.
-- For the hackathon, the operations console opens without a password. All customer data in it is dummy data. Demo controls and one-time codes still need the password.
+- For the hackathon, the operations console and the demo controls open without a password. Anyone with the link can see live one-time codes and reset the demo customers. All customer data is dummy data. A bank deployment would never do this.
 
 ## Third-party services
 

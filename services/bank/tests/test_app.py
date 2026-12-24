@@ -136,3 +136,12 @@ def test_rating_event_takes_only_one_to_five(settings, sessions, audit):
     assert [e["result_summary"] for e in audit.events if e["type"] == "feedback.received"] == [
         {"rating": 4}
     ]
+
+
+def test_demo_controls_open_only_with_their_own_setting(settings, sessions, audit):
+    settings.console_password = SecretStr("demo-pass")
+    remote = {"X-Forwarded-For": "203.0.113.9"}
+    for demo_open, status in ((False, 401), (True, 200)):
+        settings.demo_open = demo_open
+        with _client(settings, sessions, audit, raise_errors=False) as client:
+            assert client.delete("/demo/faults", headers=remote).status_code == status

@@ -6,7 +6,7 @@
 # The server keeps its own .env; CI never sees or sends it.
 #
 # Repository secrets (Settings -> Secrets and variables -> Actions):
-#   DEPLOY_HOST         the server's Elastic IP (16.4.87.25)
+#   DEPLOY_HOST         the server's Elastic IP (3.7.42.159)
 #   DEPLOY_SSH_KEY      a private key the server accepts for `ubuntu`
 #   DEPLOY_KNOWN_HOSTS  output of `ssh-keyscan -t ed25519 <host>`
 name: deploy
