@@ -178,8 +178,8 @@ def unclear_reply(hindi: bool) -> str:
 def goodbye(hindi: bool) -> str:
     """The closing line. The call is hung up as soon as it has played."""
     if hindi:
-        return "AU Small Finance Bank को call करने के लिए धन्यवाद। आपका दिन शुभ हो, नमस्ते!"
-    return "Thank you for calling AU Small Finance Bank. Have a good day. Goodbye!"
+        return "AU Small Finance Bank को call करने के लिए धन्यवाद। आपका दिन शुभ रहे!"
+    return "Thank you for calling AU Small Finance Bank. Have a good day!"
 
 
 def goodbye_with_rating(hindi: bool) -> str:
@@ -188,11 +188,11 @@ def goodbye_with_rating(hindi: bool) -> str:
     if hindi:
         return (
             "AU Small Finance Bank को call करने के लिए धन्यवाद। जाने से पहले, कृपया keypad पर "
-            "1 से 5 के बीच इस call को rating दीजिए; 5 सबसे अच्छा है।"
+            "1 से 5 के बीच इस call को rating दीजिए; 5 सबसे अच्छा है। आपका दिन शुभ रहे!"
         )
     return (
         "Thank you for calling AU Small Finance Bank. Before you go, please rate this call "
-        "from 1 to 5 on your keypad; 5 is the best."
+        "from 1 to 5 on your keypad; 5 is the best. Have a good day!"
     )
 
 

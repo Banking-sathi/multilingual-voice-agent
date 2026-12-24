@@ -28,7 +28,7 @@ DESK_RING_SECONDS = 25
 # Plivo's own voice speaks these, after our stream has gone, so they stay short and English.
 DESK_MISSED = (
     "Sorry, no one from our team could take your call right now. Your request has been noted. "
-    "Please call again in a little while. Goodbye."
+    "Please call again in a little while. Have a good day."
 )
 
 
