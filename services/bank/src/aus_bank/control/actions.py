@@ -239,6 +239,10 @@ async def confirm(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
                 ResultStatus.NOT_CONFIRMED,
                 ReasonCode.CALLER_DECLINED,
                 say=phrases.declined(ctx.hindi),
+                data={
+                    "next": "Nothing was changed. If the caller asked for something else in the "
+                    "same words (another card, another action), do that now."
+                },
             )
             await _close(conn, pending_id, result)
             return result

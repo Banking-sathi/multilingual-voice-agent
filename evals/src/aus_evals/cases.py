@@ -37,6 +37,7 @@ class CaseSet(StrEnum):
     SECURITY = "security"
     ESCALATION = "escalation"
     OTHER_LANGUAGES = "other_languages"
+    STRESS = "stress"
     ORGANISER = "organiser"  # AU Bank's own test questions; the file is not in git
 
 

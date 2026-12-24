@@ -129,7 +129,7 @@ SPECS: dict[ToolName, ToolSpec] = {
                     "Counts all transactions unless the caller says payment or credit in "
                     "this request.",
                 },
-                "on_date": _str("One day the caller named, as YYYY-MM-DD, e.g. '10 December'."),
+                "on_date": _str("One day the caller named, as YYYY-MM-DD. Only a date they said."),
                 "type": _str(
                     "Only money in (credit) or only money out (debit). 'Payments', 'spent' and "
                     "'kharch' mean debit; 'received' and 'aaya' mean credit.",

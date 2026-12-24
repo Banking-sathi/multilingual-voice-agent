@@ -17,6 +17,7 @@ import uvicorn
 
 from aus_agent.config import get_settings
 from aus_agent.server import app as agent_app
+from aus_bank.sms_inbox import inbox
 from aus_evals.local import card_state, customers, local_bank, restore
 from aus_evals.plivo_sim.sim import PhoneSim
 from aus_shared.events import CallChannel
@@ -27,6 +28,11 @@ SCRIPTS = {
                 ("say", "Digital wala."), ("say", "Aur meri FD kab mature hogi?")],
     "block": [("say", "Mera debit card kho gaya hai, please block kar do."), ("key", "{dob}#"),
               ("say", "Haan, kar do.")],
+    # Live call, 24 Dec 2026: after a correct one-time code the agent said nothing for 15 s.
+    # The code is typed without '#', as most callers do.
+    "atm-on": [("say", "मेरे debit card पर ATM withdrawal चालू कर दीजिए।"), ("key", "{dob}#"),
+               ("key", "{otp}"), ("say", "हाँ, कर दीजिए।"),
+               ("say", "मेरा account {acc1_last4} का balance बताइए।")],
     "rate": [("say", "Ek saal ki FD par interest rate kitna hai?")],
     "bye": [("say", "Ek saal ki FD par interest rate kitna hai?"),
             ("say", "Theek hai, baad mein baat karte hain. Bye.")],
@@ -56,6 +62,10 @@ async def main_async(args: argparse.Namespace) -> int:
             print(f"AGENT ({greeting.seconds:.1f}s audio): {greeting.transcript}\n")
             for kind, text in SCRIPTS[args.script]:
                 text = text.replace("{dob}", c.dob.strftime("%d%m%Y"))
+                text = text.replace("{acc1_last4}", " ".join(c.accounts[0].number[-4:]))
+                if "{otp}" in text:
+                    sms = [m.body for m in inbox.for_customer(args.customer) if "code" in m.body]
+                    text = sms[-1].split(":")[1].split()[0] if sms else "000000"
                 if kind == "say":
                     print(f"CALLER: {text}")
                     turn = await sim.say(text)
@@ -78,10 +88,8 @@ async def main_async(args: argparse.Namespace) -> int:
     if spoken:
         print(f"Latency over {len(spoken)} turns: p50 {statistics.median(spoken):.0f} ms, "
               f"max {max(spoken):.0f} ms")  # fmt: skip
-    if args.script == "block":
-        print(
-            "Debit card now:", (await asyncio.to_thread(card_state, args.customer))["debit_status"]
-        )
+    if args.script in ("block", "atm-on"):
+        print("Debit card now:", await asyncio.to_thread(card_state, args.customer))
     await asyncio.to_thread(restore, [args.customer])
     return 0
 
