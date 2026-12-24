@@ -90,7 +90,7 @@ async def test_end_call_gives_the_server_goodbye(sessions, audit, settings):
     )
     assert result.status is ResultStatus.OK
     assert result.data["hang_up"] is True
-    assert "Goodbye" in result.say or "धन्यवाद" in result.say
+    assert "good day" in result.say or "दिन शुभ रहे" in result.say
 
 
 @pytest.mark.parametrize(
@@ -157,3 +157,12 @@ async def test_end_call_allowed_when_the_caller_closes(said, sessions, audit, se
     result = await _end(said, sessions, audit, settings)
     assert result.status is ResultStatus.OK
     assert result.data["hang_up"] is True
+
+
+def test_every_closing_line_wishes_a_good_day_and_never_says_namaste():
+    """Owner's request, 25 Dec 2026: "namaste" opens a call, it does not close one."""
+    from aus_bank.control import phrases
+
+    for line in (phrases.goodbye, phrases.goodbye_with_rating):
+        assert "दिन शुभ रहे" in line(True) and "नमस्ते" not in line(True)
+        assert "Have a good day" in line(False)

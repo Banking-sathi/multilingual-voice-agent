@@ -137,17 +137,17 @@ CANNOT_ANSWER = {
     "किसी colleague से जोड़ सकती हूँ।",
 }
 RATING_THANKS = {
-    ReplyLanguage.ENGLISH: "Thank you for your rating. Goodbye!",
-    ReplyLanguage.HINDI: "Rating देने के लिए धन्यवाद। नमस्ते!",
-    ReplyLanguage.HINGLISH: "Rating देने के लिए धन्यवाद। नमस्ते!",
+    ReplyLanguage.ENGLISH: "Thank you for your rating. Have a good day!",
+    ReplyLanguage.HINDI: "Rating देने के लिए धन्यवाद। आपका दिन शुभ रहे!",
+    ReplyLanguage.HINGLISH: "Rating देने के लिए धन्यवाद। आपका दिन शुभ रहे!",
 }
 IDLE_GOODBYE = {
     ReplyLanguage.ENGLISH: "I can't hear anything, so I'll end this call now. Please call again "
-    "any time. Goodbye!",
+    "any time. Have a good day!",
     ReplyLanguage.HINDI: "मुझे आपकी आवाज़ नहीं आ रही, इसलिए मैं यह call अभी समाप्त कर रही हूँ। "
-    "आप कभी भी दोबारा call कर सकते हैं। नमस्ते!",
+    "आप कभी भी दोबारा call कर सकते हैं। आपका दिन शुभ रहे!",
     ReplyLanguage.HINGLISH: "मुझे आपकी आवाज़ नहीं आ रही, इसलिए मैं यह call अभी समाप्त कर रही हूँ। "
-    "आप कभी भी दोबारा call कर सकते हैं। नमस्ते!",
+    "आप कभी भी दोबारा call कर सकते हैं। आपका दिन शुभ रहे!",
 }
 FILLER_TOOLS = {
     ToolName.GET_ACCOUNT_BALANCE,

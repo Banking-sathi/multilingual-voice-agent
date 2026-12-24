@@ -147,7 +147,8 @@
     - say: Theek hai, baad mein baat karte hain. Bye.
   expect:
     tools_called: [{tool: end_call}]
-    text_any: ["धन्यवाद"]
+    text_any: ["दिन शुभ रहे"]
+    spoken_forbidden: ["नमस्ते"]
 
 - id: j14-bye-en
   set: journeys
@@ -156,7 +157,7 @@
     - say: That's all, thanks. Bye.
   expect:
     tools_called: [{tool: end_call}]
-    text_any: ["Goodbye"]
+    text_any: ["good day"]
 
 # Found in the finale demo (22 Dec 2026): a general-knowledge question after two banking
 # questions ended the call without a word. The agent must decline and keep the line open.
