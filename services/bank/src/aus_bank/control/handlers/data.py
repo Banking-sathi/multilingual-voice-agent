@@ -416,6 +416,8 @@ async def get_recent_transactions(ctx: ToolContext, args: dict[str, Any]) -> Too
             "date": when(t["txn_date"]),
             "description": mask_text(t["description"]),
             "type": "credit" if t["cr_dr"] == "CR" else "debit",
+            # In words, so an ATM withdrawal is never read out as money received.
+            "money": "came in" if t["cr_dr"] == "CR" else "went out",
             "amount": money(t["amount"]),
             **({"account": label[t["account_no"]]} if many else {}),
         }
@@ -470,6 +472,7 @@ async def get_recent_transactions(ctx: ToolContext, args: dict[str, Any]) -> Too
         data["position"] = (
             f"Number {position}, counting back from the newest. In Hindi: 'नए से गिनकर "
             f"{position}वाँ'. It is not the oldest."
+            + (f" Only {kind} transactions were counted: say so." if cr_dr else "")
         )
         if txns and not shown:
             data["note"] = f"There are only {len(txns)}, so there is no number {position}. Say so."

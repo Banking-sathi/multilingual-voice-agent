@@ -79,8 +79,10 @@
     - keypad: "{dob}"
     - say: अ क्या आप मुझे last 10th बता सकते हैं कौन सा transaction है?
   expect:
-    tools_called: [{tool: get_recent_transactions, args_subset: {type: debit}}]
-    spoken_facts: ["{txn10_amount}"]
+    tools_called:
+      - {tool: get_recent_transactions, args_subset: {type: debit}}
+      - {tool: get_recent_transactions, args_subset: {position: 10}}
+    text_any: ["10वाँ", "10वां", "दसवाँ", "10th"]
     spoken_forbidden: ["सबसे पुराना"]
 
 - id: c09-tenth-last-transaction-en

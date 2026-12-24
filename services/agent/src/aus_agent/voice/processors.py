@@ -29,6 +29,8 @@ from pipecat.frames.frames import (
     TranscriptionFrame,
     TTSSpeakFrame,
     TTSUpdateSettingsFrame,
+    VADUserStartedSpeakingFrame,
+    VADUserStoppedSpeakingFrame,
 )
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.turns.user_mute import BaseUserMuteStrategy
@@ -88,6 +90,9 @@ class KeypadRouter(FrameProcessor):
             return
         self._digits += key
         self.call.last_key_at = time.monotonic()  # typing is not silence (idle prompts)
+        if state.awaiting_keypad and len(self._digits) == state.keypad_length:
+            await self._submit()  # a whole code or birth date: no need to wait for '#'
+            return
         if self._timer:
             self._timer.cancel()
         self._timer = asyncio.create_task(self._submit_later())
@@ -115,7 +120,11 @@ class InputRedaction(FrameProcessor):
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
-        if isinstance(frame, InterimTranscriptionFrame):
+        if isinstance(frame, VADUserStartedSpeakingFrame | VADUserStoppedSpeakingFrame):
+            state = self.call.state
+            state.caller_speaking = isinstance(frame, VADUserStartedSpeakingFrame)
+            state.last_sound_at = time.monotonic()
+        elif isinstance(frame, InterimTranscriptionFrame):
             frame.text = redact(frame.text, strict=self.call.state.awaiting_keypad).text
         elif isinstance(frame, TranscriptionFrame):
             red = redact(frame.text, strict=self.call.state.awaiting_keypad)
@@ -191,6 +200,8 @@ class PreSpeechChecks(FrameProcessor):
             # Observed 12 Dec: the outcome of a card block was played twice.
             self._kept += 1  # not a failure: the content was delivered
             return
+        # A Hindi word in a neighbouring script is the right word: move it, don't lose the answer.
+        sentence = self.call.lang.in_reply_script(sentence)
         problems = self.call.guard.problems(sentence)
         if problems:
             logger.warning(f"Pre-speech check blocked a sentence: {problems}")
@@ -232,6 +243,7 @@ class SpeechMonitor(FrameProcessor):
             if state.readback_phase == "speaking":
                 state.readback_phase = None
                 state.readback_completed = True
+                self.create_task(self.call.after_readback(), name="answer-due")
             if state.closing_phase == "speaking":  # earlier speech does not count
                 state.closing_phase = "done"
                 if state.rating_phase == "queued":  # the goodbye asked for a rating: wait

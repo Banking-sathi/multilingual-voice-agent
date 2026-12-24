@@ -24,6 +24,10 @@ class TurnState:
     pending_id: str | None = None  # from prepare; attached to confirm by code, not the LLM
     last_keypad_digit: str | None = None
     awaiting_keypad: bool = False
+    keypad_length: int = 0  # digits that complete the entry: 8 for a birth date, 6 for a code
+    last_words_at: float = 0.0  # voice: monotonic time of the caller's last transcript
+    caller_speaking: bool = False  # voice: sound from the caller right now (our own VAD)
+    last_sound_at: float = 0.0  # voice: when it last started or stopped
     # voice: 'queued' with the goodbye, 'asked' while one 1-5 key is awaited, 'given' after
     rating_phase: str | None = (
         None  # verification or a one-time code was asked for: strict redaction
@@ -32,6 +36,20 @@ class TurnState:
     ended: bool = False
     closing_phase: str | None = None  # voice: "queued" -> "speaking" while the goodbye plays
     transfer_phase: str | None = None  # phone: "queued" -> "speaking" -> "moving" to a person
+
+    def track_keypad(self, tool: str, data: dict, reason: str | None) -> None:
+        """After a tool: is a keypad entry awaited now?"""
+        if data.get("expect_keypad"):
+            self.awaiting_keypad = True
+            self.keypad_length = 6 if tool == "request_step_up" else 8
+        if data.get("verified") or data.get("step_up") or reason == "VERIFICATION_LOCKED":
+            self.keypad_settled()
+
+    def keypad_settled(self) -> None:
+        """The entry was accepted, or cannot be tried again. While one is awaited, every number
+        and date the caller says is hidden; this used to stay on for the rest of the call, so
+        "account ending 0018" reached the LLM as "[redacted]" (found 24 Dec 2026)."""
+        self.awaiting_keypad, self.keypad_length = False, 0
 
     def evidence(self) -> TurnEvidence:
         return TurnEvidence(

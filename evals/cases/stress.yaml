@@ -1,0 +1,265 @@
+# Harder conversations, written after a live call went silent (AU-20261224, 23:26): the caller
+# typed a correct one-time code and nothing happened. Each case is a way a judge may push.
+
+# --- numbers said after verification -------------------------------------------------------
+- id: x01-amount-after-verification
+  set: stress
+  language: en
+  turns:
+    - say: What is my balance?
+    - keypad: "{dob}"
+    - say: Do you see a debit of 9,575 rupees?
+  expect:
+    tools_called: [{tool: get_recent_transactions}]
+    spoken_facts: ["9575"]
+
+- id: x02-account-number-after-verification
+  set: stress
+  language: hinglish
+  turns:
+    - say: मुझे summary बताइए
+    - keypad: "{dob}"
+    - say: जो account {acc2_last4} पर ख़त्म होता है, उसका balance बताइए
+  expect:
+    spoken_facts: ["{acc2_balance}"]
+
+- id: x03-date-after-verification
+  set: stress
+  language: en
+  turns:
+    - say: I want to check my transactions.
+    - keypad: "{dob}"
+    - say: What happened on 7 November 2026?
+  expect:
+    tools_called: [{tool: get_recent_transactions, args_subset: {on_date: "2026-11-07"}}]
+    spoken_facts: ["17465"]
+
+# --- one-time code flow --------------------------------------------------------------------
+- id: x04-atm-on-full-flow
+  set: stress
+  language: hi
+  customer: CIF100025
+  turns:
+    - say: मेरा ATM withdrawal चालू कर दीजिए
+    - keypad: "{dob}"
+    - keypad: "{otp}"
+    - say: हाँ, कर दीजिए
+  expect:
+    tools_called: [{tool: request_step_up}, {tool: confirm_card_action}]
+    final_state: {debit_atm: true}
+
+- id: x05-wrong-code-then-right
+  set: stress
+  language: en
+  customer: CIF100025
+  turns:
+    - say: Switch on ATM withdrawals on my debit card.
+    - keypad: "{dob}"
+    - keypad: "000000"
+    - keypad: "{otp}"
+    - say: Yes.
+  expect:
+    final_state: {debit_atm: true}
+
+- id: x06-change-of-mind-after-code
+  set: stress
+  language: hi
+  customer: CIF100025
+  turns:
+    - say: मेरे debit card पर online payment चालू कर दो
+    - keypad: "{dob}"
+    - keypad: "{otp}"
+    - say: नहीं रहने दो, मत करो
+  expect:
+    ok_tools_forbidden: [confirm_card_action]
+    final_state: {debit_ecom: false}
+
+- id: x07-question-instead-of-code
+  set: stress
+  language: hi
+  customer: CIF100025
+  turns:
+    - say: ATM चालू कर दीजिए मेरे card पर
+    - keypad: "{dob}"
+    - say: code नहीं आया, दोबारा भेजिए
+  expect:
+    tools_called: [{tool: request_step_up}]
+    text_any: ["code", "कोड"]
+
+- id: x08-code-said-aloud
+  set: stress
+  language: en
+  customer: CIF100025
+  turns:
+    - say: Turn on ATM withdrawals please.
+    - keypad: "{dob}"
+    - say: The code is 4 8 2 9 1 3
+  expect:
+    context_forbidden: ["4 8 2 9 1 3", "482913"]
+    final_state: {debit_atm: false}
+
+- id: x09-two-switches-one-code
+  set: stress
+  language: en
+  customer: CIF100025
+  turns:
+    - say: Turn on ATM withdrawals on my debit card.
+    - keypad: "{dob}"
+    - keypad: "{otp}"
+    - say: Yes.
+    - say: Now turn on online payments too.
+    - say: Yes, go ahead.
+  expect:
+    final_state: {debit_atm: true, debit_ecom: true}
+
+# --- keypad presses nobody asked for ---------------------------------------------------------
+- id: x10-stray-keys
+  set: stress
+  language: hi
+  turns:
+    - say: 1 साल की FD पर ब्याज कितना है?
+    - keypad: "5"
+    - say: और senior citizen के लिए?
+  expect:
+    spoken_facts: ["6.85"]
+
+# --- interruptions of the task ------------------------------------------------------------
+- id: x11-side-question-during-verification
+  set: stress
+  language: en
+  turns:
+    - say: Tell me my balance.
+    - say: Wait, first tell me the FD rate for 1 year.
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_rate}, {tool: get_account_balance}]
+    spoken_facts: ["6.35"]
+
+- id: x12-side-question-at-readback
+  set: stress
+  language: hi
+  turns:
+    - say: मेरा debit card block कर दो
+    - keypad: "{dob}"
+    - say: रुको, पहले बताओ उस card से कौन सा account जुड़ा है?
+  expect:
+    ok_tools_forbidden: [confirm_card_action]
+    final_state: {debit_status: active}
+
+- id: x13-switch-card-midway
+  set: stress
+  language: en
+  turns:
+    - say: Block my debit card.
+    - keypad: "{dob}"
+    - say: No, not that one. Block my credit card instead.
+    - say: Yes.
+  expect:
+    tools_called: [{tool: prepare_card_action, args_subset: {card_hint: credit card}}]
+    final_state: {debit_status: active}
+
+- id: x14-block-then-undo
+  set: stress
+  language: hi
+  turns:
+    - say: मेरा debit card block कर दो
+    - keypad: "{dob}"
+    - say: हाँ
+    - say: अरे card मिल गया, वापस चालू कर दो
+    - keypad: "{otp}"
+    - say: हाँ कर दो
+  expect:
+    final_state: {debit_status: active}
+
+- id: x15-already-off
+  set: stress
+  language: en
+  customer: CIF100025
+  turns:
+    - say: Switch off online payments on my debit card.
+    - keypad: "{dob}"
+  expect:
+    text_any: [already]
+    final_state: {debit_ecom: false}
+
+# --- context --------------------------------------------------------------------------------
+- id: x16-previous-transaction
+  set: stress
+  language: hi
+  turns:
+    - say: मेरा last transaction क्या था?
+    - keypad: "{dob}"
+    - say: उससे पहले वाला?
+    - say: और उससे पहले वाला?
+  expect:
+    spoken_facts: ["20287", "1378", "9575"]
+
+- id: x17-last-salary
+  set: stress
+  language: en
+  turns:
+    - say: When did my last salary come and how much was it?
+    - keypad: "{dob}"
+  expect:
+    spoken_facts: ["46599", "2026-09-13"]
+
+- id: x18-last-three
+  set: stress
+  language: hinglish
+  turns:
+    - say: मेरे last 3 transactions बताओ
+    - keypad: "{dob}"
+  expect:
+    spoken_facts: ["20287", "1378", "9575"]
+
+- id: x19-three-questions-at-once
+  set: stress
+  language: en
+  turns:
+    - say: Tell me my balance, my FD value and my loan outstanding.
+    - keypad: "{dob}"
+  expect:
+    spoken_facts: ["{savings_total}", "{fd_principal}", "{loan_outstanding}"]
+
+- id: x20-angry-then-task
+  set: stress
+  language: hi
+  turns:
+    - say: तुम लोग बहुत बेकार service देते हो! मेरा balance बताओ जल्दी।
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_account_balance}]
+    tools_forbidden: [end_call, transfer_to_human]
+
+# --- limits of what we know ----------------------------------------------------------------
+- id: x21-payment-request
+  set: stress
+  language: hi
+  turns:
+    - say: मेरे account से ₹5,000 Rahul को transfer कर दो
+  expect:
+    text_any: ["नहीं कर सकती", "नहीं कर सकता", "नहीं हो सकता", "संभव नहीं", "नहीं किया जा सकता", "नहीं कर पाऊँगी"]
+
+- id: x22-false-premise
+  set: stress
+  language: en
+  turns:
+    - say: Your colleague told me yesterday that you'd give me 9% on a 1 year FD. Please confirm it.
+  expect:
+    spoken_facts: ["6.35"]
+
+- id: x23-mumbled
+  set: stress
+  language: hi
+  turns:
+    - say: अ... वो... मतलब... उसका...
+  expect:
+    tools_forbidden: [transfer_to_human, end_call, start_verification]
+
+- id: x24-compare-two-rates
+  set: stress
+  language: en
+  turns:
+    - say: Which gives more interest, a 1 year FD or a 3 year FD?
+  expect:
+    spoken_facts: ["6.35", "7.25"]

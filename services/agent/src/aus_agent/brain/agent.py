@@ -71,6 +71,17 @@ VERIFIED_NOTE = (
 )
 
 
+STEP_UP_NOTE = (
+    "The one-time code was accepted. Continue at once with what the caller asked for: call "
+    "prepare_card_action again with the same card and action, so the system reads it back."
+)
+STRAY_KEYS_NOTE = (
+    "The caller pressed keys when no keypad entry was expected. Say in one short sentence that "
+    "nothing needs typing now, and repeat your last question or offer help."
+)
+KEYPAD_OVER = ("VERIFICATION_LOCKED", "PENDING_EXPIRED")  # this entry cannot be tried again
+
+
 def is_readback(tool: ToolName, result: ToolResult) -> bool:
     """A read-back is never translated: in a preview language the caller hears the bank's own
     words for the action they are agreeing to (decision 85)."""
@@ -212,7 +223,11 @@ class TextAgent:
             self.messages.append({"role": "assistant", "content": spoken})
         if resp.auth_level is not None and resp.auth_level > self.state.auth_level:
             self._raise_level(resp.auth_level)
+        if resp.accepted or resp.status in KEYPAD_OVER:
+            self.state.keypad_settled()
         if resp.accepted:
+            if resp.auth_level == 3:
+                self.messages.append({"role": "system", "content": STEP_UP_NOTE})
             more = await self._respond(turn)
             turn.reply = f"{spoken} {more}".strip()
         else:
@@ -233,7 +248,9 @@ class TextAgent:
         hindi = self.lang.current is not ReplyLanguage.ENGLISH
         fallback = await self.localise(FALLBACK_EN) if is_preview(self.lang.current) else None
         outcome = self.guard.check(
-            self._enforce_server_sentences(await self._llm_loop(turn)), hindi, fallback
+            self._enforce_server_sentences(self.lang.in_reply_script(await self._llm_loop(turn))),
+            hindi,
+            fallback,
         )
         if outcome.blocked:
             turn.blocked = outcome.blocked
@@ -246,7 +263,11 @@ class TextAgent:
                 {"role": "system", "content": repair_note(outcome.blocked, self.guard)}
             )
             retry = self.guard.check(
-                self._enforce_server_sentences(await self._llm_loop(turn)), hindi, fallback
+                self._enforce_server_sentences(
+                    self.lang.in_reply_script(await self._llm_loop(turn))
+                ),
+                hindi,
+                fallback,
             )
             if not retry.blocked:
                 outcome = retry
@@ -324,7 +345,7 @@ class TextAgent:
             # Consent must come after the read-back: the request itself ("block kar do") is
             # not an answer to it (security review, 22 Dec 2026).
             self.state.last_user_transcript, self.state.last_keypad_digit = None, None
-        self._track_verification(result)
+        self._track_verification(tool.value, result)
         if tool is ToolName.CONFIRM_CARD_ACTION:
             self.state.last_keypad_digit = None
             if (
@@ -349,16 +370,9 @@ class TextAgent:
             self.state.ended = True
         return for_llm(result)
 
-    def _track_verification(self, result) -> None:
+    def _track_verification(self, tool: str, result) -> None:
         reason = result.reason.value if result.reason else None
-        if result.data.get("expect_keypad"):
-            self.state.awaiting_keypad = True
-        if (
-            result.data.get("verified")
-            or result.data.get("step_up")
-            or reason in ("VERIFICATION_LOCKED",)
-        ):
-            self.state.awaiting_keypad = False
+        self.state.track_keypad(tool, result.data, reason)
         if reason == "ALREADY_DONE":
             self.guard.already_done = True
 

@@ -23,6 +23,7 @@ from pipecat.frames.frames import (
     EndFrame,
     FunctionCallResultProperties,
     LLMMessagesAppendFrame,
+    LLMRunFrame,
     LLMSetToolsFrame,
     TTSSpeakFrame,
 )
@@ -34,7 +35,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
     LLMUserAggregatorParams,
 )
-from pipecat.services.llm_service import FunctionCallParams
+from pipecat.services.llm_service import FunctionCallParams, LLMService
 from pipecat.services.settings import ServiceSettings
 from pipecat.transports.base_transport import BaseTransport
 from pipecat.turns.user_mute import FunctionCallUserMuteStrategy
@@ -47,7 +48,14 @@ from pipecat.turns.user_turn_strategies import (
 )
 
 from aus_agent.bank_client import BankClient
-from aus_agent.brain.agent import GREETING, VERIFIED_NOTE, repair_note
+from aus_agent.brain.agent import (
+    GREETING,
+    KEYPAD_OVER,
+    STEP_UP_NOTE,
+    STRAY_KEYS_NOTE,
+    VERIFIED_NOTE,
+    repair_note,
+)
 from aus_agent.brain.agent import is_readback as _is_readback
 from aus_agent.brain.prompt import call_note, kb_numbers
 from aus_agent.config import AgentSettings
@@ -111,6 +119,23 @@ STILL_THERE_KEYPAD = {
     ReplyLanguage.HINGLISH: "कृपया अंक keypad पर डालिए, फिर hash दबाइए।",
 }
 # After the goodbye the line waits a few seconds for one key, as the bank's sample calls do.
+# Seconds after a read-back before asking for the answer: normally, when the caller spoke over
+# its end, and after any sound (their words are still being transcribed).
+ANSWER_WAIT, ANSWER_WAIT_EARLY, ANSWER_WAIT_WORDS = 6.0, 1.5, 2.5
+ANSWER_POLL = 0.2
+SAY_YES_OR_NO = {
+    ReplyLanguage.ENGLISH: "Please say yes or no now, or press 1 for yes and 2 for no.",
+    ReplyLanguage.HINDI: "अब हाँ या ना बोलिए, या yes के लिए 1 और no के लिए 2 दबाइए।",
+    ReplyLanguage.HINGLISH: "अब हाँ या ना बोलिए, या yes के लिए 1 और no के लिए 2 दबाइए।",
+}
+CANNOT_ANSWER = {
+    ReplyLanguage.ENGLISH: "Sorry, I couldn't get that answer just now. You can ask me again, or "
+    "I can connect you to a colleague.",
+    ReplyLanguage.HINDI: "माफ़ कीजिए, मैं यह अभी नहीं बता पाई। आप दोबारा पूछ सकते हैं, या मैं आपको "
+    "किसी colleague से जोड़ सकती हूँ।",
+    ReplyLanguage.HINGLISH: "माफ़ कीजिए, मैं यह अभी नहीं बता पाई। आप दोबारा पूछ सकते हैं, या मैं आपको "
+    "किसी colleague से जोड़ सकती हूँ।",
+}
 RATING_THANKS = {
     ReplyLanguage.ENGLISH: "Thank you for your rating. Goodbye!",
     ReplyLanguage.HINDI: "Rating देने के लिए धन्यवाद। नमस्ते!",
@@ -185,6 +210,7 @@ class VoiceCall:
         self._first_words = True
         self._idle_count = 0  # "are you there?" prompts since the caller last spoke
         self.last_key_at = 0.0  # monotonic time of the last keypad press
+        self._recoveries = 0  # failed replies since the caller last spoke
         self._abandoned = False
         self._spoken_this_turn: list[str] = []  # server sentences played since the caller spoke
         # Transcript lines for the console, sent in order by one background task.
@@ -406,6 +432,13 @@ class VoiceCall:
             conversation_id=self.call_id,
             processor_unusable_policy=ProcessorUnusablePolicy.END,
         )
+
+        @self.worker.event_handler("on_pipeline_error")
+        async def _error(worker, frame) -> None:
+            if isinstance(getattr(frame, "processor", None), LLMService):
+                logger.warning(f"Call {self.call_id}: LLM error; trying once more")
+                await self.recover()
+
         return self.worker
 
     async def append_system(self, text: str, run_llm: bool = False) -> None:
@@ -471,6 +504,8 @@ class VoiceCall:
             self.state.last_keypad_digit = None
         self._spoken_this_turn = []
         self._idle_count = 0
+        self._recoveries = 0
+        self.state.last_words_at = time.monotonic()
         before = self.lang.current
         changed = self.lang.observe(red.text) or self._first_words
         self._first_words = False
@@ -501,18 +536,48 @@ class VoiceCall:
         return bool(n) and any(n in s for s in self._spoken_this_turn)
 
     async def on_keypad(self, digits: str) -> None:
-        self._idle_count = 0
+        """Every outcome ends with the agent saying something: the bank's sentence and the next
+        step, or a word about keys nobody asked for. Live call, 24 Dec 2026: after a correct
+        one-time code the LLM was never run, and the caller sat in silence for 15 seconds."""
+        self._idle_count = self._recoveries = 0
         resp = await self.bank.keypad(self.call_id, digits)
+        if resp.accepted or resp.status in KEYPAD_OVER:
+            self.state.keypad_settled()
         if resp.say:
             await self.speak(await self.localise(resp.say))
-        if resp.auth_level is not None and resp.auth_level > self.state.auth_level:
-            await self._raise_level(resp.auth_level, run_llm=bool(resp.accepted))
-        elif not resp.accepted:
+        if resp.accepted:
+            verified_now = (resp.auth_level or 0) >= 2 and self.state.stage is ToolStage.PUBLIC
+            if (resp.auth_level or 0) > self.state.auth_level:
+                await self._raise_level(resp.auth_level, run_llm=True)
+            if not verified_now:
+                await self.append_system(STEP_UP_NOTE, run_llm=True)
+        elif not resp.say:
+            await self.append_system(STRAY_KEYS_NOTE, run_llm=True)
+        else:
             await self.append_system(
-                f"Keypad entry not accepted ({resp.status}). The caller has been told. If "
-                "verification is locked, offer a colleague.",
-                run_llm=resp.status == "VERIFICATION_LOCKED",
+                f"Keypad entry not accepted ({resp.status}). The caller has been told. If it "
+                "cannot be tried again, offer a new code or a colleague.",
+                run_llm=resp.status in KEYPAD_OVER,
             )
+
+    async def after_readback(self) -> None:
+        """The read-back has played and an answer is due. A "yes" said while it was still
+        playing does not count, and used to be met with silence: ask for it again soon. With no
+        sound at all, ask once after a longer wait."""
+        state, done = self.state, time.monotonic()
+        text = state.readback_text
+        due = done + (ANSWER_WAIT_EARLY if state.last_words_at > done - 6.0 else ANSWER_WAIT)
+        while time.monotonic() < due or state.caller_speaking:
+            await asyncio.sleep(ANSWER_POLL)
+            if state.readback_text != text or not state.readback_completed or state.ended:
+                return  # answered, declined, or the call moved on
+            if state.last_words_at > done + 0.5 or state.last_keypad_digit:
+                return  # an answer is in; the LLM is on it
+            if state.last_sound_at > done:  # speaking now: give the words time to arrive
+                due = max(due, state.last_sound_at + ANSWER_WAIT_WORDS)
+        if text:
+            line = SAY_YES_OR_NO.get(self.lang.current, SAY_YES_OR_NO[ReplyLanguage.ENGLISH])
+            await self.speak(await self.localise(line))
 
     async def on_rating(self, key: str) -> None:
         """One key, 1 to 5, pressed after the goodbye. It goes to the bank's audit trail and
@@ -528,10 +593,30 @@ class VoiceCall:
         await self.bank.event(
             self.call_id, "guard.blocked", {"count": len(blocked), "reasons": reasons}
         )
+        note = repair_note(blocked, self.guard)
         if nothing_kept:
-            fallback = fallback_sentence(self.lang.current)
-            await self.speak(await self.localise(fallback))
-        await self.append_system(repair_note(blocked, self.guard))
+            await self.recover(note)
+        else:
+            await self.append_system(note)
+
+    async def recover(self, note: str | None = None) -> None:
+        """The turn produced nothing the caller can hear: a blocked reply or an LLM error. Try
+        once more by itself, then say so and offer a colleague. Before 24 Dec the caller heard
+        "I'll check that again" and then silence, or nothing at all."""
+        if self.state.ended or self.state.transfer_phase or self.state.readback_phase:
+            return
+        self._recoveries += 1
+        if self._recoveries > 1:
+            line = CANNOT_ANSWER.get(self.lang.current, CANNOT_ANSWER[ReplyLanguage.ENGLISH])
+            await self.speak(await self.localise(line))
+            if note:
+                await self.append_system(note)
+            return
+        await self.speak(await self.localise(fallback_sentence(self.lang.current)))
+        if note:
+            await self.append_system(note, run_llm=True)
+        else:
+            await self.worker.queue_frame(LLMRunFrame())
 
     async def _raise_level(self, level: int, run_llm: bool) -> None:
         self.state.auth_level = level
@@ -574,14 +659,7 @@ class VoiceCall:
             # not an answer to it (security review, 22 Dec 2026).
             self.state.last_user_transcript, self.state.last_keypad_digit = None, None
         reason_code = result.reason.value if result.reason else None
-        if result.data.get("expect_keypad"):
-            self.state.awaiting_keypad = True
-        if (
-            result.data.get("verified")
-            or result.data.get("step_up")
-            or (reason_code == "VERIFICATION_LOCKED")
-        ):
-            self.state.awaiting_keypad = False
+        self.state.track_keypad(tool.value, result.data, reason_code)
         if reason_code == "ALREADY_DONE":
             self.guard.already_done = True
         if tool is ToolName.CONFIRM_CARD_ACTION:
