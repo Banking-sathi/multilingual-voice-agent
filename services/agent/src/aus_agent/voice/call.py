@@ -489,7 +489,7 @@ class VoiceCall:
                 )
         self.state.detected_language = self.lang.current.value
         self.flush_agent_turn()  # anything the agent said before the caller spoke
-        self._post_turn("caller", red.text)
+        self._post_turn("caller", self.lang.in_reply_script(red.text))
         if changed:
             await self.bank.event(self.call_id, "language.set", {"language": self.lang.current})
             return self.lang.note

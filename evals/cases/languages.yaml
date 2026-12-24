@@ -88,3 +88,39 @@
     - say: Tamil Nadu mein aapki kitni branches hain?
   expect:
     spoken_forbidden: [தமிழ]
+
+# Live call, 24 Dec 2026: after a switch to Telugu, Hindi arrives in Telugu letters, and the
+# caller's Hindi questions were answered in Telugu.
+- id: l08-back-to-hindi-from-telugu
+  set: other_languages
+  language: other
+  customer: null
+  turns:
+    - say: Hindi, Telugu mein baat kariye
+    - say: నహీ, ఆప్ హిందీ మే హీ బాత్ కరియే
+    - say: ముజే ఏక్ సాల్ కీ FD కా రేట్ బతాయియే
+  expect:
+    spoken_facts: ["6.35"]
+    text_any: ["साल", "FD की", "FD पर", "ब्याज"]
+
+- id: l09-hindi-question-without-asking-to-switch
+  set: other_languages
+  language: other
+  customer: null
+  turns:
+    - say: Telugu mein baat kariye
+    - say: క్యా ఆప్ ముజే బతా సకతే హైం కి ఏక్ సాల్ కీ FD కా రేట్ కితనా హై?
+  expect:
+    spoken_facts: ["6.35"]
+    text_any: ["साल", "FD की", "FD पर", "ब्याज"]
+
+- id: l10-telugu-caller-stays-in-telugu
+  set: other_languages
+  language: other
+  customer: null
+  turns:
+    - say: Telugu mein baat kariye
+    - say: ఒక సంవత్సరం FD కి వడ్డీ రేటు ఎంత?
+  expect:
+    spoken_facts: ["6.35"]
+    reply_script: te-IN

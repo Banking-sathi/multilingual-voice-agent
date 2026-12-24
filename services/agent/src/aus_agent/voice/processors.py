@@ -121,6 +121,9 @@ class InputRedaction(FrameProcessor):
             red = redact(frame.text, strict=self.call.state.awaiting_keypad)
             frame.text = red.text
             note = await self.call.on_caller_words(red)
+            # Back in Hindi but still written in the old script: the LLM gets Devanagari, or it
+            # answers in the script it sees.
+            frame.text = self.call.lang.in_reply_script(red.text)
             if (switch := self.call.take_speech_switch()) is not None:
                 # The caller changed language: speech-to-text (just upstream) listens in it
                 # from the next utterance; the new voice reaches text-to-speech ahead of the

@@ -11,8 +11,9 @@ bank's record says it is the customer's preferred language. Speech-to-text, the 
 voice speaks, the LLM's replies and the server's sentences (machine-translated) all follow. The
 voice itself never changes: the call's one female voice speaks every language (measured 15 Dec:
 as clear as each language's own Sarvam voice). Once in a preview
-language, the call leaves it only on another explicit request: a speech model set to Tamil
-cannot be trusted to notice Hindi. Sarvam's own language label is never used to switch
+language, the call leaves it on another explicit request, or when two everyday Hindi words
+show the caller has gone back to Hindi (checked in Devanagari, whatever script they came in).
+Sarvam's own language label is never used to switch
 (Step 0 benchmark: it was right for 4 of 11 lines in other languages).
 Malayalam and Odia are not offered yet (Odia speech failed a round-trip check on 15 Dec).
 """
@@ -71,7 +72,8 @@ HINDI_ROMAN = {
     "kitni", "kitne", "batao", "bataiye", "karo", "kar", "chahiye", "aur", "ka", "ki", "ke",
     "se", "mein", "ho", "gaya", "gayi", "wala", "wali", "kab", "kaise", "kyun", "theek", "ji",
     "aap", "aapka", "aapke", "hum", "main", "raha", "rahi", "tha", "thi", "kuch", "abhi",
-    "kaunsa", "dijiye", "kijiye", "bhi", "toh", "na", "par", "pe", "sab", "koi",
+    "kaunsa", "dijiye", "kijiye", "kariye", "boliye", "bolo", "baat",
+    "bhi", "toh", "na", "par", "pe", "sab", "koi",
 }  # fmt: skip
 
 # Hindi grammar words. The speech model writes English words in Latin script, so real Hindi
@@ -147,11 +149,62 @@ def detect(text: str) -> ReplyLanguage | None:
     return ReplyLanguage.ENGLISH
 
 
+# While a call is in a preview language, speech-to-text writes everything in that language's
+# script, Hindi included. The Indic blocks of Unicode share one layout, 0x80 apart, so moving a
+# letter to the Devanagari block gives the same sound in the script our Hindi checks read.
+_INDIC = range(0x0980, 0x0D00)  # Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada
+
+
+def to_devanagari(text: str) -> str:
+    return "".join(chr(0x0900 + ord(ch) % 0x80) if ord(ch) in _INDIC else ch for ch in text)
+
+
+# Everyday Hindi words that none of the preview languages uses. Two different ones in a line
+# mean the caller is speaking Hindi. Words Punjabi or Marathi share (मेरा, है, नहीं) are left out.
+_HINDI_ONLY = (
+    "मुझे", "में", "क्या", "आप", "कितना", "कितनी", "कितने", "बताइए", "बताओ", "चाहिए", "कीजिए",
+    "दीजिए", "करिए", "बोलिए", "देखिए", "कैसे", "मैंने", "आपका", "आपकी", "इसका", "कौनसा",
+)  # fmt: skip
+_SOFTEN = str.maketrans(
+    {"ी": "ि", "ू": "ु", "ै": "े", "ॆ": "े", "ौ": "ो", "ॊ": "ो", "झ": "ज", "ई": "इ", "ऐ": "ए", "ऎ": "ए",
+     "ऊ": "उ", "ं": None, "ँ": None, "़": None, "्": None}
+)  # fmt: skip
+
+
+def _sound(word: str) -> str:
+    """Spelling differences between scripts removed: 'मुजे' and 'मुझे', 'बतायिये' and 'बताइए'."""
+    return word.replace("यि", "इ").replace("ये", "ए").translate(_SOFTEN)
+
+
+_HINDI_SOUNDS = frozenset(_sound(w) for w in _HINDI_ONLY)
+
+
+def sounds_hindi(transcript: str) -> bool:
+    """Hindi, whatever script it was written in."""
+    words = re.findall(r"[\u0900-\u097f]+", to_devanagari(transcript))
+    return len({_sound(w) for w in words} & _HINDI_SOUNDS) >= 2
+
+
+def _wanted(transcript: str, named: list[ReplyLanguage]) -> ReplyLanguage | None:
+    """Several languages named: leave out one that is turned down ("Hindi nahi, Tamil mein"),
+    then take the one named last ("Hindi... Telugu mein baat kariye")."""
+    last, best = -1, None
+    for lang in named:
+        for m in _NAME_PATTERNS[lang].finditer(transcript):
+            after = transcript[m.end() :].split(maxsplit=1)
+            refused = bool(after) and bool(_NEGATION.search(after[0]))
+            if not refused and m.start() > last:
+                last, best = m.start(), lang
+    return best
+
+
 def requested(transcript: str) -> ReplyLanguage | None:
-    """The language the caller asks for by name, if exactly one is named and it reads as a
-    request: a request word, or a short utterance ("Tamil please", "தமிழில் பேசுங்கள்")."""
+    """The language the caller asks for by name, if it reads as a request: a request word, or
+    a short utterance ("Tamil please", "தமிழில் பேசுங்கள்")."""
     named = [lang for lang, p in _NAME_PATTERNS.items() if p.search(transcript)]
-    if len(named) != 1:
+    if len(named) > 1:
+        return _wanted(transcript, named) if _REQUEST.search(transcript) else None
+    if not named:
         return None
     if _REQUEST.search(transcript):
         return named[0]
@@ -185,7 +238,11 @@ class LanguageTracker:
         if asked is not None:
             new = asked
         elif is_preview(self.current):
-            return False  # only an explicit request leaves a preview language
+            # Left on request, or when the caller is plainly speaking Hindi again (live call,
+            # 24 Dec: Hindi questions were answered in Telugu because they arrived in its script).
+            if not sounds_hindi(transcript):
+                return False
+            new = ReplyLanguage.HINDI
         else:
             detected = detect(transcript)
             substantive = len(_WORD.findall(transcript)) >= 3
@@ -198,6 +255,11 @@ class LanguageTracker:
             self.switches += 1
             return True
         return False
+
+    def in_reply_script(self, transcript: str) -> str:
+        """The caller's words as they should be shown and passed on. Once the call is back in
+        Hindi, a line still written in the old language's script is moved to Devanagari."""
+        return transcript if is_preview(self.current) else to_devanagari(transcript)
 
     @property
     def note(self) -> str:
