@@ -1,6 +1,6 @@
 """One-click reset of the demo customers, from the console's demo page.
 
-Puts CIF0000001-3 back as the loader left them, so the next judge starts clean:
+Puts the three demo customers back as the loader left them, so the next judge starts clean:
 card state from bank.card_baseline, no verification lock, no open read-back, no one-time
 code, an empty simulated SMS inbox, no remembered language, no armed fault. Phone links
 are removed only when asked.
@@ -19,7 +19,7 @@ from aus_bank.sms_inbox import inbox
 
 log = logging.getLogger(__name__)
 
-DEMO_CIFS = ("CIF0000001", "CIF0000002", "CIF0000003")
+DEMO_CIFS = ("CIF100012", "CIF100025", "CIF100031")
 LIVE_MINUTES = 30  # an unended session younger than this counts as a call in progress
 
 

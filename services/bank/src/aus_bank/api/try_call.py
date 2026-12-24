@@ -57,7 +57,7 @@ async def customers(db: DbDep, keys: KeysDep) -> list[dict]:
 
 
 class CallRequest(BaseModel):
-    customer: str | None = Field(default=None, pattern=r"^CIF\d{7}$")  # None: not a customer
+    customer: str | None = Field(default=None, pattern=r"^CIF\d{6,7}$")  # None: not a customer
     fresh: bool = True  # put the customer's cards and locks back as loaded first
 
 

@@ -172,6 +172,14 @@ class Grounding:
             found.append("ungrounded_date")
         return found
 
+    def unbacked(self, sentence: str) -> list[str]:
+        """The figures in a sentence that no tool result or approved passage supports. They go
+        into the repair note, so the retry can leave them out (organiser test run, 24 Dec 2026:
+        "a transaction of ₹8,499" was blocked twice and the caller got only a filler)."""
+        nums, dates = figures(_HELPLINE_TEXT.sub(" ", sentence))
+        allowed = self.facts | self.kb_numbers | SMALL_NUMBERS | HELPLINES
+        return sorted(n for n in nums if n not in allowed) + sorted(dates - self.dates)
+
     def use_language(self, extra_script: str, preview: bool) -> None:
         self.extra_script, self.preview = extra_script, preview
 

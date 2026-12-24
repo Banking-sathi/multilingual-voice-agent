@@ -14,6 +14,7 @@ from openai import AsyncOpenAI
 from aus_agent.config import AgentSettings, LLMProvider
 
 GEMINI_OPENAI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai/"
+SARVAM_OPENAI_BASE = "https://api.sarvam.ai/v1"  # where sarvam-105b-conversations is served
 
 
 @dataclass
@@ -58,12 +59,19 @@ class ChatLLM:
             self.model = settings.google_model
             self.client = AsyncOpenAI(api_key=key, base_url=GEMINI_OPENAI_BASE, max_retries=4)
             self.extra: dict[str, Any] = {"reasoning_effort": settings.google_reasoning_effort}
+        elif self.provider is LLMProvider.SARVAM:
+            key = settings.sarvam_api_key.get_secret_value()
+            self.model = settings.sarvam_llm_model
+            self.client = AsyncOpenAI(
+                api_key=key, base_url=SARVAM_OPENAI_BASE, max_retries=4,
+                default_headers={"api-subscription-key": key},
+            )  # fmt: skip
+            self.extra = {"temperature": 0.3}
         else:
             key = settings.openai_api_key.get_secret_value()
             self.model = settings.openai_model
             self.client = AsyncOpenAI(api_key=key, max_retries=4)
-            # Function tools on chat completions need reasoning off for the Luna models.
-            self.extra = {"reasoning_effort": "none"}
+            self.extra = dict(settings.openai_extra)
         if not key:
             raise MissingKey(f"no API key for {self.provider.value}; see .env.example")
 
@@ -76,12 +84,14 @@ class ChatLLM:
     ) -> LLMReply:
         if self.provider is LLMProvider.OPENAI:
             tools = [_strict_if_possible(t) for t in tools]
+        # Sarvam's API takes the older name for the output limit.
+        limit = "max_tokens" if self.provider is LLMProvider.SARVAM else "max_completion_tokens"
         started = time.perf_counter()
         r = await self.client.chat.completions.create(
             model=self.model,
             messages=messages,
             tools=tools or None,
-            max_completion_tokens=max_tokens,
+            **{limit: max_tokens},
             **self.extra,
         )
         latency = (time.perf_counter() - started) * 1000

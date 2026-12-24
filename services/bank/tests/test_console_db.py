@@ -21,7 +21,7 @@ needs_db = pytest.mark.skipif(
     not (settings.database_admin_url.get_secret_value() and TOKEN),
     reason="Supabase and service token not set",
 )
-C1 = next(c for c in generate().customers if c.cif_id == "CIF0000001")
+C1 = next(c for c in generate().customers if c.cif_id == "CIF100012")
 
 
 @pytest.fixture(scope="module")
@@ -137,7 +137,7 @@ def test_console_needs_the_password_when_one_is_set(client, monkeypatch):
             client.headers["x-console-password"] = saved
 
 
-C3 = next(c for c in generate().customers if c.cif_id == "CIF0000003")
+C3 = next(c for c in generate().customers if c.cif_id == "CIF100031")
 
 
 def _admin(sql: str, *args) -> list[tuple]:

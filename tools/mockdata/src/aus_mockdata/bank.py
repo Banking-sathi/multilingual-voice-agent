@@ -35,7 +35,7 @@ class FixedDeposit:
     number: str
     principal: Decimal
     rate_pct: Decimal
-    start_date: date
+    start_date: date | None  # ours; the provided workbook has no booking date
     maturity_date: date
 
 
@@ -77,7 +77,7 @@ class Customer:
     mobile: str
     dob: date
     accounts: list[SavingsAccount]
-    debit_card: DebitCard
+    debit_card: DebitCard | None  # 21 customers in the provided workbook have none
     fixed_deposit: FixedDeposit | None = None
     loan: Loan | None = None
     credit_card: CreditCard | None = None
@@ -240,7 +240,7 @@ class _Generator:
 
     # --- products ----------------------------------------------------------
     def customer(self, index: int) -> Customer:
-        cif = f"CIF{index:07d}"
+        cif = f"CIF{spec.FIRST_CIF + index - 1}"
         forced_accounts = spec.DEMO_CUSTOMERS.get(cif)
         taken: set[str] = set()
 
@@ -442,7 +442,16 @@ class _Generator:
         return out
 
 
-def generate(seed: int = spec.SEED) -> Dataset:
+def generate_synthetic(seed: int = spec.SEED) -> Dataset:
     g = _Generator(seed)
     customers = [g.customer(i) for i in range(1, spec.CUSTOMERS + 1)]
     return Dataset(customers=customers, transactions=g.transactions(customers))
+
+
+def generate(seed: int = spec.SEED) -> Dataset:
+    """The bank's data: the workbook AU Bank provided when it is present, else generated."""
+    if spec.organiser_mode():
+        from aus_mockdata.organiser import read_organiser
+
+        return read_organiser()
+    return generate_synthetic(seed)

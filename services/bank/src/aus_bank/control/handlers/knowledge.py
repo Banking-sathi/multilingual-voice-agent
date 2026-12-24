@@ -5,7 +5,10 @@ from typing import Any
 
 from aus_bank.control.context import ToolContext
 from aus_bank.control.registry import tool
+from aus_bank.core import repository as repo
 from aus_bank.knowledge.store import (
+    NOT_IN_SHEET,
+    SHEET_PRE_CLOSURE,
     RateRow,
     parse_amount,
     parse_tenure_days,
@@ -50,6 +53,31 @@ def _answer(rows: list[RateRow]) -> ToolResult:
     )
 
 
+async def _callers_card(ctx: ToolContext, product: str, variants: set[str]) -> dict[str, str]:
+    """For a verified caller asking about "this card": the card they hold, so the LLM does not
+    read out a list of cards they do not have (rehearsal, 24 Dec 2026)."""
+    if not product.startswith("Credit card") or ctx.db is None:
+        return {}
+    if int(ctx.session.auth_level) < 2 or not ctx.session.cif_id:
+        return {}
+    async with ctx.db.acquire() as conn:
+        held = [c["card_type"] for c in await repo.list_credit_cards(conn, ctx.session.cif_id)]
+    if not held:
+        return {"callers_card": "The caller holds no credit card."}
+    names = " and ".join(h or "a card with no name on record" for h in held)
+    if any(_plus(h) in {_plus(v) for v in variants} for h in held if h):
+        return {"callers_card": f"The caller holds {names}. If they mean it, ask again with it."}
+    return {
+        "callers_card": f"The caller holds {names}. The rate sheet has no figure for it: if they "
+        "mean their own card, say that and offer the cards team. Do not list other cards."
+    }
+
+
+def _plus(text: str) -> str:
+    """'Zenith+' and 'zenith plus' are the same card name, however it was said or written."""
+    return re.sub(r"\s+", " ", text.lower().replace("+", " plus ")).strip()
+
+
 @tool(ToolName.GET_RATE)
 async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     """args: product, variant?, tenure?, amount?. Exact rows from the rates table, or
@@ -59,6 +87,8 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     # variant word can never pull in another product ("gold" -> gold loan).
     asked = " ".join(str(args.get(k) or "") for k in ("product", "variant"))
     product = store.match_product(str(args.get("product") or "")) or store.match_product(asked)
+    if NOT_IN_SHEET.search(asked) and not SHEET_PRE_CLOSURE.search(asked):
+        product = None  # "personal loan" + "foreclosure": the sheet has no such figure
     if product is None:
         return ToolResult.refused(ResultStatus.NOT_FOUND, ReasonCode.NO_APPROVED_CONTENT)
     rows = store.rows_for(product)
@@ -69,12 +99,22 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     if SENIOR.search(variant_text) and "senior_citizen" in variants:
         rows = [r for r in rows if r.variant == "senior_citizen"]
     else:
+        said = _plus(variant_text)
         named = [
             v
             for v in variants
             if v.lower()
             not in ("all", "regular", "individuals", "fixed", "floating", "senior_citizen")
-            and v.lower() in variant_text.lower()
+            and _plus(v) in said
+        ]
+        # "Zenith+" contains "Zenith": the longer name is the one the caller said.
+        named = [v for v in named if not any(v != o and _plus(v) in _plus(o) for o in named)]
+        # The LLM sometimes drops the "plus" and passes "Zenith". The caller's own words settle
+        # it: the two cards have different fees (rehearsal, 24 Dec 2026).
+        heard = _plus(ctx.evidence.last_user_transcript or "")
+        named = [
+            next((o for o in variants if _plus(o) == f"{_plus(v)} plus" and _plus(o) in heard), v)
+            for v in named
         ]
         if named:
             rows = [r for r in rows if r.variant in named]
@@ -83,7 +123,8 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
                 status=ResultStatus.NEEDS_CLARIFICATION,
                 reason=ReasonCode.AMBIGUOUS,
                 options=sorted(v for v in variants),
-                data={"product": product, "question": "which type"},
+                data={"product": product, "question": "which type"}
+                | await _callers_card(ctx, product, variants),
             )
 
     # Tenure: deposits are priced by tenure; ask rather than list every band.

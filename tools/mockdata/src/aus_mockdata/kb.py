@@ -17,14 +17,17 @@ from pathlib import Path
 from aus_mockdata.rates import RateRow, load_rates
 from aus_mockdata.spec import KB_BUILT, KB_SOURCE
 
-NARRATIVE_DOCS = ("casa_td", "assets", "mf_insurance_3in1")
+# phone_service is ours: what the demo line does. The other three are condensed from the
+# documents AU Bank provided (decision 94).
+NARRATIVE_DOCS = ("casa_td", "assets", "mf_insurance_3in1", "phone_service")
 RATES_DOC = "rates_at_a_glance"
 SIMULATED_BANNER = (
-    "> **SIMULATED — illustrative content, not AU Small Finance Bank's published terms or "
-    "rates.** Written for the AUreka hackathon prototype."
+    '> **SIMULATED BANK. Figures from the "Rates at a Quick Glance" sheet that AU Small '
+    "Finance Bank provided for the AUreka hackathon.** GST of 18% applies on all charges."
 )
 CATEGORY_TITLES = {
     "savings_interest": "Savings account interest",
+    "minimum_balance": "Savings account minimum balance",
     "fd_interest": "Fixed deposit interest",
     "rd_interest": "Recurring deposit interest",
     "loan_interest": "Loan interest",

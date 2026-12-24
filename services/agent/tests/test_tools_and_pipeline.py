@@ -69,3 +69,23 @@ async def test_pipeline_builds_with_dummy_keys(fallback, rate):
         assert worker is not None and call.worker is worker
     finally:
         await bank.aclose()
+
+
+def test_sarvam_answers_with_openai_standing_by():
+    """Speed trial, 24 Dec 2026: Sarvam's model first, OpenAI if it fails during a call."""
+    from pipecat.pipeline.llm_switcher import LLMSwitcher
+    from pipecat.services.openai.llm import OpenAILLMService
+    from pipecat.services.sarvam.llm import SarvamLLMService
+
+    from aus_agent.config import AgentSettings, LLMProvider
+    from aus_agent.services import make_llm
+
+    s = AgentSettings(
+        _env_file=None, sarvam_api_key="x", openai_api_key="y",
+        llm_primary=LLMProvider.SARVAM, llm_fallback=LLMProvider.OPENAI,
+    )  # fmt: skip
+    llm = make_llm(s)
+    assert isinstance(llm, LLMSwitcher)
+    first, second = llm.llms
+    assert isinstance(first, SarvamLLMService)
+    assert isinstance(second, OpenAILLMService) and not isinstance(second, SarvamLLMService)

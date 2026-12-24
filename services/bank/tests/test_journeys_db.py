@@ -24,7 +24,7 @@ TOKEN = settings.agent_service_token.get_secret_value()
 needs_db = pytest.mark.skipif(not (ADMIN and TOKEN), reason="Supabase and service token not set")
 
 DATA = {c.cif_id: c for c in generate().customers}
-C1, C2, C3 = DATA["CIF0000001"], DATA["CIF0000002"], DATA["CIF0000003"]
+C1, C2, C3 = DATA["CIF100012"], DATA["CIF100025"], DATA["CIF100031"]
 
 
 def _restore() -> None:
@@ -124,12 +124,17 @@ def test_personal_information_journey(client):
     r = call.tool("get_fixed_deposit")
     fd = r["data"]["fixed_deposits"][0]
     assert fd["rate_pct"] == str(C1.fixed_deposit.rate_pct)
-    assert float(fd["maturity_amount_estimate"]["value"]) > float(C1.fixed_deposit.principal)
+    if C1.fixed_deposit.start_date:  # generated data
+        assert float(fd["maturity_amount_estimate"]["value"]) > float(C1.fixed_deposit.principal)
+    else:  # the provided data has no booking date: a value and a date, never an estimate
+        assert fd["matures_on"]["value"] == C1.fixed_deposit.maturity_date.isoformat()
+        assert "maturity_amount_estimate" not in fd
 
     r = call.tool("get_loan_details")
     assert r["data"]["loans"][0]["emis_left"] == C1.loan.emis_left
 
-    r = call.tool("get_recent_transactions", account_hint="loan")
+    # No hint: every savings account is searched. The provided data has no loan transactions.
+    r = call.tool("get_recent_transactions")
     assert r["status"] == "ok" and 1 <= len(r["data"]["transactions"]) <= 5
 
     # Another customer's account cannot be reached: nothing takes a customer ID.

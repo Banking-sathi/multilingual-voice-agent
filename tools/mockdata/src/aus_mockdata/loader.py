@@ -76,16 +76,17 @@ def build_rows(path: Path | None, keys: PiiKeys) -> dict[str, list[tuple]]:
                  int(c["EMIs_Paid"]), int(c["EMIs_Left"]), as_date(c["EMI_Due_Date"]))
             )  # fmt: skip
             owner[n] = (cif, "loan")
-        account1 = str(c["Account_1_Number"])
-        rows["debit_cards"].append(
-            (f"DC-{cif}-1", cif, account1, str(c["Debit_Card_Last4"]),
-             wb.card_mapping[c["Account_1_Type"]], "active",
-             c["ECOM_Status"] == "ON", c["POS_Status"] == "ON", c["ATM_Status"] == "ON")
-        )  # fmt: skip
+        if c["Debit_Card_Last4"]:  # not every customer has one
+            account1 = str(c["Account_1_Number"])
+            rows["debit_cards"].append(
+                (f"DC-{cif}-1", cif, account1, str(c["Debit_Card_Last4"]),
+                 wb.card_mapping[c["Account_1_Type"]], "active",
+                 c["ECOM_Status"] == "ON", c["POS_Status"] == "ON", c["ATM_Status"] == "ON")
+            )  # fmt: skip
         if c["Credit_Card_Last4"]:
             n = str(c["Credit_Card_Account_Number"])
             rows["credit_cards"].append(
-                (f"CC-{cif}-1", cif, str(c["Credit_Card_Last4"]), c["Credit_Card_Type"],
+                (f"CC-{cif}-1", cif, str(c["Credit_Card_Last4"]), c["Credit_Card_Type"] or "",
                  Decimal(c["CC_Outstanding"]), Decimal(c["CC_Limit"]),
                  as_date(c["CC_Due_Date"]), as_date(c["CC_Bill_Date"]), "active", n)
             )  # fmt: skip

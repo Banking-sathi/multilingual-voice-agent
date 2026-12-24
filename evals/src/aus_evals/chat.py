@@ -1,7 +1,7 @@
 """Talk to the agent in the terminal: the brain, the control layer and the real data, no audio.
 
-    uv run poe chat                         # caller CIF0000001 (a demo customer)
-    uv run poe chat -- --customer CIF0000002
+    uv run poe chat                         # caller CIF100012 (a demo customer)
+    uv run poe chat -- --customer CIF100025
     uv run poe chat -- --number 9000000001  # an unregistered caller
     uv run poe chat -- --provider google
 
@@ -86,7 +86,7 @@ async def run(args: argparse.Namespace) -> None:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)  # Devanagari; no buffering
     p = argparse.ArgumentParser(prog="aus-chat", description="Text chat with AU Saathi")
-    p.add_argument("--customer", default="CIF0000001")
+    p.add_argument("--customer", default="CIF100012")
     p.add_argument("--number", help="call from this number instead (e.g. unregistered)")
     p.add_argument("--provider", choices=[x.value for x in LLMProvider])
     asyncio.run(run(p.parse_args()))

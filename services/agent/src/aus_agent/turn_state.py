@@ -23,7 +23,11 @@ class TurnState:
     readback_phase: str | None = None  # voice: "queued" -> "speaking" -> None when heard in full
     pending_id: str | None = None  # from prepare; attached to confirm by code, not the LLM
     last_keypad_digit: str | None = None
-    awaiting_keypad: bool = False  # verification or a one-time code was asked for: strict redaction
+    awaiting_keypad: bool = False
+    # voice: 'queued' with the goodbye, 'asked' while one 1-5 key is awaited, 'given' after
+    rating_phase: str | None = (
+        None  # verification or a one-time code was asked for: strict redaction
+    )
     transfer_requested: bool = False
     ended: bool = False
     closing_phase: str | None = None  # voice: "queued" -> "speaking" while the goodbye plays

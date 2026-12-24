@@ -71,7 +71,9 @@ class KeypadRequest(BaseModel):
     digits: str = Field(pattern=r"^[0-9*#]{1,16}$")
 
 
-AgentEventType = Literal["guard.blocked", "secret.redacted", "language.set"]
+AgentEventType = Literal[
+    "guard.blocked", "secret.redacted", "language.set", "feedback.received"
+]  # fmt: skip
 
 
 class AgentEventRequest(BaseModel):

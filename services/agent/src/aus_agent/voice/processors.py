@@ -65,6 +65,11 @@ class KeypadRouter(FrameProcessor):
             return
         key = str(frame.button.value)
         state = self.call.state
+        if state.ended:
+            # The call is closing: the only key still taken is a 1 to 5 rating.
+            if state.rating_phase == "asked" and key in "12345":
+                await self.call.on_rating(key)
+            return
         if (
             key in ("1", "2")
             and not self._digits
@@ -203,6 +208,7 @@ class SpeechMonitor(FrameProcessor):
     """
 
     HANG_UP_DELAY = 0.6  # seconds: lets the phone network play the last audio it holds
+    RATING_WAIT = 8.0  # seconds the line stays open for a 1 to 5 key after the goodbye
 
     def __init__(self, call: "VoiceCall", **kwargs) -> None:
         super().__init__(**kwargs)
@@ -225,7 +231,11 @@ class SpeechMonitor(FrameProcessor):
                 state.readback_completed = True
             if state.closing_phase == "speaking":  # earlier speech does not count
                 state.closing_phase = "done"
-                self.create_task(self._hang_up(), name="hang-up")
+                if state.rating_phase == "queued":  # the goodbye asked for a rating: wait
+                    state.rating_phase = "asked"
+                    self.create_task(self._hang_up(self.RATING_WAIT), name="hang-up-no-rating")
+                else:
+                    self.create_task(self._hang_up(), name="hang-up")
             if state.transfer_phase == "speaking":  # 'connecting you' has played
                 state.transfer_phase = "moving"
                 self.create_task(self.call.move_line(), name="transfer")
@@ -233,8 +243,10 @@ class SpeechMonitor(FrameProcessor):
             state.readback_phase = None  # interrupted: the caller did not hear it in full
         await self.push_frame(frame, direction)
 
-    async def _hang_up(self) -> None:
-        await asyncio.sleep(self.HANG_UP_DELAY)
+    async def _hang_up(self, wait: float | None = None) -> None:
+        await asyncio.sleep(self.HANG_UP_DELAY if wait is None else wait)
+        if wait is not None and self.call.state.rating_phase != "asked":
+            return  # a rating came in: its thanks line ends the call
         await self.push_frame(EndWorkerFrame(), FrameDirection.UPSTREAM)
 
 

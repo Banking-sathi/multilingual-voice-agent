@@ -218,7 +218,7 @@ function HeroWave() {
 
 function CustomerEntry() {
   const [customers, setCustomers] = useState<DemoCustomer[]>([]);
-  const [who, setWho] = useState("CIF0000001");
+  const [who, setWho] = useState("CIF100012");
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     tryApi

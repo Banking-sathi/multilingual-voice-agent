@@ -36,7 +36,7 @@ def test_every_passage_is_labelled_and_identified(built):
     ids = [p["passage_id"] for p in passages]
     assert len(ids) == len(set(ids))
     assert {p["document"] for p in passages} == {
-        "casa_td", "assets", "mf_insurance_3in1", "rates_at_a_glance"
+        "casa_td", "assets", "mf_insurance_3in1", "phone_service", "rates_at_a_glance"
     }  # fmt: skip
     assert all(
         p["text"].strip() and p["summary_en"]
@@ -51,10 +51,23 @@ def test_rendered_rates_carry_the_simulated_banner(built):
 
 
 def test_fd_lookup_returns_exactly_one_rate_per_tenure():
+    """Figures from AU Bank's rate sheet, effective 23 April 2026 (decision 94)."""
     rates = load_rates()
-    assert fd_rate(rates, 444, senior=False) == Decimal("7.75")
-    assert fd_rate(rates, 444, senior=True) == Decimal("8.25")
-    assert fd_rate(rates, 365, senior=False) == Decimal("7.25")
+    assert fd_rate(rates, 365, senior=False) == Decimal("6.35")  # 6 months 1 day to 12 months
+    assert fd_rate(rates, 365, senior=True) == Decimal("6.85")
+    assert fd_rate(rates, 366, senior=False) == Decimal("7.10")  # 12 months 1 day to 15 months
+    assert fd_rate(rates, 1095, senior=False) == Decimal("7.25")  # the highest, at 36 months
+    assert fd_rate(rates, 1825, senior=True) == Decimal("7.25")
+
+
+def test_the_sheets_other_figures_are_in_the_table():
+    rows = {(r.product, r.variant): r for r in load_rates()}
+    assert rows["Credit card annual fee", "Zenith+"].value_min == Decimal("4999")
+    assert rows["Credit card annual fee", "Zenith"].value_min == Decimal("7999")
+    assert rows["Minimum balance", "Royale"].value_min == Decimal("100000")
+    assert rows["Loan processing fee", "Personal loan"].value_min == Decimal("4")
+    slabs = [r.value_min for r in load_rates() if r.category == "savings_interest"]
+    assert slabs == [Decimal(x) for x in ("2.50", "2.50", "2.75", "3.50", "6.50", "6.75")]
 
 
 def _row(id_, lo, hi):

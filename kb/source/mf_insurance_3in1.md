@@ -1,67 +1,75 @@
 # Mutual funds, insurance and the 3-in-1 account
 
-> **SIMULATED — illustrative content, not AU Small Finance Bank's published terms.** Written for the AUreka hackathon prototype.
-
-## The bank's role
-
-The bank distributes mutual funds and insurance from partner companies. It does not manage the funds or underwrite the policies. Investment and insurance decisions are the customer's own.
-
-The phone banking agent gives product facts only. It does not recommend which fund or policy suits a customer; for that, the call is transferred to the wealth desk.
+> **SIMULATED BANK. Condensed from the "MF, HI, LI and 3-in-1" knowledge base that AU Small Finance Bank provided for the AUreka hackathon.** The agent gives facts only; advice on what suits a customer goes to the wealth desk.
 
 ## Mutual funds
 
-Customers can invest in mutual funds from partner fund houses through the AU 0101 app or at a branch.
+AU Small Finance Bank is an AMFI-registered mutual fund distributor for multiple Asset Management Companies (AMCs).
 
-- **SIP (systematic investment plan):** a fixed amount invested every month, from 500.
-- **Lump sum:** a one-time investment, from 1,000.
-- Equity, debt, hybrid and tax-saving (ELSS) funds are available.
-- Units are held in the customer's name with the fund house.
+- Fund types: equity, large cap, mid cap, small cap, sector, thematic, debt, hybrid and other categories.
+- Minimum: investment can start from as low as Rs 100 in certain schemes.
+- Facilities: Systematic Investment Plans (SIPs), auto-investment, withdrawal facilities, dividend reinvestment options.
+- Redemption: units can be redeemed on business days, generally at the prevailing NAV.
+- Eligibility: the customer should be KYC compliant. KYC status can be verified through CVL, NSE, NDML, CAMS or KFintech (formerly Karvy) KRA.
+- Investment help: Customer Care 1800-1200-1200 or customercare@aubank.in.
+- Resources: Market Insights & Investment Strategy reports, Daily Market Newsletter, AU Select investment content, Fixed Income Investor Notes.
 
-## Mutual fund risk
+## Mutual fund houses
 
-Mutual fund investments are subject to market risks. The value of an investment can go down as well as up, and past returns do not guarantee future returns. Customers should read the scheme documents before investing.
+AU offers schemes from 38 mutual fund houses. They include Aditya Birla Sun Life, Axis, Bajaj Finserv, Bandhan, Baroda BNP Paribas, Canara Robeco, DSP, Edelweiss, Franklin Templeton, HDFC, HSBC, ICICI Prudential, Invesco, Kotak, LIC, Mahindra Manulife, Mirae Asset, Motilal Oswal, Navi, Nippon India, PGIM India, Parag Parikh (PPFAS), Quant, SBI, Sundaram, Tata, UTI, WhiteOak Capital and several others.
 
-## Redeeming mutual funds
+## Mutual fund risk and disclosures
 
-Units can be redeemed in the app. Money reaches the linked savings account in 1 to 3 working days, depending on the fund type. Some funds charge an exit load if redeemed early, and ELSS funds have a three-year lock-in.
+Mutual Fund investments are subject to market risks. Read all scheme-related documents carefully before investing.
 
-## Health insurance
-
-Health insurance from a partner insurer covers hospital costs for the customer and their family.
-
-- Individual and family floater plans.
-- Cashless treatment at network hospitals.
-- Premiums qualify for a tax deduction under section 80D, within its limits.
-- Claims are handled by the insurer.
-
-## Life insurance
-
-Life insurance from a partner insurer protects the customer's family.
-
-- **Term plans:** a large cover for a low premium, paid only on death during the term.
-- **Savings plans:** cover combined with a maturity benefit.
-- Premiums qualify for a tax deduction under section 80C, within its limits.
-
-## Insurance claims and servicing
-
-Claims, policy changes and premium questions are handled by the insurer. The bank can share the insurer's contact details and help with the documents. Renewal reminders are sent before the premium is due.
+- AU acts as a Mutual Fund Distributor and SIF Distributor, not as the fund manufacturer.
+- Mutual fund commissions and scheme-wise brokerage disclosures are publicly available on AU's website.
+- Distributor ARN: ARN-124591. Initial registration date 23 June 2017. Current ARN validity 30 June 2029.
 
 ## 3-in-1 account
 
-The 3-in-1 account links three accounts so customers can invest in shares easily:
+The AU 3-in-1 Account combines a Savings Account (holds funds and earns interest), a Trading Account (buy and sell securities) and a Demat Account (holds shares electronically).
 
-- an AU savings account, for the money;
-- a demat account, to hold shares;
-- a trading account with a partner broker, to buy and sell shares.
-
-Money moves automatically between the savings and trading accounts when the customer buys or sells. Brokerage and demat charges are set by the partner broker and shown before opening.
+- Funds stay in the AU Savings Account until the trade is executed. Only the trade amount is kept on temporary hold. Savings interest continues to accrue on the available balance until execution.
+- Trading is available during market hours. Call-and-trade is supported.
+- Advice and investment opportunities in equities, commodities, currency markets and E-Gold.
+- Support: dedicated advisor for buying and selling shares, Intelligent Advisory Portfolio, HNI (High Net Worth Individual) advisory desk, Research 360 App for market research.
 
 ## Opening a 3-in-1 account
 
-An existing savings account customer can open the demat and trading accounts in the app with PAN, Aadhaar and a signature. It usually takes 1 to 2 working days.
+The 3-in-1 account can be opened free of cost, with free Trading and Demat account opening. No hidden charges are mentioned on the product page.
 
-## What the phone agent can do
+- Step 1: download the AU 0101 Mobile Banking App and go to Investments > Equity Trading.
+- Step 2: keep PAN Card, address proof and photograph ready.
+- Step 3: the Trading and Demat account gets created.
+- Step 4: start investing.
 
-- Explain these products and how they work.
-- Help customers find where to invest or buy a policy in the app.
-- Transfer to the wealth desk for personal advice, or to the insurer's contact for claims.
+## Life insurance
+
+AU offers 4 categories of life insurance: savings, investment, health and term plans.
+
+- Savings plans: goal-based savings with guaranteed returns and life cover. For children's education, retirement planning and low-risk wealth accumulation.
+- Investment plans: wealth creation with life cover and potential market-linked returns. For long-term investors.
+- Health plans: medical risk protection and critical illness protection. Returns are not the primary objective.
+- Term plans: pure life insurance with high life cover; no maturity wealth creation focus. For income earners with dependents and customers seeking high cover at affordable premiums.
+- Support: 24x7 through AU Bank channels.
+
+## Health insurance
+
+AU offers 4 categories of health insurance.
+
+- Hospitalization plans: cover hospitalization expenses for planned and emergency treatments. For individuals, families, senior citizens and first-time buyers.
+- Critical illness plans: lump-sum financial support on diagnosis of specified serious illnesses. For working professionals and sole earning members.
+- Personal accident plans: cover accidental death, disability or injury. For working professionals, frequent travelers, business owners and physically demanding occupations; the comparison table says all individuals (the document gives both).
+- Top-up / super top-up plans: enhance existing health cover at a lower cost, useful for high-value claims. For existing policyholders.
+
+## Before buying insurance
+
+AU recommends checking these before buying a policy.
+
+- Life: family's future financial needs, loans and liabilities, sum assured, policy tenure, policy type (Term, Savings, Investment/ULIP), premium affordability, exclusions, waiting periods and claims process.
+- Health: coverage amount, pre- and post-hospitalization cover, waiting periods for pre-existing diseases and specific illnesses, cashless network hospitals nearby, room rent limits, co-payment, sub-limits, individual or family floater, No Claim Bonus (NCB) and add-ons.
+
+## Suspicious insurance calls
+
+IRDAI has clarified that IRDAI and its officials do not sell insurance policies or financial products. Customers who get suspicious calls about insurance offers should report them to the police with relevant details.

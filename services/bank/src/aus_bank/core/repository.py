@@ -65,6 +65,36 @@ async def recent_transactions(conn, cif_id: str, account_no: str, limit: int) ->
     return [dict(r) for r in rows]
 
 
+async def search_transactions(
+    conn, cif_id: str, account_nos: list[str], cr_dr: str | None, low, high, since, until,
+    contains: str | None,
+) -> list[Row]:  # fmt: skip
+    """Every transaction on the given accounts that passes the filters, newest first. The
+    caller's own accounts only: cif_id is part of the WHERE clause, not just the account."""
+    rows = await conn.fetch(
+        "SELECT account_no, txn_date, description, cr_dr, amount, product"
+        " FROM bank.transactions"
+        " WHERE cif_id = $1 AND account_no = ANY($2::text[])"
+        " AND ($3::text IS NULL OR cr_dr = $3)"
+        " AND ($4::numeric IS NULL OR amount >= $4) AND ($5::numeric IS NULL OR amount <= $5)"
+        " AND ($6::date IS NULL OR txn_date >= $6) AND ($7::date IS NULL OR txn_date <= $7)"
+        " AND ($8::text IS NULL OR description ILIKE '%' || $8 || '%')"
+        " ORDER BY txn_date DESC, txn_id DESC",
+        cif_id, account_nos, cr_dr, low, high, since, until, contains,
+    )  # fmt: skip
+    return [dict(r) for r in rows]
+
+
+async def accounts_with_credit(conn, cif_id: str, contains: str, until) -> list[str]:
+    rows = await conn.fetch(
+        "SELECT DISTINCT account_no FROM bank.transactions"
+        " WHERE cif_id = $1 AND cr_dr = 'CR' AND description ILIKE '%' || $2 || '%'"
+        " AND txn_date <= $3",
+        cif_id, contains, until,
+    )  # fmt: skip
+    return [r["account_no"] for r in rows]
+
+
 CARD_TABLES = {"debit": "bank.debit_cards", "credit": "bank.credit_cards"}
 CARD_STATE_COLUMNS = {
     "debit": {"status", "ecom_on", "pos_on", "atm_on"},

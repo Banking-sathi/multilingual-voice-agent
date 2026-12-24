@@ -72,11 +72,18 @@ async def agent_event(body: AgentEventRequest, sessions: SessionsDep, audit: Aud
     if session is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no live session for this call")
     allowed_keys = {"reasons", "count", "kinds", "language", "from", "to"}
+    summary = {k: v for k, v in body.summary.items() if k in allowed_keys}
+    if body.type == "feedback.received":
+        # The one keypad digit that is kept: a 1 to 5 rating, asked for after the goodbye.
+        rating = body.summary.get("rating")
+        if rating not in (1, 2, 3, 4, 5):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "rating must be 1 to 5")
+        summary = {"rating": rating}
     event = {
         "actor": Actor.AGENT,
         "type": EventType(body.type),
         "auth_level": int(session.auth_level),
-        "result_summary": {k: v for k, v in body.summary.items() if k in allowed_keys},
+        "result_summary": summary,
     }
     if hasattr(audit, "write_later"):
         audit.write_later(session.interaction_id, **event)

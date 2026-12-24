@@ -1,111 +1,135 @@
 # Loans (Assets)
 
-> **SIMULATED — illustrative content, not AU Small Finance Bank's published terms or rates.** Written for the AUreka hackathon prototype. Interest rate ranges and charges are in Rates at a Glance.
+> **SIMULATED BANK. Condensed from the "Assets" knowledge base that AU Small Finance Bank provided for the AUreka hackathon.** Interest-rate ceilings and the charges in the bank's rate sheet are in Rates at a Glance (effective 23 April 2026).
 
-## Loans at a glance
+## AU Personal Loan
 
-| Loan | Amount | Tenure | Security |
-| --- | --- | --- | --- |
-| Home loan | 5 lakh to 5 crore | Up to 30 years | The property being bought or built |
-| Loan against property | 5 lakh to 5 crore | Up to 15 years | Residential or commercial property the customer owns |
-| Car loan | 1 lakh to 1 crore | Up to 7 years | The car |
-| Two-wheeler loan | 30,000 to 3 lakh | Up to 4 years | The vehicle |
-| Personal loan | 50,000 to 25 lakh | 1 to 5 years | None |
-| Gold loan | 10,000 to 50 lakh | 6 months to 2 years | Gold jewellery |
-| Business loan | 1 lakh to 2 crore | Up to 7 years | Depends on the amount; small loans may need none |
+An unsecured loan for travel, weddings, education, home expenses, home renovation, medical emergencies and debt consolidation. No collateral is needed.
 
-The final amount, tenure and rate depend on the customer's income, credit profile and, for secured loans, the value of the security.
+- Loan amount: up to ₹15 lakh.
+- Tenure: 12 to 60 months (5 years).
+- Interest rate: starts from approximately 11% onwards (as indicated in the EMI calculator).
+- Eligibility: Indian resident; minimum age 21 years at application; maximum age 65 years at loan maturity.
+- The bank advises a good credit score (typically 750+ recommended).
+- Disbursal: credited directly to the customer's account.
+- Existing customers may get pre-approved offers with special rates and faster processing.
+- Preferential interest rates for Royale customers; reduced processing fees for AU Royale and IVY customers.
+- How to apply: on the AU 0101 app or AU Bank website, click Apply Now, enter personal and financial details, verify through OTP and upload documents. Approval comes in minutes, subject to eligibility. An AU branch can also assist with the application.
 
-## Home loan
+## AU Personal Loan fees and charges
 
-A loan to buy, build or renovate a home, or to transfer an existing home loan from another lender.
+- Processing fee: up to 4% of the approved loan amount, minimum ₹2,000. Concessions for AU Royale and IVY customers.
+- Documentation charges and administration charges: nil.
+- Stamp duty: as per the respective State Stamp Act.
+- Overdue interest: 3% per month on the outstanding overdue amount.
+- Foreclosure or prepayment: not allowed before 6 months. Between 6 and 12 months: 5% of the outstanding balance. After 12 months: 3% of the outstanding balance.
 
-- Up to 80% of the property value for most loans; up to 90% for smaller loans.
-- Floating interest rate linked to an external benchmark.
-- Salaried and self-employed customers, including those with informal income documents, can apply.
+## AU Home Loan
 
-## Loan against property
+Products:
 
-A loan for any purpose, secured against a residential or commercial property the customer already owns. Up to 60% of the property's market value.
+- Home Purchase Loan: to buy a house or flat.
+- Home Construction Loan: to build a residential property.
+- Home Improvement Loan: to renovate, repair or upgrade an existing home.
+- Home Loan Balance Transfer: to move a home loan from another lender to AU Bank.
+- Home Top-Up Loan: extra funding on an existing home loan, through AU's branch network.
+- Land Purchase and Construction Loan: to buy land and build a residential property on it.
 
-## Car loan
+Purposes covered also include Loan Against Property and Commercial Property Purchase.
 
-A loan for a new or used car, for up to 90% of the on-road price of a new car. Used cars are financed on their assessed value.
+- Tax benefits on eligible home loan repayments, as per applicable tax laws.
+- Loan options with minimal or no income proof for eligible customer segments.
+- A co-applicant can be added where appropriate; women may receive preferential rates in certain cases.
+- Online loan management. 2,700+ touchpoints across India.
 
-## Two-wheeler loan
+## AU Home Loan repayment and how to apply
 
-A loan for a motorcycle or scooter, with quick approval and up to 95% of the on-road price.
+- Repayment modes: Standing Instructions (SI), NACH, post-dated cheques (PDC), electronic banking remittances and other approved methods.
+- Repayment is primarily by EMI. Customised structures may be considered at the bank's discretion. Balloon repayment and step-up structures are generally not offered.
+- How to apply: on the AU Bank website or at the nearest AU Bank branch. Submit the application and required documents; after verification and approval the loan is sanctioned and disbursed.
 
-## Personal loan
+## AU Vehicle Loan
 
-An unsecured loan for any personal need, such as a wedding, education or medical costs.
+Products: Car Loan, Two-Wheeler Loan, Commercial Vehicle Loan, Tractor Loan and Construction Equipment Loan (equipment and machinery). Each needs minimal documentation.
 
-- No security or guarantor needed.
-- Fixed EMI for the whole tenure.
-- Foreclosure is allowed after 12 EMIs, with a charge shown in Rates at a Glance.
+- Who can borrow: individuals, private and public limited companies, partnership and proprietorship firms, co-operative societies, trusts and Hindu Undivided Families (HUFs).
+- Minimum age: personal vehicle 18 years; commercial vehicle 21 years; heavy commercial vehicle 24 years.
+- Finance is available even with limited or no prior credit history.
+- Existing customers and their referrals may get preferential interest rates, relaxed documentation, better fee structures and, in some cases, higher loan eligibility.
+- Service support till 6 PM. 400+ branches. Online loan management. Multiple payment modes.
+- On loan closure: a No Objection Certificate (NOC) addressed to the RTO and an insurance endorsement cancellation letter for the vehicle insurer.
 
-## Gold loan
+## AU Loan Against Vehicle
 
-A loan against gold jewellery, disbursed the same day.
+A loan against a vehicle the customer owns. The customer keeps ownership and use of the vehicle.
 
-- Up to 75% of the gold's value, as RBI rules allow.
-- Repay by EMI, or pay interest monthly and the principal at the end.
-- The gold is returned when the loan is closed.
+- Loan Against Car: any type of 4-wheeler.
+- Loan Against Commercial Vehicle: all types of commercial vehicles; flexible repayment options.
+- Loan Against Tractor: customised EMI structure.
+- Loan Against Construction Equipment: for businesses needing working capital; refinancing against equipment is available.
+- Minimal documentation for all 4.
+- No credit history required.
+- Banking hours till 6 PM. 400+ branches across India. Online loan management.
+- Typical uses: immediate funds without selling the vehicle, business expansion, fleet maintenance, working capital, and farmers' agricultural and seasonal needs.
 
-## Business loan
+## AU Micro Business Loan
 
-Loans for small businesses and self-employed customers, for working capital or to buy equipment. Business vintage of at least 2 years is usually needed.
+A secured business loan for growth, expansion, working capital, technology upgrades or infrastructure. Collateral is required.
 
-## Eligibility basics
+- Loan amount: starts from ₹2 lakh. Higher amounts may be available based on tenure and eligibility.
+- Collateral: rural or urban properties, local collateral securities, and certain properties that may or may not be approved by local authorities, depending on eligibility and bank assessment.
+- For: kirana, general and provision stores, shopkeepers, wholesalers, self-employed professionals, service businesses (salons, restaurants, eateries), micro and small manufacturers, schools, colleges, farmers, dairy and poultry businesses, farm equipment dealers, agricultural input traders and jewellers.
+- Registered and unregistered businesses and first-time borrowers are eligible.
+- Balance transfer and top-up are available to existing borrowers.
+- Documents: loan application form, KYC documents, income documents, bank statements.
+- Flexible repayment to suit business cash flows.
 
-- Age 21 to 65 at the end of the loan.
-- A steady income: salary, business or agricultural income.
-- A satisfactory credit history.
-- For secured loans, a property or asset with clear title.
+## AU Working Capital Loans: Cash Credit and Overdraft
 
-Final eligibility is decided after the application is assessed.
+For day-to-day business funding. Suited to SMEs, MSMEs, traders, manufacturers and service businesses.
 
-## Documents needed
+- Cash Credit (CC): a revolving facility; the business draws funds as needed up to an approved limit. Quick disbursal. Available against various collateral options. Best for inventory financing, seasonal working capital, receivables and operational expenses.
+- Overdraft (OD): collateral-free up to ₹2 crore, subject to eligibility. Assessed on banking behaviour and GST returns. Anywhere banking. Best for temporary cash-flow gaps, vendor payments, salaries and operational expenses.
 
-- Identity and address proof: Aadhaar, PAN.
-- Income proof: salary slips and bank statements, or income tax returns for the self-employed.
-- For property loans: property papers.
-- Recent photographs.
+## AU Term Loan: Business Term Loan and Lease Rental Discounting
 
-## How EMIs work
+For business growth, expansion and capital expenditure. Suited to SMEs, MSMEs and manufacturers.
 
-An EMI (equated monthly instalment) is a fixed monthly payment that covers both interest and part of the principal. Early EMIs are mostly interest; later EMIs are mostly principal.
+- Business Term Loan: for expansion, machinery, equipment and other fixed assets, capacity enhancement, infrastructure and long-term growth projects. Assessed on future cash flows. Flexible repayment tenure. Less documentation.
+- Lease Rental Discounting (LRD): a term loan against future rental income from leased properties, for commercial property owners. Assessed on lease rental cash flows. Repaid through an escrow account, with a structure aligned to the lease agreement. Documentation as per the lease or rental structure.
 
-- EMIs are debited automatically from the customer's account on the due date.
-- The due date is the 5th, 10th or 15th of the month, chosen when the loan starts.
-- The customer should keep enough balance in the account the day before the due date.
+## AU Business Vehicle Loan
 
-## Changing the EMI date
+Vehicle finance for individuals and businesses, with minimal documentation.
 
-The EMI date can be changed once a year through a service request at a branch or on the phone banking line. Interest for the extra or fewer days is adjusted in the next EMI.
+- Car Loan: pre-approved offers for eligible customers.
+- Two-Wheeler Loan: instant, paperless approvals; special loan offers for students.
+- Commercial Vehicle Loan: flexible repayment options.
+- Tractor Loan: customised EMI structure; expert assistance.
+- Construction Equipment Loan: for new construction equipment; flexible EMI repayment options.
+- Who can borrow: salaried and self-employed individuals, and the same non-individual borrowers as AU Vehicle Loan.
+- Minimum age: personal vehicle 18 years; commercial vehicle 21 years; heavy commercial vehicle 24 years.
+- No credit history required.
+- Existing-customer benefits, service support up to 6 PM, 400+ branches, online loan management, payment modes and closure documents are the same as for AU Vehicle Loan.
 
-## Prepayment and foreclosure
+## AU Gold Loan
 
-- **Floating-rate loans to individuals,** such as most home loans: no charge for part-prepayment or foreclosure.
-- **Personal loans:** foreclosure after 12 EMIs, with the charge in Rates at a Glance.
-- **Other fixed-rate loans:** charges as stated in the loan agreement.
+A loan against pledged gold jewellery, for personal, business or emergency needs. The gold stays in secure bank custody during the loan.
 
-A part-prepayment can reduce either the EMI or the remaining tenure; the customer chooses.
+- Loan amount: from ₹20,000. Up to 84% of the value of eligible gold ornaments (loan-to-value, LTV), subject to product and regulatory guidelines.
+- Tenure: typically 6 to 36 months.
+- Interest rates are generally lower than unsecured loans, as the loan is secured against gold.
+- Eligibility: Resident Indian; age 18 to 70 years; steady source of income; owns the gold jewellery pledged; gold purity 18 to 22 carats.
+- For loans up to ₹10 lakh, income proof or bank statements may not be required.
+- The amount depends on gold purity, net weight after removing stones or non-gold material, the valuation method, the LTV ratio, RBI guidelines and bank policy.
+- The document's example uses an LTV of 75%: net weight 100 gm, gold rate ₹10,000 per gm, loan eligibility ₹7,50,000.
+- Partial repayments are allowed. The gold is released only after complete loan closure and settlement of all dues.
 
-## Missed EMIs
+## AU Gold Loan fees, documents and how to apply
 
-If an EMI is not paid on the due date:
-
-- An EMI bounce charge applies, shown in Rates at a Glance.
-- Penal charges apply to the overdue amount until it is paid. They are not added to the interest rate.
-- Missed payments are reported to credit bureaus and can lower the customer's credit score.
-
-A customer who expects difficulty paying should contact the bank early to discuss options.
-
-## Loan statements and certificates
-
-Customers can download a loan statement and an interest certificate for income tax from the AU 0101 app or net banking, or ask at a branch.
-
-## Loan closure
-
-When the last EMI is paid, the bank issues a no-objection certificate (NOC). For secured loans, the original property documents or the vehicle's hypothecation release are returned within 30 days.
+- Processing fee: up to ₹750.
+- Foreclosure charges (within 90 days): 1.5% of the loan amount.
+- Stamp duty: as per state law. GST and other taxes: applicable.
+- Documents: identity proof (Aadhaar, passport, voter ID, driving licence, etc.), address proof, PAN card and any additional documents the bank requests.
+- Simple KYC-based documentation. Over-the-counter disbursal is available. Multiple repayment options.
+- How to apply: at the nearest AU Bank branch with the gold jewellery and KYC documents; by online enquiry form (a representative will contact you); by calling customer care on 1800-1200-1200; or by email to customercare@aubank.in. Existing customers may apply through their Relationship Manager.

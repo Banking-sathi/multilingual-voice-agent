@@ -1,7 +1,7 @@
 """Link a real phone to a synthetic demo customer, so a call from it is recognised.
 
     uv run poe bind-phone --last-caller              # whoever last called the AU Saathi number
-    uv run poe bind-phone 98XXXXXXXX --cif CIF0000002 --minutes 240
+    uv run poe bind-phone 98XXXXXXXX --cif CIF100025 --minutes 240
     uv run poe bind-phone --list
     uv run poe bind-phone 98XXXXXXXX --remove
 
@@ -85,7 +85,9 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Link a phone to a demo customer.")
     p.add_argument("phone", nargs="?", help="Indian mobile, any format")
     p.add_argument("--last-caller", action="store_true", help="use the last number that called")
-    p.add_argument("--cif", default="CIF0000001", help="demo customer (CIF0000001-CIF0000003)")
+    p.add_argument(
+        "--cif", default="CIF100012", help="demo customer (CIF100012, CIF100025 or CIF100031)"
+    )
     p.add_argument("--minutes", type=int, default=240, help="1-240, default 240")
     p.add_argument("--list", action="store_true", help="show live bindings")
     p.add_argument("--remove", action="store_true", help="unlink the phone")

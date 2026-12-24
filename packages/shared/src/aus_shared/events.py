@@ -30,6 +30,7 @@ class EventType(StrEnum):
     ACTION_FAILED = "action.failed"
     GUARD_BLOCKED = "guard.blocked"
     SECRET_REDACTED = "secret.redacted"
+    FEEDBACK_RECEIVED = "feedback.received"  # the caller's 1 to 5 rating, keyed at the end
     ESCALATION_TRIGGERED = "escalation.triggered"
     TRANSFER_STARTED = "transfer.started"
     ERROR = "error"

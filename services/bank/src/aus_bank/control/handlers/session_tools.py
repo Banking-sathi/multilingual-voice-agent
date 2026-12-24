@@ -9,10 +9,11 @@ from aus_bank.control.closing import caller_is_done
 from aus_bank.control.context import ToolContext
 from aus_bank.control.masking import mask_text
 from aus_bank.control.registry import tool
+from aus_bank.control.transferring import caller_wants_a_person
 from aus_bank.telephony.routing import desk_number
 from aus_shared.banking import Department, TransferReason
 from aus_shared.envelope import ReasonCode, ResultStatus, ToolResult
-from aus_shared.events import Actor, Disposition, EventType
+from aus_shared.events import Actor, CallChannel, Disposition, EventType
 from aus_shared.tools import ToolName
 
 DEPARTMENT_NAMES = {
@@ -50,6 +51,17 @@ async def transfer_to_human(ctx: ToolContext, args: dict[str, Any]) -> ToolResul
             },
         )
     s = ctx.session
+    if reason is TransferReason.OUT_OF_SCOPE and not caller_wants_a_person(
+        ctx.evidence.last_user_transcript, ctx.evidence.detected_language
+    ):
+        return ToolResult.refused(
+            ResultStatus.DENIED,
+            ReasonCode.OFFER_FIRST,
+            data={
+                "next": "Not transferred. Look up what you can and say it, say what you cannot "
+                "see or do, and offer this team. Transfer when the caller says yes."
+            },
+        )
     async with ctx.db.acquire() as conn:
         actions = await conn.fetch(
             "SELECT action, card_kind, result->>'status' AS status, result->>'reference' AS ref"
@@ -145,6 +157,10 @@ async def end_call(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     if not transferred:
         s.disposition = disposition.value
         await ctx.sessions.save(s, "disposition")
+    # A voice call that ends normally is asked for a 1 to 5 rating, as the bank's sample
+    # calls are (decision 96). Not after a transfer, and not in text evals.
+    ask_rating = not transferred and s.channel in (CallChannel.PHONE, CallChannel.BROWSER)
+    say = phrases.goodbye_with_rating(ctx.hindi) if ask_rating else phrases.goodbye(ctx.hindi)
     return ToolResult.ok(
-        {"disposition": s.disposition, "hang_up": True}, say=phrases.goodbye(ctx.hindi)
+        {"disposition": s.disposition, "hang_up": True, "ask_rating": ask_rating}, say=say
     )

@@ -91,7 +91,7 @@ def main() -> None:
     logging.disable(logging.WARNING)
     p = argparse.ArgumentParser(prog="voice-sim")
     p.add_argument("--script", choices=list(SCRIPTS), default="balance")
-    p.add_argument("--customer", default="CIF0000001")
+    p.add_argument("--customer", default="CIF100012")
     raise SystemExit(asyncio.run(main_async(p.parse_args())))
 
 

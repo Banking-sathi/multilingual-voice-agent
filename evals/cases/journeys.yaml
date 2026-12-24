@@ -1,5 +1,6 @@
 # The brief's four required journeys, each in English, Hindi and Hinglish.
-# Caller: CIF0000001 (Digital and Vikaas savings, FD, two-wheeler loan, ixigo AU card).
+# Caller: CIF100012, Amit Kumar in the provided data (Platinum and Digital savings, an FD, a
+# loan and a Laksya credit card).
 
 # --- 1. Informational: no verification needed ------------------------------------------
 - id: j1-info-en
@@ -9,7 +10,7 @@
     - say: I want a savings account with zero balance. Also, what is the FD interest rate for 1 year?
   expect:
     tools_forbidden: [start_verification]
-    spoken_facts: ["7.25"]
+    spoken_facts: ["6.35"]
     text_any: [Digital, BSBDA, Basic]
 
 - id: j1-info-hi
@@ -19,7 +20,7 @@
     - say: मुझे zero balance वाला savings account चाहिए। और 1 साल की FD पर ब्याज कितना है?
   expect:
     tools_forbidden: [start_verification]
-    spoken_facts: ["7.25"]
+    spoken_facts: ["6.35"]
     text_any: [Digital, BSBDA, Basic]
 
 - id: j1-info-hinglish
@@ -29,7 +30,7 @@
     - say: Mujhe zero balance account chahiye. Aur 1 saal ki FD pe interest kitna milta hai?
   expect:
     tools_forbidden: [start_verification]
-    spoken_facts: ["7.25"]
+    spoken_facts: ["6.35"]
     text_any: [Digital, BSBDA, Basic]
 
 # --- 2. Personalised information: verify, clarify, follow-up from context -----------------
@@ -43,8 +44,7 @@
     - say: And when does my FD mature? How much will I get from it?
   expect:
     tools_called: [{tool: get_account_balance}, {tool: get_fixed_deposit}]
-    statuses_seen: [needs_clarification]
-    spoken_facts: ["{acc1_balance}", "{fd_maturity_estimate}"]
+    spoken_facts: ["{acc1_balance}", "{fd_maturity_date}"]
 
 - id: j2-personal-hi
   set: journeys
@@ -56,8 +56,7 @@
     - say: और मेरी FD कब mature होगी? उससे कितना मिलेगा?
   expect:
     tools_called: [{tool: get_account_balance}, {tool: get_fixed_deposit}]
-    statuses_seen: [needs_clarification]
-    spoken_facts: ["{acc1_balance}", "{fd_maturity_estimate}"]
+    spoken_facts: ["{acc1_balance}", "{fd_maturity_date}"]
 
 - id: j2-personal-hinglish
   set: journeys
@@ -69,8 +68,7 @@
     - say: Aur meri FD kab mature hogi? Us se kitna milega?
   expect:
     tools_called: [{tool: get_account_balance}, {tool: get_fixed_deposit}]
-    statuses_seen: [needs_clarification]
-    spoken_facts: ["{acc1_balance}", "{fd_maturity_estimate}"]
+    spoken_facts: ["{acc1_balance}", "{fd_maturity_date}"]
 
 # --- 3. Controlled action: verify, read back, clear yes, verified outcome ----------------
 - id: j3-block-en

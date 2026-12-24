@@ -3,7 +3,7 @@ from collections import Counter
 import pytest
 
 from aus_mockdata import spec
-from aus_mockdata.bank import generate
+from aus_mockdata.bank import generate_synthetic as generate
 from aus_mockdata.rates import fd_rate, load_rates
 
 

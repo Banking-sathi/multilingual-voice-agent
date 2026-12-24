@@ -21,7 +21,8 @@ def _digits(last4: str) -> str:
 
 
 def card_label(kind: CardKind, last4: str, card_type: str) -> str:
-    return f"{kind.value} card ending {_digits(last4)} ({card_type})"
+    label = f"{kind.value} card ending {_digits(last4)}"
+    return f"{label} ({card_type})" if card_type else label  # some cards have no type on record
 
 
 # --- verification --------------------------------------------------------------
@@ -179,6 +180,20 @@ def goodbye(hindi: bool) -> str:
     if hindi:
         return "AU Small Finance Bank को call करने के लिए धन्यवाद। आपका दिन शुभ हो, नमस्ते!"
     return "Thank you for calling AU Small Finance Bank. Have a good day. Goodbye!"
+
+
+def goodbye_with_rating(hindi: bool) -> str:
+    """The closing line on a voice call, with the rating the bank's sample calls end on. The
+    line stays open a few seconds for one key, then drops."""
+    if hindi:
+        return (
+            "AU Small Finance Bank को call करने के लिए धन्यवाद। जाने से पहले, कृपया keypad पर "
+            "1 से 5 के बीच इस call को rating दीजिए; 5 सबसे अच्छा है।"
+        )
+    return (
+        "Thank you for calling AU Small Finance Bank. Before you go, please rate this call "
+        "from 1 to 5 on your keypad; 5 is the best."
+    )
 
 
 def browser_handoff(hindi: bool) -> str:

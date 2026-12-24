@@ -8,12 +8,19 @@ silence; and a second LLM reply announced the transfer again.
 import asyncio
 from types import SimpleNamespace
 
+import pytest
 from pipecat.frames.frames import EndFrame, LLMTextFrame
 from pipecat.processors.frame_processor import FrameDirection
 
 from aus_agent.language import ReplyLanguage
 from aus_agent.turn_state import TurnState
-from aus_agent.voice.call import IDLE_GOODBYE, STILL_THERE, STILL_THERE_KEYPAD, VoiceCall
+from aus_agent.voice.call import (
+    IDLE_GOODBYE,
+    RATING_THANKS,
+    STILL_THERE,
+    STILL_THERE_KEYPAD,
+    VoiceCall,
+)
 from aus_agent.voice.processors import PreSpeechChecks
 from aus_shared.api import TransferLineResponse
 
@@ -135,3 +142,68 @@ def test_no_prompt_while_the_caller_is_typing():
     call.last_key_at = time.monotonic()
     asyncio.run(VoiceCall.on_idle(call))
     assert spoken == [] and call._idle_count == 0
+
+
+# --- the 1 to 5 rating after the goodbye (the bank's sample calls end on one) -----------
+
+
+def _rating_call(**state):
+    events, spoken = [], []
+
+    async def event(call_id, kind, summary):
+        events.append((kind, summary))
+
+    async def speak(text):
+        spoken.append(text)
+
+    async def localise(text):
+        return text
+
+    call = SimpleNamespace(
+        call_id="c1", state=TurnState(call_id="c1", ended=True, **state),
+        bank=SimpleNamespace(event=event), speak=speak, localise=localise,
+        lang=SimpleNamespace(current=ReplyLanguage.ENGLISH),
+    )  # fmt: skip
+    call.on_rating = lambda key: VoiceCall.on_rating(call, key)
+    return call, events, spoken
+
+
+def _press(call, key: str) -> None:
+    from pipecat.audio.dtmf.types import KeypadEntry
+    from pipecat.frames.frames import InputDTMFFrame
+
+    from aus_agent.voice.processors import KeypadRouter
+
+    router = KeypadRouter(call)
+
+    async def go():
+        async def push(frame, direction=FrameDirection.DOWNSTREAM):
+            raise AssertionError("a keypad digit must never travel down the pipeline")
+
+        router.push_frame = push
+        await router.process_frame(
+            InputDTMFFrame(button=KeypadEntry(key)), FrameDirection.DOWNSTREAM
+        )
+
+    asyncio.run(go())
+
+
+def test_a_rating_key_is_recorded_and_thanked():
+    call, events, spoken = _rating_call(rating_phase="asked", closing_phase="done")
+    _press(call, "4")
+    assert events == [("feedback.received", {"rating": 4})]
+    assert spoken == [RATING_THANKS[ReplyLanguage.ENGLISH]]
+    assert call.state.rating_phase == "given" and call.state.closing_phase == "queued"
+
+
+@pytest.mark.parametrize("key", ["9", "0", "#"])
+def test_other_keys_are_not_a_rating(key):
+    call, events, spoken = _rating_call(rating_phase="asked", closing_phase="done")
+    _press(call, key)
+    assert events == [] and spoken == [] and call.state.rating_phase == "asked"
+
+
+def test_no_key_is_taken_once_the_call_is_closing_without_a_rating_request():
+    call, events, spoken = _rating_call(closing_phase="speaking")
+    _press(call, "1")
+    assert events == [] and spoken == []

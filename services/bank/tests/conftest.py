@@ -33,7 +33,7 @@ def sessions() -> InMemorySessionStore:
             interaction_id="AU-TEST-2",
             channel="eval_text",
             auth_level=2,
-            cif_id="CIF0000001",
+            cif_id="CIF100012",
         )
     )
     return store

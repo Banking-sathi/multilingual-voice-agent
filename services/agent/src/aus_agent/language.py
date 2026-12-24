@@ -74,6 +74,16 @@ HINDI_ROMAN = {
     "kaunsa", "dijiye", "kijiye", "bhi", "toh", "na", "par", "pe", "sab", "koi",
 }  # fmt: skip
 
+# Hindi grammar words. The speech model writes English words in Latin script, so real Hindi
+# often has more Latin words than Devanagari ones: "मेरा debit card temporarily block कर दो".
+HINDI_GRAMMAR = {
+    "मेरा", "मेरी", "मेरे", "मुझे", "मैं", "मैंने", "हम", "आप", "आपका", "आपके", "है", "हैं", "हूँ", "था",
+    "थी", "थे", "का", "की", "के", "को", "में", "से", "पर", "ने", "और", "या", "भी", "तो", "क्या", "कब",
+    "कैसे", "कितना", "कितनी", "कितने", "कौन", "कर", "करो", "करना", "करनी", "दो", "दीजिए", "दीजिये",
+    "कीजिए", "बताइए", "बताओ", "बता", "चाहिए", "होंगे", "होगा", "होगी", "रहा", "रही", "गया", "गई",
+    "वाला", "वाली", "वाले", "नहीं", "हाँ", "जी", "यह", "वह", "इस", "उस", "इसे", "अभी", "एक",
+}  # fmt: skip
+
 # How a caller names each language, in Latin, in Devanagari (the Hindi model writes most words
 # there) and in the language's own script. Stems, so inflected forms match too ("தமிழில்").
 _NAMES: dict[ReplyLanguage, str] = {
@@ -125,6 +135,8 @@ def detect(text: str) -> ReplyLanguage | None:
     latin = [w.lower() for w in words if re.match(r"[A-Za-z]", w)]
     if devanagari and devanagari >= len(latin):
         return ReplyLanguage.HINDI
+    if devanagari >= 2 and any(w in HINDI_GRAMMAR for w in words):
+        return ReplyLanguage.HINGLISH
     hindi_hits = sum(1 for w in latin if w in HINDI_ROMAN)
     if hindi_hits >= 2 or (latin and hindi_hits / len(latin) >= 0.25):
         return ReplyLanguage.HINGLISH

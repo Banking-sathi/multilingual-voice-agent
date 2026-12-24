@@ -4,7 +4,7 @@ from openpyxl import load_workbook
 
 from aus_bank.security.pii import PiiKeys
 from aus_mockdata import spec
-from aus_mockdata.bank import generate
+from aus_mockdata.bank import generate_synthetic as generate
 from aus_mockdata.loader import COLUMNS, LOAD_ORDER, baseline_rows, build_rows
 from aus_mockdata.reader import read_workbook
 from aus_mockdata.workbook import write_workbook
@@ -28,7 +28,7 @@ def test_workbook_round_trips(workbook):
     assert len(data.customers) == spec.CUSTOMERS
     assert len(data.transactions) == spec.TRANSACTIONS
     first = data.customers[0]
-    assert first["CIF_ID"] == "CIF0000001"
+    assert first["CIF_ID"] == "CIF100001"
     assert len(str(first["Mobile_Number"])) == 10  # stays text, no lost leading digits
     assert len(str(first["Debit_Card_Last4"])) == 4
 
