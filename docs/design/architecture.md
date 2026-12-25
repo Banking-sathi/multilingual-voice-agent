@@ -162,7 +162,7 @@ Time from the caller's last word to the agent's first sound, on a direct-answer 
 
 This is slower than the v1 plan's 1.1–1.5 s because that plan assumed a 250–400 ms silence window that Sarvam does not recommend for phone lines. None of the LLM figures were measured from Mumbai, so the first real measurement on day 2 replaces this table.
 
-Turns that need a tool add a second LLM pass (about 600 ms) plus the bank call (under 50 ms). To cover it, the LLM says a short acknowledgement before calling a data tool, such as "जी, देखती हूँ". A code-side filler is the fallback. Fillers never imply that something succeeded.
+Turns that need a tool add a second LLM pass (about 600 ms) plus the bank call (under 50 ms). If the answer has not started 1.2 s after the lookup began, code plays a short acknowledgement such as "जी, एक second" (decision 114). Fillers never imply that something succeeded.
 
 For the simplest questions there is no second pass: the bank writes the whole sentence and the agent speaks it (decision 103).
 

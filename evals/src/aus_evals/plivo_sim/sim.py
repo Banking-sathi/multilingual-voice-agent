@@ -119,11 +119,15 @@ class PhoneSim:
         return await self._agent_turn(time.monotonic())
 
     async def say(self, text: str) -> AgentTurn:
+        await self.say_part(text)
+        return await self._agent_turn(time.monotonic())
+
+    async def say_part(self, text: str) -> None:
+        """The caller speaks and does not wait for a reply."""
         audio = await caller_audio(text, self.key)
         for i in range(0, len(audio), FRAME_BYTES):
             await self._outgoing.put(audio[i : i + FRAME_BYTES].ljust(FRAME_BYTES, b"\xff"))
         await self._outgoing.join()  # wait until the last frame has gone out
-        return await self._agent_turn(time.monotonic())
 
     async def keypad(self, digits: str) -> AgentTurn:
         for d in digits:

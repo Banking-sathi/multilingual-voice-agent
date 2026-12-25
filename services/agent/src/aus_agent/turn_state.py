@@ -8,6 +8,7 @@ The LLM can neither read nor write this object.
 from dataclasses import dataclass
 
 from aus_shared.api import TurnEvidence
+from aus_shared.envelope import ToolResult
 from aus_shared.tools import ToolStage
 
 
@@ -21,21 +22,50 @@ class TurnState:
     readback_text: str | None = None  # the server's read-back for the pending action
     readback_completed: bool = False  # set only when that exact text was delivered
     readback_phase: str | None = None  # voice: "queued" -> "speaking" -> None when heard in full
+    card_request: str | None = None  # the caller's words that asked for the card action(s)
+    answer_words: str | None = None  # the caller's words that answered the last read-back
     pending_id: str | None = None  # from prepare; attached to confirm by code, not the LLM
     last_keypad_digit: str | None = None
-    awaiting_keypad: bool = False
+    awaiting_keypad: bool = False  # a verification entry or a one-time code: strict redaction
     keypad_length: int = 0  # digits that complete the entry: 8 for a birth date, 6 for a code
     last_words_at: float = 0.0  # voice: monotonic time of the caller's last transcript
     caller_speaking: bool = False  # voice: sound from the caller right now (our own VAD)
     last_sound_at: float = 0.0  # voice: when it last started or stopped
     # voice: 'queued' with the goodbye, 'asked' while one 1-5 key is awaited, 'given' after
-    rating_phase: str | None = (
-        None  # verification or a one-time code was asked for: strict redaction
-    )
+    rating_phase: str | None = None
     transfer_requested: bool = False
     ended: bool = False
     closing_phase: str | None = None  # voice: "queued" -> "speaking" while the goodbye plays
+    closings: int = 0  # voice: goodbyes begun; a hang-up timer belongs to one of them
     transfer_phase: str | None = None  # phone: "queued" -> "speaking" -> "moving" to a person
+
+    def note_card_request(self) -> None:
+        """Before an action is prepared. The next of several is prepared right after the answer
+        to the one before; that answer is not a new request."""
+        said = self.last_user_transcript
+        if said and said != self.answer_words:
+            self.card_request = said
+
+    def request_reminder(self, result: ToolResult) -> ToolResult:
+        """An action was done or declined: the caller's own request goes with the result, so a
+        second action in it is not forgotten (about one time in three in evals, 25 Dec 2026)."""
+        self.answer_words = self.last_user_transcript
+        if "next" not in result.data or not self.card_request:
+            return result
+        data = result.data | {"the_caller_asked": self.card_request}
+        return result.model_copy(update={"data": data})
+
+    def begin_closing(self, rating: bool = False) -> None:
+        self.ended, self.closing_phase = True, "queued"
+        self.rating_phase = "queued" if rating else None
+        self.closings += 1
+
+    def reopen(self) -> None:
+        """The caller has more to say: the goodbye did not count."""
+        self.ended, self.closing_phase, self.rating_phase = False, None, None
+
+    def still_closing(self, closing: int) -> bool:
+        return self.ended and self.closings == closing
 
     def track_keypad(self, tool: str, data: dict, reason: str | None) -> None:
         """After a tool: is a keypad entry awaited now?"""

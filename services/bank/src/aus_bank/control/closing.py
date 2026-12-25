@@ -42,7 +42,7 @@ _PHRASES = (
     "इतना ही", "कुछ नहीं", "और कुछ नहीं", "बंद कर",
 )  # fmt: skip
 
-_TOKEN = re.compile(r"[\w'\u0900-\u0dff]+")  # Indic vowel signs are not \w
+_TOKEN = re.compile(r"[\w'\u0900-\u0963\u0966-\u0dff]+")  # Indic vowel signs are not \w
 
 
 def caller_is_done(text: str | None) -> bool:

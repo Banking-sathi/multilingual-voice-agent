@@ -137,6 +137,8 @@ class InputRedaction(FrameProcessor):
             state.caller_speaking = isinstance(frame, VADUserStartedSpeakingFrame)
             state.last_sound_at = time.monotonic()
         elif isinstance(frame, InterimTranscriptionFrame):
+            # Words are coming in: sooner than our own voice detection says so.
+            self.call.state.last_sound_at = time.monotonic()
             frame.text = redact(frame.text, strict=self.call.state.awaiting_keypad).text
         elif isinstance(frame, TranscriptionFrame):
             red = redact(frame.text, strict=self.call.state.awaiting_keypad)
@@ -214,6 +216,7 @@ class PreSpeechChecks(FrameProcessor):
             self._blocked.append((sentence, problems))
             return
         self._kept += 1
+        self.call.answer_begins()
         sentence = await self.call.in_call_language(sentence)
         await push_speech_switch(self, self.call)
         self.call.note_agent_text(sentence)
@@ -231,6 +234,8 @@ class SpeechMonitor(FrameProcessor):
 
     HANG_UP_DELAY = 0.6  # seconds: lets the phone network play the last audio it holds
     RATING_WAIT = 8.0  # seconds the line stays open for a 1 to 5 key after the goodbye
+    LAST_WORDS = 1.5  # seconds after a sound for its words to arrive; they may reopen the call
+    LAST_WORDS_MAX = 15.0  # a noisy line is not held open for longer than this
 
     def __init__(self, call: "VoiceCall", **kwargs) -> None:
         super().__init__(**kwargs)
@@ -269,8 +274,19 @@ class SpeechMonitor(FrameProcessor):
         await self.push_frame(frame, direction)
 
     async def _hang_up(self, wait: float | None = None) -> None:
+        state = self.call.state
+        closing = state.closings
         await asyncio.sleep(self.HANG_UP_DELAY if wait is None else wait)
-        if wait is not None and self.call.state.rating_phase != "asked":
+        latest = time.monotonic() + self.LAST_WORDS_MAX
+        while time.monotonic() < latest and (
+            state.caller_speaking or time.monotonic() - state.last_sound_at < self.LAST_WORDS
+        ):
+            if not state.still_closing(closing):
+                return
+            await asyncio.sleep(0.1)
+        if not state.still_closing(closing):
+            return  # the caller had more to say: the call goes on
+        if wait is not None and state.rating_phase != "asked":
             return  # a rating came in: its thanks line ends the call
         await self.push_frame(EndWorkerFrame(), FrameDirection.UPSTREAM)
 

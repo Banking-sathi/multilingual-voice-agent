@@ -12,8 +12,8 @@ from pipecat.frames.frames import BotStartedSpeakingFrame, InterimTranscriptionF
 from aus_agent.voice.turns import BackchannelAwareStartStrategy
 
 
-def _run(text: str, bot_speaking: bool = True) -> str:
-    strategy = BackchannelAwareStartStrategy(min_words=2)
+def _run(text: str, bot_speaking: bool = True, answer_due: bool = False) -> str:
+    strategy = BackchannelAwareStartStrategy(min_words=2, answer_due=lambda: answer_due)
     seen: list[str] = []
 
     async def started() -> None:
@@ -53,6 +53,13 @@ def test_real_words_interrupt(text):
 
 def test_any_word_starts_a_turn_when_the_agent_is_quiet():
     assert _run("haan", bot_speaking=False) == "interrupt"
+
+
+@pytest.mark.parametrize("text", ["haan", "जी yes sir.", "ठीक है"])
+def test_an_awaited_yes_counts_even_over_the_reminder(text):
+    """Simulated call, 25 Dec 2026: "जी yes sir" met "please say yes or no" and was dropped."""
+    assert _run(text) == "ignored"
+    assert _run(text, answer_due=True) == "interrupt"
 
 
 # --- acronyms for the voice only -------------------------------------------------------
