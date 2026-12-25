@@ -111,6 +111,17 @@ class KeypadRouter(FrameProcessor):
             await self.call.on_keypad(digits)
 
 
+async def push_speech_switch(processor: FrameProcessor, call: "VoiceCall") -> None:
+    """The call changed language: speech-to-text (upstream) listens in it from the next
+    utterance; the new language reaches text-to-speech ahead of the reply, because frames
+    downstream stay in order."""
+    if (switch := call.take_speech_switch()) is None:
+        return
+    stt_delta, tts_delta = switch
+    await processor.push_frame(STTUpdateSettingsFrame(delta=stt_delta), FrameDirection.UPSTREAM)
+    await processor.push_frame(TTSUpdateSettingsFrame(delta=tts_delta), FrameDirection.DOWNSTREAM)
+
+
 class InputRedaction(FrameProcessor):
     """Secrets and long numbers out of the transcript before the LLM and logs; records the
     caller's words and language for the control layer's evidence."""
@@ -134,15 +145,7 @@ class InputRedaction(FrameProcessor):
             # Back in Hindi but still written in the old script: the LLM gets Devanagari, or it
             # answers in the script it sees.
             frame.text = self.call.lang.in_reply_script(red.text)
-            if (switch := self.call.take_speech_switch()) is not None:
-                # The caller changed language: speech-to-text (just upstream) listens in it
-                # from the next utterance; the new voice reaches text-to-speech ahead of the
-                # reply, because frames downstream stay in order.
-                stt_delta, tts_delta = switch
-                await self.push_frame(
-                    STTUpdateSettingsFrame(delta=stt_delta), FrameDirection.UPSTREAM
-                )
-                await self.push_frame(TTSUpdateSettingsFrame(delta=tts_delta), direction)
+            await push_speech_switch(self, self.call)
             if (pace_delta := self.call.take_pace_change()) is not None:
                 await self.push_frame(TTSUpdateSettingsFrame(delta=pace_delta), direction)
             if note:
@@ -211,6 +214,8 @@ class PreSpeechChecks(FrameProcessor):
             self._blocked.append((sentence, problems))
             return
         self._kept += 1
+        sentence = await self.call.in_call_language(sentence)
+        await push_speech_switch(self, self.call)
         self.call.note_agent_text(sentence)
         await self.push_frame(LLMTextFrame(sentence), direction)
 

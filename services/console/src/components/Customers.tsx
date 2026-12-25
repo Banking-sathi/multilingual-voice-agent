@@ -1,7 +1,8 @@
 import type { DemoCustomer } from "../api";
+import { Select } from "./Select";
 
-/** The test customers in one dropdown, each with what they hold, so a visitor can pick one that
- * fits their question. `stranger` adds a caller the bank does not know. */
+/** The test customers, each with what they hold, so a visitor can pick one that fits their
+ * question. `stranger` adds a caller the bank does not know. */
 export function CustomerSelect(props: {
   customers: DemoCustomer[];
   value: string;
@@ -9,23 +10,18 @@ export function CustomerSelect(props: {
   label: string;
   stranger?: boolean;
 }) {
-  const picked = props.customers.find((c) => c.id === props.value);
+  const options = props.customers.map((c) => ({ value: c.id, label: c.name, detail: c.holds }));
+  if (props.stranger && options.length)
+    options.push({ value: "none", label: "Someone the bank does not know", detail: "Product answers only, no account details" });
   return (
-    <label className="field">
-      {props.label}
-      <select className="select" value={props.value} disabled={!props.customers.length} onChange={(e) => props.onChange(e.target.value)}>
-        {!props.customers.length && <option value={props.value}>Loading customers…</option>}
-        {props.customers.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name} ({c.holds})
-          </option>
-        ))}
-        {props.stranger && props.customers.length > 0 && <option value="none">Someone the bank does not know (new customer)</option>}
-      </select>
-      <span className="field-note">
-        {picked ? `Holds ${picked.holds}.` : props.value === "none" ? "Gets product answers only, no account details." : "\u00a0"}
-      </span>
-    </label>
+    <Select
+      label={props.label}
+      value={props.value}
+      options={options}
+      onChange={props.onChange}
+      disabled={!options.length}
+      placeholder="Loading customers…"
+    />
   );
 }
 

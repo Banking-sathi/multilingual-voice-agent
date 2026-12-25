@@ -109,9 +109,19 @@ export const dispositionName = (d: string | null) => (d ? humanise(d) : "In prog
 /** Seconds since an ISO time, for "ringing for 12 s" style labels. */
 export const since = (iso: string) => Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
 
-/** "+912269981236" as people write it: +91 22 6998 1236, or +91 98765 43210 for a mobile. */
+/** A phone number as dialled inside India: +912269981236 is 02269981236. */
+export const localNumber = (n: string) => n.replace(/^\+?91(?=\d{10}$)/, "0");
+
+/** The same, spaced to read out: 022 6998 1236, or 098765 43210 for a mobile. */
 export const phoneNumber = (n: string) => {
-  const d = n.replace(/\D/g, "");
-  if (d.length !== 12 || !d.startsWith("91")) return n;
-  return d[2] >= "6" ? `+91 ${d.slice(2, 7)} ${d.slice(7)}` : `+91 ${d.slice(2, 4)} ${d.slice(4, 8)} ${d.slice(8)}`;
+  const d = localNumber(n);
+  if (!/^0\d{10}$/.test(d)) return n;
+  return d[1] >= "6" ? `${d.slice(0, 6)} ${d.slice(6)}` : `${d.slice(0, 3)} ${d.slice(3, 7)} ${d.slice(7)}`;
 };
+
+/** Money the Indian way: ₹2,05,023.50. Paise only when there are any. */
+export const inr = (n: number) =>
+  `₹${n.toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+
+export const day = (iso: string) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });

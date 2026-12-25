@@ -2,8 +2,9 @@ import { ArrowRight, Check, Copy, Link2, Link2Off, MessageSquareText, PhoneCall,
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, tryApi, type CardChange, type DemoCustomer, type ResetState } from "../api";
 import { CustomerSelect, VerifyDetails } from "../components/Customers";
+import { Select } from "../components/Select";
 import { Empty, ErrorLine, Panel } from "../components/ui";
-import { dateTime, humanise, phoneNumber, TOOL_IDS, toolName } from "../format";
+import { dateTime, humanise, localNumber, phoneNumber, TOOL_IDS, toolName } from "../format";
 import { useLive } from "../live";
 
 type Binding = { phone: string; cif_id: string; expires_at: string };
@@ -40,7 +41,7 @@ function PhoneLine() {
   }, []);
   if (!number) return null;
   const copy = () =>
-    navigator.clipboard?.writeText(number).then(() => {
+    navigator.clipboard?.writeText(localNumber(number)).then(() => {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     }, () => undefined);
@@ -48,7 +49,7 @@ function PhoneLine() {
     <section className="panel phone-line" aria-labelledby="phone-line">
       <div className="phone-line-number">
         <h2 id="phone-line">Test on a real phone</h2>
-        <a className="phone-line-dial" href={`tel:${number}`}>
+        <a className="phone-line-dial" href={`tel:${localNumber(number)}`}>
           <PhoneCall size={24} aria-hidden />
           {phoneNumber(number)}
         </a>
@@ -127,14 +128,16 @@ function LinkPhone({ tick }: { tick: number }) {
               required
             />
           </label>
-          <label className="field">
-            For
-            <select className="select" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
-              <option value={30}>30 minutes</option>
-              <option value={60}>1 hour</option>
-              <option value={240}>4 hours</option>
-            </select>
-          </label>
+          <Select
+            label="For"
+            value={minutes}
+            onChange={setMinutes}
+            options={[
+              { value: 30, label: "30 minutes" },
+              { value: 60, label: "1 hour" },
+              { value: 240, label: "4 hours" },
+            ]}
+          />
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button className="btn primary" type="submit" disabled={busy || !phone}>
@@ -249,25 +252,22 @@ function Faults({ tick }: { tick: number }) {
           The next bank calls are slowed or fail. The agent should say the system is not responding and claim nothing.
         </p>
         <div className="form-row">
-          <label className="field">
-            What happens
-            <select className="select" value={mode} onChange={(e) => setMode(e.target.value)}>
-              <option value="slow">Slow, then succeeds</option>
-              <option value="error">Fails at once</option>
-              <option value="timeout">Times out</option>
-            </select>
-          </label>
-          <label className="field">
-            To which tool
-            <select className="select" value={tool} onChange={(e) => setTool(e.target.value)}>
-              <option value="">Any tool</option>
-              {TOOL_IDS.map((t) => (
-                <option key={t} value={t}>
-                  {toolName(t)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="What happens"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "slow", label: "Slow, then succeeds" },
+              { value: "error", label: "Fails at once" },
+              { value: "timeout", label: "Times out" },
+            ]}
+          />
+          <Select
+            label="To which tool"
+            value={tool}
+            onChange={setTool}
+            options={[{ value: "", label: "Any tool" }, ...TOOL_IDS.map((t) => ({ value: t, label: toolName(t) }))]}
+          />
           <label className="field">
             Next calls
             <input className="input num" type="number" min={1} max={20} value={count} onChange={(e) => setCount(Number(e.target.value))} />

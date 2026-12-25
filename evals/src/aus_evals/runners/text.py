@@ -196,9 +196,11 @@ def score(case: Case, agent: TextAgent, r: CaseResult, values: dict[str, str]) -
     if e.text_any and not any(t.lower() in said.lower() for t in e.text_any):
         fails.append(f"none said: {e.text_any}")
     if e.reply_script:
-        chars = PREVIEW[ReplyLanguage(e.reply_script)].chars
+        want = ReplyLanguage(e.reply_script)
         last = r.replies[-1] if r.replies else ""
-        if len(re.findall(f"[{chars}]", last)) < 5:
+        chars = "A-Za-z" if want is ReplyLanguage.ENGLISH else PREVIEW[want].chars
+        others = re.search("[\u0900-\u0dff]", last) if want is ReplyLanguage.ENGLISH else None
+        if others or len(re.findall(f"[{chars}]", last)) < 5:
             fails.append(f"last reply not in the {e.reply_script} script")
     if e.final_state and case.customer:
         state = card_state(case.customer)

@@ -41,6 +41,15 @@ SCRIPTS = {
     # The bank writes these answers itself: no second LLM call, no "one moment".
     "direct": [("say", "Meri EMI kitni hai?"), ("key", "{dob}#"),
                ("say", "Credit card ka bill kitna hai?"), ("say", "Meri FD kab mature hogi?")],
+    # Live call, 25 Dec 2026: English asked for mid-call was half taken up. After the second
+    # line, every reply must be in English. Speech-to-text rewrites it in Tamil or Telugu.
+    "tamil-to-english": [("say", "क्या आप मुझसे तमिल में बात कर सकते हैं?"),
+                         ("say", "नहीं नहीं, आप English में बात कीजिए।"),
+                         ("say", "I want to know about fixed deposits."),
+                         ("say", "What is the rate for one year?")],
+    "telugu-to-hindi": [("say", "क्या आप तेलुगु में बात कर सकते हैं?"),
+                        ("say", "नहीं, आप हिंदी में बात करिए।"),
+                        ("say", "एक साल की FD पर कितना ब्याज मिलता है?")],
     "bye": [("say", "Ek saal ki FD par interest rate kitna hai?"),
             ("say", "Theek hai, baad mein baat karte hain. Bye.")],
     # The simulated call has no real Plivo call, so the transfer is refused: this checks the

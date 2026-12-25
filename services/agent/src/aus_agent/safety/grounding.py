@@ -130,7 +130,7 @@ class Grounding:
         self.dates |= dates
 
     # --- checks --------------------------------------------------------------
-    def _from_server(self, sentence: str) -> bool:
+    def from_server(self, sentence: str) -> bool:
         """A whole server sentence, or a long word-bounded piece of one. A fragment such as
         "Done." inside "can't be undone" is not a free pass (security review, 22 Dec)."""
         n = normalise(sentence)
@@ -143,7 +143,7 @@ class Grounding:
         )
 
     def problems(self, sentence: str) -> list[str]:
-        if self._from_server(sentence):
+        if self.from_server(sentence):
             return []
         found = []
         others = "".join(_OTHER_SCRIPT.findall(sentence))

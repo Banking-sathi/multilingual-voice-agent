@@ -8,7 +8,7 @@ Ten minutes to see what AU Saathi does and to try to break it. The bank and its 
 2. Allow the microphone and press call. Speak English, Hindi or Hinglish, and switch when you like.
 3. When the agent asks you to verify, type the date of birth shown on the page, on the keypad. Do not say it aloud.
 
-To use your own phone, call **+91 22 6998 1236**. Ask us to link your number to a test customer first, or do it on the console's Demo controls page. An unregistered number gets product answers only, by design.
+To use your own phone, call **022 6998 1236**. Ask us to link your number to a test customer first, or do it on the console's Demo controls page. The Customer data page shows what each customer holds, so you can check the answers. An unregistered number gets product answers only, by design.
 
 ## Try these
 

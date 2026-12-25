@@ -1,6 +1,7 @@
 import { ArrowLeft, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api, type Interaction, type InteractionDetail, type Traffic } from "../api";
+import { Select } from "../components/Select";
 import { Empty, ErrorLine, Panel, Segmented, Transcript, VerdictTag } from "../components/ui";
 import { describe } from "../events";
 import { AUTH_LEVELS, channelName, dateTime, department, dispositionName, duration, humanise, intentName, language, ms, rupees, time } from "../format";
@@ -58,26 +59,18 @@ export function Interactions({ openId }: { openId: string | null }) {
             { value: "all", label: "All" },
           ]}
         />
-        <label className="field">
-          Outcome
-          <select className="select" value={disposition} onChange={(e) => setDisposition(e.target.value)}>
-            {DISPOSITIONS.map((d) => (
-              <option key={d} value={d}>
-                {d ? humanise(d) : "Any outcome"}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Channel
-          <select className="select" value={channel} onChange={(e) => setChannel(e.target.value)}>
-            {CHANNELS.map((c) => (
-              <option key={c} value={c}>
-                {c ? channelName(c) : "Any channel"}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label="Outcome"
+          value={disposition}
+          onChange={setDisposition}
+          options={DISPOSITIONS.map((d) => ({ value: d, label: d ? humanise(d) : "Any outcome" }))}
+        />
+        <Select
+          label="Channel"
+          value={channel}
+          onChange={setChannel}
+          options={CHANNELS.map((c) => ({ value: c, label: c ? channelName(c) : "Any channel" }))}
+        />
       </div>
       <ErrorLine error={error} />
 

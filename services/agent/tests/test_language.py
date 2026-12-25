@@ -371,3 +371,125 @@ def test_a_balance_question_in_each_preview_language_is_not_hindi(said):
 
 def test_words_stay_in_their_own_script_while_the_call_is_in_that_language():
     assert LanguageTracker(R.TELUGU).in_reply_script("నా balance ఎంత?") == "నా balance ఎంత?"
+
+
+# --- live call, 25 Dec 2026 (AU-20261225-004280): English asked for in Tamil -------------
+# The other lines are what Sarvam saaras:v4 wrote on 25 Dec for the same Hindi sentence, "No, no,
+# please talk in English", with speech-to-text set to each preview language.
+_ASKED_ENGLISH = [
+    (R.TAMIL, "இல்லை இல்லை, நீங்க ஹிந்தில, நீங்க English-ல பேசிட்டு பண்ணிக்கோங்க."),
+    (R.TAMIL, "Nahi nahi, Aap English-இல் baat kijiye."),
+    (R.TELUGU, "లేదు లేదు, మీరు English-లో మాట్లాడండి."),
+    (R.KANNADA, "ಇಲ್ಲ ಇಲ್ಲ, ನೀವು English-ನಲ್ಲಿ ಮಾತಾಡಿ."),
+    (R.BENGALI, "নইনেই আপনি English-এ কথা কিজিয়ে?"),
+    (R.GUJARATI, "નહીં નહીં આપ English મેં બાત કીજીયે."),
+    (R.MARATHI, "नाही नाही, आप English में बात कीजिए."),
+    (R.PUNJABI, "ਨਹੀਂ ਨਹੀਂ, ਆਪ English ਵਿੱਚ ਬਾਤ ਕੀਜੇ।"),
+    (R.TAMIL, "No no, please talk in English."),
+    (R.TELUGU, "ఇంగ్లీషులో చెప్పండి"),
+    (R.TAMIL, "எனக்கு English-ல தான் வேணும், அதுல சொன்னா நல்லா இருக்கும்"),  # no request word we know
+]
+
+
+@pytest.mark.parametrize(("spoken", "said"), _ASKED_ENGLISH)
+def test_english_asked_for_in_each_preview_language(spoken, said):
+    t = LanguageTracker(spoken)
+    assert t.observe(said) and t.current is R.ENGLISH
+
+
+@pytest.mark.parametrize(
+    ("spoken", "said"),
+    [
+        (R.TAMIL, "Nahi, Aap Hindi-இல் பேசிக்குங்க."),
+        (R.TELUGU, "లేదు, మీరు హిందీలో మాట్లాడండి."),
+        (R.KANNADA, "ಇಲ್ಲ, ನೀವು ಹಿಂದಿಯಲ್ಲಿ ಮಾತಾಡಿ."),
+        (R.BENGALI, "নেই, আপ হিন্দি মে বাত করিye।"),
+        (R.GUJARATI, "નહીં, આપ હિન્દીમાં બાત કરીએ."),
+        (R.MARATHI, "नाही, आप हिंदी में बात करिए."),
+        (R.PUNJABI, "ਨਹੀਂ, ਆਪ ਹਿੰਦੀ ਮੇਂ ਬਾਤ ਕਰੀਏ।"),
+    ],
+)
+def test_hindi_asked_for_in_each_preview_language(spoken, said):
+    t = LanguageTracker(spoken)
+    assert t.observe(said) and t.current is R.HINDI
+
+
+@pytest.mark.parametrize(
+    ("spoken", "said"),
+    [
+        (R.TAMIL, "எனக்கு English தெரியாது."),
+        (R.TELUGU, "నాకు English రాదు."),
+        (R.KANNADA, "ನನಗೆ English ಗೊತ್ತಿಲ್ಲ."),
+        (R.BENGALI, "আমাকে English নেই আতি।"),
+        (R.GUJARATI, "મને English નથી આવતી."),
+        (R.MARATHI, "मला English येत नाही."),
+        (R.PUNJABI, "ਮੈਨੂੰ English ਨਹੀਂ ਆਉਂਦੀ।"),
+        (R.TAMIL, "I don't speak Hindi"),
+        (R.TAMIL, "இந்திய ரூபாய் account இருக்கா?"),  # Indian rupee, not Hindi
+        (R.MARATHI, "मला बंगला घ्यायचा आहे, home loan मिळेल का?"),  # a bungalow, not Bengali
+        (R.TELUGU, "తమిళనాడులో branch ఉందా?"),  # Tamil Nadu
+    ],
+)
+def test_naming_a_language_without_wanting_it_changes_nothing(spoken, said):
+    t = LanguageTracker(spoken)
+    assert not t.observe(said) and t.current is spoken
+
+
+def test_from_one_preview_language_to_another():
+    t = LanguageTracker(R.TAMIL)
+    assert t.observe("தெலுங்கு-ல பேசுங்க") and t.current is R.TELUGU
+    assert t.observe("తమిళంలో మాట్లాడండి") and t.current is R.TAMIL
+
+
+def test_can_you_not_speak_tamil_is_a_request():
+    assert requested("Kya aap Tamil nahi bolte?") is R.TAMIL
+    assert requested("मुझे English में बात नहीं करनी") is None
+
+
+def test_a_reply_in_another_language_is_noticed():
+    t = LanguageTracker(R.TAMIL)
+    assert t.check_reply("எந்த FD பற்றி தெரிய வேண்டும்?") == "fits"
+    assert t.check_reply("Regular FD, senior citizen FD, non-callable FD.") == "fits"  # names
+    assert t.check_reply("Which FD tenure would you like to know the rate for?") == "strayed"
+    assert t.check_reply("आप कौनसा FD चाहते हैं?") == "strayed"
+    assert t.current is R.TAMIL
+    assert t.check_reply("Yes, I can continue in English.") == "moved"
+    assert t.current is R.ENGLISH
+    assert LanguageTracker(R.ENGLISH).check_reply("Which FD would you like?") == "fits"
+
+
+async def _voice_call(monkeypatch):
+    from aus_agent.voice.call import VoiceCall
+    from aus_shared.events import CallChannel
+
+    settings = AgentSettings(_env_file=None, sarvam_api_key=SecretStr(""))
+    call = VoiceCall(_Bank(), settings, "c1", None, CallChannel.BROWSER)
+    notes: list[str] = []
+
+    async def note(text, run_llm=False):
+        notes.append(text)
+
+    async def translate(text, lang):
+        return f"<{lang.value}> {text}"
+
+    monkeypatch.setattr(call, "append_system", note)
+    monkeypatch.setattr(call.translator, "to", translate)
+    await call.on_caller_words(redact("Tamil mein baat karo"))
+    call.take_speech_switch()
+    return call, notes
+
+
+async def test_the_voice_call_keeps_to_one_language(monkeypatch):
+    call, notes = await _voice_call(monkeypatch)
+    stray = "Which FD tenure would you like to know the rate for?"
+    assert await call.in_call_language(stray) == f"<ta-IN> {stray}"
+    assert call.take_speech_switch() is None and not notes
+    # The LLM caught a request that we missed: the whole call follows it.
+    said = "Yes, I can continue in English."
+    assert await call.in_call_language(said) == said
+    stt, tts = call.take_speech_switch()
+    assert str(stt.language) == str(tts.language) == "hi-IN"  # English runs on the Hindi model
+    assert notes == [call.lang.note] and call.state.detected_language == "en-IN"
+    assert not call.guard.preview
+    assert await call.in_call_language(stray) == stray
+    await call._close_transcript()

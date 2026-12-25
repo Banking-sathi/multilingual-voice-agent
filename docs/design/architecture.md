@@ -135,6 +135,7 @@ If server-side detection cuts callers off while they read out numbers, the fallb
 
 - Speech to text runs with `mode="codemix"`, so Hinglish comes out with Hindi in Devanagari and English in Latin script.
 - A small language tracker in code decides the reply language. It switches only on a substantive utterance in another language or an explicit request, never on a single borrowed word.
+- In a preview language, naming another language is enough to switch, because speech-to-text often rewrites the caller's Hindi into that language. Each reply is checked against the call's language before it is spoken (decision 109).
 - The LLM writes Hindi in Devanagari, English in Latin script and every number in digits. Sarvam's voices lose quality on romanised Hindi.
 - The reply language sets the voice's language code. English, Hindi and Hinglish are the benchmarked tier; other Sarvam languages are best-effort.
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type InteractionDetail, type LiveItem } from "../api";
 import { apply, CallView } from "../components/CallView";
+import { Select } from "../components/Select";
 import { Empty, ErrorLine } from "../components/ui";
 import { useLive } from "../live";
 import { VoiceOrb } from "../components/VoiceOrb";
@@ -89,16 +90,12 @@ export function LiveCall() {
         </div>
         <div className="filters">
           {liveIds.length > 1 && (
-            <label className="field">
-              Calls in progress
-              <select className="select" value={selected ?? ""} onChange={(e) => (setFollow(false), setSelected(e.target.value))}>
-                {liveIds.map((id) => (
-                  <option key={id} value={id}>
-                    {id}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Select
+              label="Calls in progress"
+              value={selected ?? ""}
+              onChange={(id) => (setFollow(false), setSelected(id))}
+              options={liveIds.map((id) => ({ value: id, label: id }))}
+            />
           )}
           <label className="toggle">
             <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />

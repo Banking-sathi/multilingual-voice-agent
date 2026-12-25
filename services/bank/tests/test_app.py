@@ -155,3 +155,16 @@ def test_demo_page_shows_the_number_from_the_settings(monkeypatch):
             assert client.get("/demo/line").json() == {"number": "+912269981236"}
     finally:
         get_settings.cache_clear()
+
+
+def test_customer_data_needs_console_access_and_selects_no_secrets(settings, sessions, audit):
+    from aus_bank.api.customers import CUSTOMERS_SQL, TRANSACTIONS_SQL
+
+    settings.console_password = SecretStr("demo-pass")
+    remote = {"X-Forwarded-For": "203.0.113.9"}
+    with _client(settings, sessions, audit, raise_errors=False) as client:
+        assert client.get("/console/customers", headers=remote).status_code == 401
+        assert client.post("/console/customers", headers=remote).status_code == 405  # view only
+    for sql in (CUSTOMERS_SQL, TRANSACTIONS_SQL):
+        assert not any(word in sql for word in ("dob", "_enc", "_hash", "card_account_no"))
+        assert sql.count("account_no") == sql.count("right(account_no, 4)")

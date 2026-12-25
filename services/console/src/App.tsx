@@ -1,21 +1,22 @@
-import { ArrowUpRight, BarChart3, Headset, Home as HomeIcon, ListOrdered, Menu, PhoneCall, Radio, SlidersHorizontal, X } from "lucide-react";
+import { ArrowUpRight, BarChart3, Headset, Home as HomeIcon, ListOrdered, Menu, PhoneCall, Radio, SlidersHorizontal, Users, X } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, AuthRequired } from "./api";
 import { since } from "./format";
 import { LiveProvider, useLive, useLiveState } from "./live";
 import { AgentDesk } from "./pages/AgentDesk";
 import { Analytics } from "./pages/Analytics";
+import { Customers } from "./pages/Customers";
 import { DemoControls } from "./pages/DemoControls";
 import { Interactions } from "./pages/Interactions";
 import { LiveCall } from "./pages/LiveCall";
 import { Home } from "./pages/Home";
 import { TryCall } from "./pages/TryCall";
 
-type Route = { page: "live" | "desk" | "calls" | "analytics" | "demo"; id: string | null };
+type Route = { page: "live" | "desk" | "calls" | "analytics" | "customers" | "demo"; id: string | null };
 
 function parse(hash: string): Route {
   const [, page = "live", id = null] = hash.replace(/^#/, "").split("/");
-  const known = ["live", "desk", "calls", "analytics", "demo"];
+  const known = ["live", "desk", "calls", "analytics", "customers", "demo"];
   return { page: (known.includes(page) ? page : "live") as Route["page"], id: id ? decodeURIComponent(id) : null };
 }
 
@@ -70,6 +71,7 @@ const NAV = [
   { page: "desk", label: "Agent desk", icon: Headset },
   { page: "calls", label: "Calls", icon: ListOrdered },
   { page: "analytics", label: "Analytics", icon: BarChart3 },
+  { page: "customers", label: "Customer data", icon: Users },
   { page: "demo", label: "Demo controls", icon: SlidersHorizontal },
 ] as const;
 
@@ -143,6 +145,7 @@ function Shell() {
         {route.page === "desk" && <AgentDesk />}
         {route.page === "calls" && <Interactions openId={route.id} />}
         {route.page === "analytics" && <Analytics />}
+        {route.page === "customers" && <Customers openId={route.id} />}
         {route.page === "demo" && <DemoGate />}
       </main>
     </div>
