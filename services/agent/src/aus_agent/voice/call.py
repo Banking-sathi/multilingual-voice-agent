@@ -66,7 +66,9 @@ from aus_agent.language import (
     from_preference,
     has_more_to_say,
     is_preview,
+    says_goodbye,
     speech_code,
+    voice_code,
 )
 from aus_agent.pace import NOTES as PACE_NOTES
 from aus_agent.pace import SLOW, pace_request
@@ -166,6 +168,7 @@ IDLE_GOODBYE = {
     ReplyLanguage.HINGLISH: "मुझे आपकी आवाज़ नहीं आ रही, इसलिए मैं यह call अभी समाप्त कर रही हूँ। "
     "आप कभी भी दोबारा call कर सकते हैं। आपका दिन शुभ रहे!",
 }
+AFTER_BYE = 0.5  # seconds from the words of the caller's last "bye" to hanging up
 PIECES_WITHIN = 8.0  # seconds between two pieces of one sentence, at most
 FILLER_TOOLS = {
     ToolName.GET_ACCOUNT_BALANCE,
@@ -223,7 +226,8 @@ class VoiceCall:
         self.guard.add_facts([date.today().isoformat()])  # the call note gives today's date
         self.translator = translator_for(settings)
         # Speech settings to send after a language switch (taken by InputRedaction).
-        self._speech_switch: tuple[ServiceSettings, ServiceSettings] | None = None
+        # Speech-to-text only when it changes too: it hears Hindi and English alike.
+        self._speech_switch: tuple[ServiceSettings | None, ServiceSettings] | None = None
         self._pace_change: ServiceSettings | None = None  # "please speak slowly", likewise
         self.slow = False
         self._calls_in_reply = 1  # tool calls the LLM made together
@@ -533,7 +537,7 @@ class VoiceCall:
         preview = self.lang.preview
         self.guard.use_language(preview.chars if preview else "", preview is not None)
 
-    def take_speech_switch(self) -> tuple[ServiceSettings, ServiceSettings] | None:
+    def take_speech_switch(self) -> tuple[ServiceSettings | None, ServiceSettings] | None:
         """(speech-to-text, text-to-speech) settings for a language switch, once."""
         switch, self._speech_switch = self._speech_switch, None
         return switch
@@ -584,6 +588,10 @@ class VoiceCall:
             self.state.reopen()
             self._abandoned = False
             notes.append(REOPENED_NOTE)
+        elif self.state.ended and self.state.closing_phase and says_goodbye(red.text):
+            self.state.said_bye = True
+            if self.state.closing_phase == "done":
+                self.worker.create_task(self._hang_up_after_bye(), name="hang-up-after-bye")
         if self.state.readback_phase is None:
             # Words said while a read-back plays are muted downstream; they are not an answer
             # to it either (security review, 22 Dec 2026).
@@ -633,11 +641,17 @@ class VoiceCall:
         if now is before:
             return
         self._use_language()
-        if (speech_code(now), voice_for(self.settings, now)) != (
-            speech_code(before),
+        if (voice_code(now), voice_for(self.settings, now)) != (
+            voice_code(before),
             voice_for(self.settings, before),
         ):
-            self._speech_switch = (stt_switch(now), tts_switch(self.settings, now))
+            # Two moves before either was sent: the first one's speech-to-text still counts.
+            waiting = self._speech_switch is not None and self._speech_switch[0] is not None
+            hears_anew = waiting or speech_code(now) != speech_code(before)
+            self._speech_switch = (
+                stt_switch(now) if hears_anew else None,
+                tts_switch(self.settings, now),
+            )
             logger.info(f"Call {self.call_id}: speech moves to {now.value}")
         if is_preview(now):  # ready before they are needed
             self._warm_task = asyncio.create_task(
@@ -765,6 +779,11 @@ class VoiceCall:
             return
         if tool not in {s.name for s in specs_for_stage(self.state.stage)}:
             await params.result_callback({"status": "denied", "reason": "TOOL_NOT_AVAILABLE_NOW"})
+            return
+        if tool is ToolName.END_CALL and self.state.ended:
+            await params.result_callback(  # our goodbye has been said: not a second time
+                {"status": "ok"}, properties=FunctionCallResultProperties(run_llm=False)
+            )
             return
         args: dict[str, Any] = dict(params.arguments)
         if tool is ToolName.PREPARE_CARD_ACTION:
@@ -899,6 +918,14 @@ class VoiceCall:
         if self.state.transfer_phase in ("queued", "speaking"):
             logger.info(f"Call {self.call_id}: transfer sentence did not finish; moving anyway")
             await self.move_line()
+
+    async def _hang_up_after_bye(self) -> None:
+        """Both have said goodbye. Live call, 26 Dec 2026: the line stayed open 3.3 s after the
+        caller's "bye", waiting for a rating key."""
+        closing = self.state.closings
+        await asyncio.sleep(AFTER_BYE)
+        if self.state.still_closing(closing) and not self.state.caller_speaking:
+            await self.worker.queue_frame(EndFrame())
 
     async def _hang_up_anyway(self, after: float = 15.0) -> None:
         """If the goodbye never reports finishing (lost frame, no audio), end the call anyway."""

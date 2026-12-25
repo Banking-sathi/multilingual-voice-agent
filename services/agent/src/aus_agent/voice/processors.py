@@ -118,7 +118,8 @@ async def push_speech_switch(processor: FrameProcessor, call: "VoiceCall") -> No
     if (switch := call.take_speech_switch()) is None:
         return
     stt_delta, tts_delta = switch
-    await processor.push_frame(STTUpdateSettingsFrame(delta=stt_delta), FrameDirection.UPSTREAM)
+    if stt_delta is not None:
+        await processor.push_frame(STTUpdateSettingsFrame(delta=stt_delta), FrameDirection.UPSTREAM)
     await processor.push_frame(TTSUpdateSettingsFrame(delta=tts_delta), FrameDirection.DOWNSTREAM)
 
 
@@ -259,7 +260,9 @@ class SpeechMonitor(FrameProcessor):
                 self.create_task(self.call.after_readback(), name="answer-due")
             if state.closing_phase == "speaking":  # earlier speech does not count
                 state.closing_phase = "done"
-                if state.rating_phase == "queued":  # the goodbye asked for a rating: wait
+                if (
+                    state.rating_phase == "queued" and not state.said_bye
+                ):  # the goodbye asked for a rating: wait
                     state.rating_phase = "asked"
                     self.create_task(self._hang_up(self.RATING_WAIT), name="hang-up-no-rating")
                 else:

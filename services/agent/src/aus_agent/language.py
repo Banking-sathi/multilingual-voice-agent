@@ -66,9 +66,16 @@ def is_preview(lang: ReplyLanguage) -> bool:
 
 
 def speech_code(lang: ReplyLanguage) -> str:
-    """Sarvam language code for speech-to-text and text-to-speech. Core languages keep the
-    Hindi codemix model, which handled English, Hindi and Hinglish best in Step 0."""
+    """Sarvam language code for speech-to-text. Core languages keep the Hindi codemix model,
+    which handled English, Hindi and Hinglish best in Step 0."""
     return lang.value if is_preview(lang) else "hi-IN"
+
+
+def voice_code(lang: ReplyLanguage) -> str:
+    """Sarvam language code for text-to-speech. It decides how digits are read: set to Hindi,
+    the voice said "₹20,000" in an English sentence as "bees hazaar rupaye" (live call, 26 Dec
+    2026), so English has its own."""
+    return "en-IN" if lang is ReplyLanguage.ENGLISH else speech_code(lang)
 
 
 HINDI_ROMAN = {
@@ -221,6 +228,18 @@ _GOODBYE_WORDS = _REPLY_WORDS | _word_set(
     "नमस्कार बहुत अब रखता रखती हूँ हूं फ़ोन फोन बाद में बात करते"
 )
 _NOTHING_MORE = _word_set("no not nothing nahi nahin नहीं नही")
+
+
+_GOODBYE = _word_set(
+    "bye goodbye byebye thanks thank dhanyavaad dhanyavad shukriya alvida tata "
+    "बाय धन्यवाद शुक्रिया अलविदा टाटा थैंक थैंक्स நன்றி ధన్యవాదాలు ধন্যবাদ આભાર ಧನ್ಯವಾದ ಧನ್ಯವಾದಗಳು ਧੰਨਵਾਦ"
+)
+
+
+def says_goodbye(transcript: str) -> bool:
+    """Said after our goodbye: "thank you, bye", and nothing more to ask."""
+    said = set(_TOKEN.findall(transcript.lower()))
+    return bool(said & _GOODBYE) and not has_more_to_say(transcript)
 
 
 def content_words(transcript: str, ignore: frozenset[str] = _REPLY_WORDS) -> list[str]:

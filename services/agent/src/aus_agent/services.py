@@ -17,7 +17,7 @@ from pipecat.transcriptions.language import Language
 from aus_agent.brain.llm import GEMINI_OPENAI_BASE
 from aus_agent.brain.prompt import system_prompt
 from aus_agent.config import AgentSettings, LLMProvider
-from aus_agent.language import ReplyLanguage, speech_code
+from aus_agent.language import ReplyLanguage, speech_code, voice_code
 from aus_agent.voice.pronounce import spell_acronyms_transform
 
 PHONE_SAMPLE_RATE = 8000
@@ -74,7 +74,7 @@ def stt_switch(lang: ReplyLanguage) -> SarvamRealtimeSTTService.Settings:
 def tts_switch(s: AgentSettings, lang: ReplyLanguage) -> SarvamTTSService.Settings:
     """Settings delta for the language text-to-speech speaks (resent as config; the model is
     unchanged, so no reconnect). The voice is resent unchanged."""
-    return SarvamTTSService.Settings(language=Language(speech_code(lang)), voice=voice_for(s, lang))
+    return SarvamTTSService.Settings(language=Language(voice_code(lang)), voice=voice_for(s, lang))
 
 
 def tts_pace(s: AgentSettings, slow: bool) -> SarvamTTSService.Settings:
@@ -117,7 +117,7 @@ def make_tts(
         settings=SarvamTTSService.Settings(
             model=s.sarvam_tts_model,
             voice=voice_for(s, lang),
-            language=Language(speech_code(lang)),
+            language=Language(voice_code(lang)),
             enable_preprocessing=True,
             pace=s.sarvam_pace,
             min_buffer_size=30,

@@ -132,6 +132,8 @@ Confidence: **High** = verified in current docs or source. **Medium** = good evi
 | 113 | **A request made over the goodbye, or while a rating is awaited, keeps the call open. "Thank you, bye" does not.** | Same call: the caller asked for Tamil and was cut off. | High |
 | 114 | **"One moment" is said only when an answer has not started 1.2 s after the lookup began, never for two lookups in a row, in three wordings. Replaces the earlier timing.** | Same call: heard nine times. Turns without it show a longer measured reply time, because it was counted as the first sound of a reply. | Medium |
 | 115 | **Short replies ("yes sir", "okay thank you") never change the language of a call. A Hindi full stop is no longer read as part of a word.** | Same call: "जी yes sir" moved it to English. The full stop made a plain "हाँ।" unclear to the consent check. | High |
+| 116 | **On an English call the voice is set to English (`en-IN`), so digits are read in English. Hindi and Hinglish calls keep Hindi. Speech-to-text stays on the Hindi model for all three. This changes the voice part of the Step 0 choice.** | Live call, 26 Dec: "₹20,000" in an English reply was read "bees hazaar". Checked on five sentences and three simulated calls. | High |
+| 117 | **If the caller says "thank you" or "bye" after our goodbye, the line drops about half a second after those words. Otherwise it still waits 8 s for a rating key.** | Live call AU-20261226-004708: 3.3 s of silence after "bye". | High |
 
 ## How decision 1 gets made
 

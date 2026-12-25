@@ -36,6 +36,7 @@ class TurnState:
     transfer_requested: bool = False
     ended: bool = False
     closing_phase: str | None = None  # voice: "queued" -> "speaking" while the goodbye plays
+    said_bye: bool = False  # voice: the caller said goodbye after ours: don't wait for a rating
     closings: int = 0  # voice: goodbyes begun; a hang-up timer belongs to one of them
     transfer_phase: str | None = None  # phone: "queued" -> "speaking" -> "moving" to a person
 
@@ -58,6 +59,7 @@ class TurnState:
     def begin_closing(self, rating: bool = False) -> None:
         self.ended, self.closing_phase = True, "queued"
         self.rating_phase = "queued" if rating else None
+        self.said_bye = False
         self.closings += 1
 
     def reopen(self) -> None:
