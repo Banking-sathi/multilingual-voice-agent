@@ -1,6 +1,6 @@
 """Our pipeline processors. Order in the pipeline:
 
-transport in -> KeypadRouter -> STT -> InputRedaction -> user aggregator -> LLM
+transport in -> KeypadRouter -> STT -> LanguageEar -> InputRedaction -> user aggregator -> LLM
   -> PreSpeechChecks -> TTS -> transport out -> SpeechMonitor -> assistant aggregator
 
 They share one VoiceCall's state, so what actually happened on the line (the caller's words,
@@ -44,6 +44,7 @@ from aus_agent.clarity import asks_to_repeat
 from aus_agent.language import ReplyLanguage
 from aus_agent.safety.grounding import FALLBACK_EN, FALLBACK_HI
 from aus_agent.safety.redaction import ENDS_ON_SECRET, redact
+from aus_agent.voice.ear import HEARD, UNOFFERED
 
 if TYPE_CHECKING:
     from aus_agent.voice.call import VoiceCall
@@ -177,7 +178,9 @@ class InputRedaction(FrameProcessor):
             red = redact(frame.text, strict=strict)
             self._secret_begun = bool(ENDS_ON_SECRET.search(red.text))
             frame.text = red.text
-            note = await self.call.on_caller_words(red)
+            note = await self.call.on_caller_words(red, frame.metadata.get(HEARD))
+            if (other := frame.metadata.get(UNOFFERED)) is not None:
+                note = "\n".join(filter(None, (note, self.call.not_offered_note(other))))
             # Back in Hindi but still written in the old script: the LLM gets Devanagari, or it
             # answers in the script it sees.
             frame.text = self.call.lang.in_reply_script(red.text)
@@ -375,7 +378,7 @@ class ReadbackMuteStrategy(BaseUserMuteStrategy):
 
 
 def fallback_sentence(lang: ReplyLanguage) -> str:
-    """English for English and the preview languages (they get it translated), else Hindi."""
+    """English for English and the preview languages (they have their own), else Hindi."""
     return FALLBACK_HI if lang in (ReplyLanguage.HINDI, ReplyLanguage.HINGLISH) else FALLBACK_EN
 
 

@@ -41,6 +41,11 @@ class Session:
         return self.cif_id is not None
 
 
+def sentence_language(code: str | None) -> str:
+    """ "ta" for "ta-IN", "hi" for "hi-IN-mixed"."""
+    return (code or "en").lower()[:2]
+
+
 @dataclass
 class ToolContext:
     session: Session
@@ -55,7 +60,10 @@ class ToolContext:
     extras: dict[str, object] = field(default_factory=dict)
 
     @property
+    def lang(self) -> str:
+        """The language of the bank's own sentences: "ta" for "ta-IN", "hi" for Hinglish."""
+        return sentence_language(self.evidence.detected_language or self.session.reply_language)
+
+    @property
     def hindi(self) -> bool:
-        """Server-written sentences follow the caller's language (Hindi or Hinglish -> Hindi)."""
-        lang = (self.evidence.detected_language or self.session.reply_language or "").lower()
-        return lang.startswith("hi")
+        return self.lang == "hi"

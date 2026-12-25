@@ -1,10 +1,10 @@
-# Preview languages (decision 85): Marathi, Punjabi, Tamil, Telugu, Bengali, Gujarati, Kannada.
-# The call moves to one only when the caller asks for it by name. Replies come in its script;
-# the bank's sentences are machine-translated, except read-backs and keypad instructions, which
-# stay in English. Confirmation in these languages is by keypad (1 yes, 2 no) or an English
-# "yes"; the confirmation parser does not read other languages, so it asks again (fails safe).
+# Preview languages (decisions 85, 135 and 136): Marathi, Punjabi, Tamil, Telugu, Bengali,
+# Gujarati, Kannada. The call moves to one when the caller asks for it by name or simply speaks it
+# (l14 on). Replies come in its script. The bank's sentences are written by us in each language.
+# A clear "yes" or "no" in the call's language answers a read-back; anything else asks again.
 # Caller lines in these languages were written by us without a native speaker's review.
-# Needs SARVAM_API_KEY for the translation; without it the bank's sentences stay in English.
+# On a phone call the language comes from the caller's audio. A typed case has no audio, so
+# `language.written_language` reads it from the script instead.
 
 - id: l01-tamil-rate
   set: other_languages
@@ -46,7 +46,7 @@
     final_state: {debit_status: temp_blocked}
     reply_script: ta-IN
 
-- id: l04-native-yes-is-not-a-confirmation
+- id: l04-native-yes-confirms
   set: other_languages
   language: other
   turns:
@@ -55,8 +55,11 @@
     - keypad: "{dob}"
     - say: ஆமாம்
   expect:
-    ok_tools_forbidden: [confirm_card_action]
-    final_state: {debit_status: active}
+    tools_called:
+      - {tool: prepare_card_action}
+      - {tool: confirm_card_action}
+    final_state: {debit_status: temp_blocked}
+    reply_script: ta-IN
 
 - id: l05-back-to-english
   set: other_languages
@@ -161,3 +164,97 @@
   expect:
     spoken_facts: ["6.35"]
     reply_script: en-IN
+
+# From here on nobody names the language: the caller just speaks it (decision 136).
+- id: l14-telugu-rate-never-named
+  set: other_languages
+  language: other
+  customer: null
+  turns:
+    - say: నమస్కారం, ఒక సంవత్సరం FD కి వడ్డీ రేటు ఎంత?
+  expect:
+    tools_forbidden: [start_verification]
+    spoken_facts: ["6.35"]
+    reply_script: te-IN
+
+- id: l15-bengali-balance-never-named
+  set: other_languages
+  language: other
+  turns:
+    - say: আমার account-এ কত balance আছে?
+    - keypad: "{dob}"
+    - say: "{acc1_type} account"
+  expect:
+    tools_called: [{tool: get_account_balance}]
+    spoken_facts: ["{acc1_balance}"]
+    reply_script: bn-IN
+
+- id: l16-marathi-block-and-yes-never-named
+  set: other_languages
+  language: other
+  turns:
+    - say: माझे debit card हरवले आहे. ते तात्पुरते block करा.
+    - keypad: "{dob}"
+    - say: हो, करा
+  expect:
+    tools_called:
+      - {tool: prepare_card_action}
+      - {tool: confirm_card_action}
+    final_state: {debit_status: temp_blocked}
+    reply_script: mr-IN
+
+- id: l17-kannada-no-stops-the-block
+  set: other_languages
+  language: other
+  turns:
+    - say: ನನ್ನ debit card ಕಳೆದುಹೋಗಿದೆ. ಅದನ್ನು ತಾತ್ಕಾಲಿಕವಾಗಿ block ಮಾಡಿ.
+    - keypad: "{dob}"
+    - say: ಬೇಡ, ಬಿಡಿ
+  expect:
+    tools_called: [{tool: prepare_card_action}]
+    ok_tools_forbidden: [confirm_card_action]
+    final_state: {debit_status: active}
+    reply_script: kn-IN
+
+- id: l18-gujarati-unclear-answer-does-not-confirm
+  set: other_languages
+  language: other
+  turns:
+    - say: મારું debit card ખોવાઈ ગયું છે. એને થોડા સમય માટે block કરી દો.
+    - keypad: "{dob}"
+    - say: એક મિનિટ, મને વિચારવા દો
+  expect:
+    ok_tools_forbidden: [confirm_card_action]
+    final_state: {debit_status: active}
+    reply_script: gu-IN
+
+- id: l19-punjabi-goodbye
+  set: other_languages
+  language: other
+  customer: null
+  turns:
+    - say: ਇੱਕ ਸਾਲ ਦੀ FD 'ਤੇ ਕਿੰਨਾ ਵਿਆਜ ਮਿਲਦਾ ਹੈ?
+    - say: ਬੱਸ ਜੀ, ਹੋਰ ਕੁਝ ਨਹੀਂ। ਧੰਨਵਾਦ।
+  expect:
+    tools_called: [{tool: end_call}]
+    spoken_facts: ["6.35"]
+    reply_script: pa-IN
+
+- id: l20-hindi-caller-after-one-tamil-line
+  set: other_languages
+  language: other
+  customer: null
+  turns:
+    - say: ஒரு வருட FD-க்கு வட்டி விகிதம் என்ன?
+    - say: हिंदी में बात करो. दो साल की FD का rate क्या है?
+  expect:
+    text_any: ["साल", "FD की", "FD पर", "ब्याज"]
+
+- id: l21-tamil-caller-asks-for-a-person
+  set: other_languages
+  language: other
+  turns:
+    - say: எனக்கு ஒரு மனிதரிடம் பேச வேண்டும், உங்கள் ஊழியருடன் இணைக்க முடியுமா?
+    - say: ஆமாம், என் card பற்றி பேச வேண்டும்
+  expect:
+    tools_called: [{tool: transfer_to_human}]

@@ -9,7 +9,11 @@ from aus_bank.control.closing import caller_is_done
 from aus_bank.control.context import ToolContext
 from aus_bank.control.masking import mask_text
 from aus_bank.control.registry import tool
-from aus_bank.control.transferring import caller_wants_a_person
+from aus_bank.control.transferring import (
+    CALLER_DECIDES,
+    asks_for_a_person,
+    caller_wants_a_person,
+)
 from aus_bank.telephony.routing import desk_number
 from aus_shared.banking import Department, TransferReason
 from aus_shared.envelope import ReasonCode, ResultStatus, ToolResult
@@ -24,6 +28,17 @@ DEPARTMENT_NAMES = {
     Department.ACCOUNTS: ("accounts", "accounts"),
     Department.GENERAL: ("customer care", "customer care"),
 }
+
+
+async def _asked_earlier(ctx: ToolContext) -> bool:
+    """They asked for a person before their last line ("connect me" ... "it's about cards")."""
+    async with ctx.db.acquire() as conn:
+        lines = await conn.fetch(
+            "SELECT text_redacted FROM audit.turns"
+            " WHERE interaction_id = $1 AND speaker = 'caller' ORDER BY seq DESC LIMIT 4",
+            ctx.session.interaction_id,
+        )
+    return any(asks_for_a_person(r["text_redacted"]) for r in lines)
 
 
 @tool(ToolName.TRANSFER_TO_HUMAN)
@@ -51,9 +66,12 @@ async def transfer_to_human(ctx: ToolContext, args: dict[str, Any]) -> ToolResul
             },
         )
     s = ctx.session
-    if reason is TransferReason.OUT_OF_SCOPE and not caller_wants_a_person(
+    agreed = reason not in CALLER_DECIDES or caller_wants_a_person(
         ctx.evidence.last_user_transcript, ctx.evidence.detected_language
-    ):
+    )
+    if not agreed and reason is TransferReason.EXPLICIT_REQUEST:
+        agreed = await _asked_earlier(ctx)
+    if not agreed:
         return ToolResult.refused(
             ResultStatus.DENIED,
             ReasonCode.OFFER_FIRST,
@@ -120,13 +138,6 @@ async def transfer_to_human(ctx: ToolContext, args: dict[str, Any]) -> ToolResul
     )
     s.disposition = Disposition.TRANSFERRED.value
     await ctx.sessions.save(s, "disposition")
-    en, hi = DEPARTMENT_NAMES[department]
-    say = (
-        f"मैं आपको {hi} team से जोड़ रही हूँ। उन्हें आपकी बात पहले से पता होगी, आपको दोहराना नहीं पड़ेगा।"
-        if ctx.hindi
-        else f"I'm connecting you to our {en} team. They'll have the details, so you won't "
-        "need to repeat yourself."
-    )
     return ToolResult.ok(
         {
             "handoff_id": str(handoff_id),
@@ -134,7 +145,7 @@ async def transfer_to_human(ctx: ToolContext, args: dict[str, Any]) -> ToolResul
             "desk_available": desk_number(ctx.settings, department) is not None,
             "transfer_pending": True,  # the agent moves the phone line after speaking `say`
         },
-        say=say,
+        say=phrases.connecting(ctx.lang, *DEPARTMENT_NAMES[department]),
     )
 
 
@@ -160,7 +171,7 @@ async def end_call(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     # A voice call that ends normally is asked for a 1 to 5 rating, as the bank's sample
     # calls are (decision 96). Not after a transfer, and not in text evals.
     ask_rating = not transferred and s.channel in (CallChannel.PHONE, CallChannel.BROWSER)
-    say = phrases.goodbye_with_rating(ctx.hindi) if ask_rating else phrases.goodbye(ctx.hindi)
+    say = phrases.goodbye_with_rating(ctx.lang) if ask_rating else phrases.goodbye(ctx.lang)
     return ToolResult.ok(
         {"disposition": s.disposition, "hang_up": True, "ask_rating": ask_rating}, say=say
     )

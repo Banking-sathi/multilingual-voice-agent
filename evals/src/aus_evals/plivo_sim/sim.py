@@ -45,7 +45,12 @@ class AgentTurn:
         return len(self.audio) / SAMPLE_RATE
 
 
-async def caller_audio(text: str, api_key: str, voice: str = "shubh_enhi_banking") -> bytes:
+CALLER_VOICE = "shubh_enhi_banking"
+
+
+async def caller_audio(
+    text: str, api_key: str, voice: str = CALLER_VOICE, language: str = "hi-IN"
+) -> bytes:
     """Mu-law 8 kHz audio of the caller's line, synthesised once and cached on disk."""
     CLIP_DIR.mkdir(parents=True, exist_ok=True)
     path = CLIP_DIR / f"{hashlib.sha1(f'{voice}|{text}'.encode()).hexdigest()[:16]}.ulaw"
@@ -53,7 +58,7 @@ async def caller_audio(text: str, api_key: str, voice: str = "shubh_enhi_banking
         return path.read_bytes()
     async with httpx.AsyncClient(timeout=60) as client:
         r = await client.post(f"{SARVAM}/text-to-speech", headers={"api-subscription-key": api_key},
-                              json={"text": text, "target_language_code": "hi-IN",
+                              json={"text": text, "target_language_code": language,
                                     "model": "bulbul:v4-flash", "speaker": voice,
                                     "speech_sample_rate": SAMPLE_RATE})  # fmt: skip
         r.raise_for_status()
@@ -70,7 +75,7 @@ def garbled(ulaw: bytes) -> bytes:
     return ulaw[::-1]
 
 
-async def transcribe(ulaw: bytes, api_key: str) -> str:
+async def transcribe(ulaw: bytes, api_key: str, language: str = "hi-IN") -> str:
     if len(ulaw) < SAMPLE_RATE // 4:
         return ""
     buf = io.BytesIO()
@@ -83,12 +88,20 @@ async def transcribe(ulaw: bytes, api_key: str) -> str:
         r = await client.post(f"{SARVAM}/speech-to-text", headers={"api-subscription-key": api_key},
                               files={"file": ("agent.wav", buf.getvalue(), "audio/wav")},
                               data={"model": "saaras:v4", "mode": "codemix",
-                                    "language_code": "hi-IN"})  # fmt: skip
+                                    "language_code": language})  # fmt: skip
     return r.json().get("transcript", "") if r.status_code == 200 else f"[stt {r.status_code}]"
 
 
 class PhoneSim:
-    def __init__(self, base_url: str, caller_number: str | None, sarvam_key: str) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        caller_number: str | None,
+        sarvam_key: str,
+        voice: str = CALLER_VOICE,
+        language: str = "hi-IN",
+    ) -> None:
+        self.voice, self.language = voice, language  # how the caller speaks
         self.base_url = base_url.rstrip("/")
         self.caller_number = caller_number
         self.key = sarvam_key
@@ -130,7 +143,7 @@ class PhoneSim:
 
     async def say_part(self, text: str, clearly: bool = True) -> None:
         """The caller speaks and does not wait for a reply."""
-        audio = await caller_audio(text, self.key)
+        audio = await caller_audio(text, self.key, self.voice, self.language)
         if not clearly:
             audio = garbled(audio)
         for i in range(0, len(audio), FRAME_BYTES):
@@ -173,7 +186,7 @@ class PhoneSim:
         audio = bytearray(b"".join(chunk for t, chunk in self._incoming if t >= since))
         self._incoming = [(t, c) for t, c in self._incoming if t < since]
         turn = AgentTurn(latency_ms=(first - since) * 1000 if first else None, audio=audio)
-        turn.transcript = await transcribe(audio, self.key)
+        turn.transcript = await transcribe(audio, self.key, self.language)
         self.turns.append(turn)
         return turn
 

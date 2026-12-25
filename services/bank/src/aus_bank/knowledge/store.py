@@ -68,6 +68,8 @@ PRODUCT_ALIASES: dict[str, tuple[str, ...]] = {
     "Locker annual rent": ("locker rent", "locker", "safe deposit"),
 }  # fmt: skip
 
+CARD_FEE = "Credit card annual fee"
+
 # Asked for by name, but not in the bank's rate sheet. Without this, "tax saver fd" matched
 # "fd" and "home loan foreclosure" matched "home loan", so the caller got a real figure for the
 # wrong thing. No match means the agent answers from the documents or says it does not know.
@@ -95,6 +97,25 @@ MISHEARD = {
     "anant": "ananta", "anantha": "ananta", "ananth": "ananta", "अनंत": "ananta",
     "अनंता": "ananta",
 }  # fmt: skip
+
+_NAME_WORD = re.compile(r"[\wऀ-ॿ]+")
+
+
+def plain_name(text: str) -> str:
+    """'Zenith+' and 'zenith plus' are the same card, and 'Vita' is Vetta, however it was said or
+    written."""
+    text = _NAME_WORD.sub(lambda m: MISHEARD.get(m[0], m[0]), text.lower())
+    return re.sub(r"\s+", " ", text.replace("+", " plus ")).strip()
+
+
+def is_named(variant: str, said: str) -> bool:
+    """Is this card or account type named in `said` (a `plain_name`)? As a whole word: "LIT" is
+    not in "eligibility". "AU" may be left out: "Kosmo", "ixigo"."""
+    name = plain_name(variant)
+    short = re.sub(r"^au | au$", "", name)
+    name = short if len(short) >= 4 else name
+    return bool(re.search(rf"(?<!\w){re.escape(name)}(?:'?s)?(?!\w)", said))
+
 
 STOPWORDS = {"the", "a", "an", "is", "are", "of", "for", "to", "in", "on", "and", "or",
              "what", "how", "do", "does", "i", "my", "me", "can", "with", "kya", "hai",
@@ -259,6 +280,11 @@ class KnowledgeStore:
                 if len(alias) > best_len and re.search(pattern, t):
                     best, best_len = product, len(alias)
         return best
+
+    def names_a_credit_card(self, text: str) -> bool:
+        """ "Vetta", "the Zenith one": a card known by its own name, without the word "credit"."""
+        said = plain_name(text)
+        return any(is_named(r.variant, said) for r in self.rows_for(CARD_FEE))
 
     def rows_for(self, product: str) -> list[RateRow]:
         return [r for r in self.rates if r.product == product]

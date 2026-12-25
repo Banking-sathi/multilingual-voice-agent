@@ -10,14 +10,15 @@ SLOW, NORMAL = "slow", "normal"
 
 _SPEAK = re.compile(
     r"\b(speak\w*|talk\w*|say\w*|bol\w*|baat|batao|bataiye|bataiyega|voice|slower|slowly)\b"
-    r"|बोल|बात|बता|कह",
+    r"|बोल|बात|बता|कह|सांग|ਬੋਲ|ਦੱਸ|ਗੱਲ|બોલ|કહ|વાત|বল|কথা|பேச|சொல்|మాట్లాడ|చెప్ప|ಮಾತ|ಹೇಳ",
     re.I,
 )
 # "Jaldi batao" is about waiting; only the act of speaking counts for faster or too fast.
 _VOICE = re.compile(r"\b(speak\w*|talk\w*|bol\w*|voice)\b|बोल", re.I)
 _SLOW = re.compile(
     r"\b(slow|slowly|slower|dheere|dhire|dhere|aahista|ahista|aaraam se|aram se|aaram se)\b"
-    r"|धीरे|धीमे|आहिस्ता|आराम से|स्लो",
+    r"|धीरे|धीमे|आहिस्ता|आराम से|स्लो"
+    r"|हळू|सावकाश|ਹੌਲੀ|ધીમે|ધીરે|আস্তে|ধীরে|மெதுவா|నెమ్మది|మెల్లగా|ನಿಧಾನ|ಮೆಲ್ಲಗೆ",
     re.I,
 )
 _SLOW_DOWN = re.compile(r"\bslow(?:er)? down\b|\btoo fast\b", re.I)

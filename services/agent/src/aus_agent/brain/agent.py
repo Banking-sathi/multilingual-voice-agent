@@ -17,7 +17,14 @@ from aus_agent.bank_client import BankClient
 from aus_agent.brain.llm import ChatLLM
 from aus_agent.brain.prompt import call_note, kb_numbers, system_prompt
 from aus_agent.clarity import ASKED_ALREADY_NOTE, asks_to_repeat
-from aus_agent.language import LanguageTracker, ReplyLanguage, from_preference, is_preview
+from aus_agent.language import (
+    LanguageTracker,
+    ReplyLanguage,
+    from_preference,
+    heard_language,
+    is_preview,
+    written_language,
+)
 from aus_agent.pace import NOTES, pace_request
 from aus_agent.safety.grounding import FALLBACK_EN, Grounding, normalise, split_sentences
 from aus_agent.safety.redaction import redact
@@ -32,8 +39,7 @@ from aus_shared.tools import ToolName, ToolStage
 MAX_TOOL_ROUNDS = 6
 
 # The Hinglish greeting opens every call. Its middle line invites the preview languages
-# (decision 85). A caller whose record names a preview language hears the English one,
-# machine-translated.
+# (decision 85). A caller whose record names a preview language hears it in that language.
 # The bank's own sample calls open with a welcome and tell the caller that the call is recorded
 # (organiser pack, decision 94). We keep a transcript and an audit trail, not audio, so the
 # line says a record is kept.
@@ -85,9 +91,9 @@ KEYPAD_OVER = ("VERIFICATION_LOCKED", "PENDING_EXPIRED")  # this entry cannot be
 
 
 def is_readback(tool: ToolName, result: ToolResult) -> bool:
-    """A read-back is never translated: in a preview language the caller hears the bank's own
-    words for the action they are agreeing to (decision 85). "Already done" is also `ok`, but it
-    has no sentence and nothing to agree to: the LLM answers it."""
+    """A read-back is played exactly as the bank wrote it, in every language (decision 135).
+    "Already done" is also `ok`, but it has no sentence and nothing to agree to: the LLM answers
+    it."""
     ok = tool is ToolName.PREPARE_CARD_ACTION and result.status is ResultStatus.OK
     return ok and bool(result.say)
 
@@ -226,7 +232,10 @@ class TextAgent:
         self.state.last_user_transcript = red.text
         self.state.last_keypad_digit = None
         first_turn = self.state.detected_language is None
-        if self.lang.observe(red.text) or first_turn:
+        # Typed, not heard: the script stands in for the language a caller would be heard in.
+        code = written_language(red.text)
+        heard = heard_language(code, 1.0, red.text, self.lang.current) if code else None
+        if self.lang.observe(red.text, heard) or first_turn:
             self._use_language()
             self.messages.append({"role": "system", "content": self.lang.note})
             await self.bank.event(self.call_id, "language.set", {"language": self.lang.current})

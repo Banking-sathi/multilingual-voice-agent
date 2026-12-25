@@ -14,7 +14,7 @@
 import re
 from dataclasses import dataclass, field
 
-from aus_agent.safety.numbers import ascii_digits
+from aus_agent.safety.numbers import NATIVE_MONTHS, ascii_digits
 
 SECRET_WORDS = (
     r"otp|o\.t\.p|one[- ]time (?:code|password)|pin|m-?pin|upi pin|cvv|cvc|password|passcode"
@@ -41,9 +41,16 @@ _SECRET_AFTER = re.compile(
 _DIGIT_WORD = (
     r"(?:zero|one|two|three|four|five|six|seven|eight|nine|double|triple"
     r"|shunya|ek|do|teen|char|chaar|paanch|panch|chhe|chhah|saat|aath|nau"
-    r"|शून्य|ज़ीरो|जीरो|एक|दो|तीन|चार|पांच|पाँच|छह|छः|छे|सात|आठ|नौ|\d)"
+    r"|शून्य|ज़ीरो|जीरो|एक|दो|तीन|चार|पांच|पाँच|छह|छः|छे|सात|आठ|नौ|दोन|पाच|सहा|नऊ"
+    # Punjabi, Gujarati, Bengali, Tamil, Telugu, Kannada
+    r"|ਸਿਫ਼ਰ|ਜ਼ੀਰੋ|ਇੱਕ|ਦੋ|ਤਿੰਨ|ਚਾਰ|ਪੰਜ|ਛੇ|ਸੱਤ|ਅੱਠ|ਨੌਂ|ਨੌ"
+    r"|શૂન્ય|એક|બે|ત્રણ|ચાર|પાંચ|સાત|આઠ|નવ|છ"
+    r"|শূন্য|এক|দুই|তিন|চার|পাঁচ|ছয়|ছয়|সাত|আট|নয়|নয়"
+    r"|பூஜ்யம்|பூஜ்ஜியம்|ஒன்று|ஒன்னு|இரண்டு|ரெண்டு|மூன்று|மூணு|நான்கு|நாலு|ஐந்து|அஞ்சு|ஆறு|ஏழு|எட்டு|ஒன்பது"
+    r"|సున్నా|ఒకటి|రెండు|మూడు|నాలుగు|ఐదు|ఆరు|ఏడు|ఎనిమిది|తొమ్మిది"
+    r"|ಸೊನ್ನೆ|ಒಂದು|ಎರಡು|ಮೂರು|ನಾಲ್ಕು|ಐದು|ಆರು|ಏಳು|ಎಂಟು|ಒಂಬತ್ತು|\d)"
 )
-_WORDED = rf"{_DIGIT_WORD}(?:[\s,-]+{_DIGIT_WORD}){{2,}}(?![\w\u0900-\u097f])"
+_WORDED = rf"{_DIGIT_WORD}(?:[\s,-]+{_DIGIT_WORD}){{2,}}(?![\w\u0900-\u0dff])"
 _SECRET_WORDED = re.compile(
     rf"(?P<word>{SECRET_WORD})(?P<gap>[^\d]{{0,25}}?\s){_WORDED}", re.IGNORECASE
 )
@@ -62,17 +69,19 @@ _MONTHS = (
     r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?"
     r"|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
     r"|जनवरी|फ़रवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|सितम्बर|अक्टूबर|अक्तूबर"
-    r"|नवंबर|नवम्बर|दिसंबर|दिसम्बर"
-)
+    r"|नवंबर|नवम्बर|दिसंबर|दिसम्बर|"
+) + "|".join(re.split(r"[ /]", " ".join(NATIVE_MONTHS)))
 # "23 April 1987", "23rd of April, 87", "23/04/1987", "23-4-87", "April 23 1987".
 _DATE = re.compile(
     rf"\d{{1,2}}\s*(?:st|nd|rd|th)?\s*(?:of\s+)?(?:{_MONTHS})[\s,]*\d{{2,4}}"
     rf"|(?:{_MONTHS})\s+\d{{1,2}}(?:st|nd|rd|th)?[\s,]+\d{{2,4}}"
+    rf"|\d{{4}}[\s,]*(?:{_MONTHS})\s+\d{{1,2}}"  # the year first, as in Tamil
     r"|\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{2,4}",
     re.IGNORECASE,
 )
 _BIRTH = re.compile(
-    r"(?<![A-Za-z])(?:dob|d\.o\.b|birth|born|janm|janam|paida|जन्म|जनम|पैदा)(?![A-Za-z])",
+    r"(?<![A-Za-z])(?:dob|d\.o\.b|birth|born|janm|janam|paida|जन्म|जनम|पैदा"
+    r"|ਜਨਮ|જન્મ|জন্ম|பிறந்த|பிறப்பு|పుట్టిన|జన్మ|ಹುಟ್ಟಿದ|ಜನ್ಮ)(?![A-Za-z])",
     re.IGNORECASE,
 )
 # Strict mode: any 4 to 8 digits, spoken in groups or one by one ("4 8 2 1", "23 04 1987").

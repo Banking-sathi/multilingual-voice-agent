@@ -7,9 +7,10 @@ another core language, never on one borrowed word. Hinglish gets Hinglish. Serve
 sentences use Hindi for Hindi and Hinglish callers.
 
 Preview languages: Marathi, Punjabi, Tamil, Telugu, Bengali, Gujarati and Kannada (decision 85).
-The call moves to one only when the caller asks for it by name ("Tamil mein baat karo") or the
+The call moves to one when the caller asks for it by name ("Tamil mein baat karo"), when they
+simply speak it (`voice/ear.py` hears it, `heard_language` decides; decision 136), or when the
 bank's record says it is the customer's preferred language. Speech-to-text, the language the
-voice speaks, the LLM's replies and the server's sentences (machine-translated) all follow. The
+voice speaks, the LLM's replies and the server's sentences all follow. The
 voice itself never changes: the call's one female voice speaks every language (measured 15 Dec:
 as clear as each language's own Sarvam voice). Once in a preview
 language, the call leaves it when the caller names another language, or when two everyday Hindi
@@ -17,8 +18,8 @@ words show the caller has gone back to Hindi (checked in Devanagari, whatever sc
 in). Naming is the dependable way out: speech-to-text set to Tamil, Telugu, Kannada or Marathi
 often rewrites spoken Hindi into that language (measured 25 Dec), so no Hindi word is left to
 find. For the same reason a name needs no request word beside it there (decision 109).
-Sarvam's own language label is never used to switch
-(Step 0 benchmark: it was right for 4 of 11 lines in other languages).
+The language label of the realtime speech-to-text is never used to switch (Step 0 benchmark: it
+was right for 4 of 11 lines in other languages). The one-shot service names it far better.
 Malayalam and Odia are not offered yet (Odia speech failed a round-trip check on 15 Dec).
 """
 
@@ -153,13 +154,20 @@ _ANY_WORD = re.compile(r"\S+")
 _TOKEN = re.compile(r"[\w'\u0900-\u0963\u0966-\u0dff]+")  # Indian vowel signs are not \w
 
 _PREVIEW_NOTE = (
-    "The caller asked for {name}, which you speak. Reply in {name}, written in {script} "
-    "script. Keep banking terms in English, in Latin script: account, balance, debit card, "
-    "credit card, FD, EMI, loan, block, reference number. Write every number in digits 0-9. "
-    "A `say` text is written by the bank, in {name} or partly in English: speak it exactly as "
-    "given. {name} is a preview language: for a yes or no to a read-back, the caller can also "
-    "press 1 for yes or 2 for no."
+    "The caller is speaking {name}, which you speak. Reply in {name}, written in {script} "
+    "script, the way a polite bank employee talks on the phone: everyday spoken words, not "
+    "book language, and the respectful form of address.{form} Keep banking terms in English, "
+    "in Latin script: account, balance, debit card, credit card, FD, EMI, loan, interest rate, "
+    "block, reference number. Write every number in digits 0-9, and give a card or account by "
+    'its "last digits", not as "ending". A `say` text is written by the bank: speak it exactly '
+    "as given."
 )
+# The voice is a woman's. Tamil, Telugu, Kannada and Bengali verbs do not show it.
+_FEMALE_FORM = {
+    "Marathi": ' You are a woman: "मी सांगते", "मी बघते", "मी करू शकते".',
+    "Punjabi": ' You are a woman: "ਮੈਂ ਦੱਸਦੀ ਹਾਂ", "ਮੈਂ ਦੇਖ ਰਹੀ ਹਾਂ", "ਮੈਂ ਕਰ ਸਕਦੀ ਹਾਂ".',
+    "Gujarati": ' You are a woman: "હું જોઈ રહી છું", "હું કરી શકું છું".',
+}
 NOTES = {
     ReplyLanguage.ENGLISH: "The caller is speaking English. Reply in English.",
     ReplyLanguage.HINDI: "The caller is speaking Hindi. Reply in Hindi (Devanagari), keeping "
@@ -167,7 +175,10 @@ NOTES = {
     ReplyLanguage.HINGLISH: "The caller is speaking Hinglish. Reply in Hinglish: Hindi in "
     'Devanagari with banking terms in English. Never write Hindi in Latin letters ("aap", '
     '"hai"), even when the caller\'s words are written that way.',
-} | {lang: _PREVIEW_NOTE.format(name=p.name, script=p.script) for lang, p in PREVIEW.items()}
+} | {
+    lang: _PREVIEW_NOTE.format(name=p.name, script=p.script, form=_FEMALE_FORM.get(p.name, ""))
+    for lang, p in PREVIEW.items()
+}
 
 
 def detect(text: str) -> ReplyLanguage | None:
@@ -230,7 +241,14 @@ _REPLY_WORDS = _word_set(
     "welcome go ahead ji jee haan han haa ha hmm hm nahi nahin achha accha acha theek thik hai "
     "shukriya dhanyavaad dhanyavad bas a um uh "
     "जी हाँ हां हा ना नहीं नही अच्छा ठीक है हम्म ओके सही बस धन्यवाद शुक्रिया सर मैडम यस नो थैंक यू "
-    "थैंक्स प्लीज हेलो हैलो बाय"
+    "थैंक्स प्लीज हेलो हैलो बाय "
+    "हो होय बरं "
+    "ਹਾਂ ਜੀ ਠੀਕ ਹੈ ਅੱਛਾ ਧੰਨਵਾਦ ਨਹੀਂ ਸ਼ੁਕਰੀਆ "
+    "ஆம் ஆமாம் ஆமா சரி சரிங்க ஓகே நன்றி ரொம்ப மிக்க இல்லை வேண்டாம் ஹலோ வணக்கம் "
+    "అవును సరే సరేనండి ఓకే ధన్యవాదాలు చాలా థాంక్స్ వద్దు లేదు హలో నమస్కారం అండి "
+    "হ্যাঁ আচ্ছা ঠিক আছে ধন্যবাদ অনেক না হ্যালো নমস্কার "
+    "હા ના ઠીક છે બરાબર સારું આભાર ખૂબ હેલો નમસ્તે "
+    "ಹೌದು ಸರಿ ಓಕೆ ಧನ್ಯವಾದ ಧನ್ಯವಾದಗಳು ತುಂಬಾ ಬೇಡ ಇಲ್ಲ ಹಲೋ ನಮಸ್ಕಾರ"
 )
 # Words of a goodbye, on top of those: they never mean the caller has more to ask.
 _GOODBYE_WORDS = _REPLY_WORDS | _word_set(
@@ -238,14 +256,23 @@ _GOODBYE_WORDS = _REPLY_WORDS | _word_set(
     "am i'm done enough later now for the your kuch aur nahi itna hi tha aapka aapko aap bhi "
     "din shubh rahe rahiye phir milte hain alvida tata namaste namaskar "
     "कुछ और नहीं इतना ही था आपका आपको आप भी दिन शुभ रहे हो के लिए फिर मिलते हैं अलविदा टाटा नमस्ते "
-    "नमस्कार बहुत अब रखता रखती हूँ हूं फ़ोन फोन बाद में बात करते"
+    "नमस्कार बहुत अब रखता रखती हूँ हूं फ़ोन फोन बाद में बात करते "
+    # "Nothing else", "that's all", "good day", "I'll hang up" in the preview languages
+    "काही आणखी दुसरं एवढंच एवढेच नको नाही बास तुमचा तुम्हाला दिवस जावो ठेवते ठेवतो "
+    "ਹੋਰ ਕੁਝ ਬੱਸ ਇੰਨਾ ਹੀ ਤੁਹਾਡਾ ਦਿਨ ਵੀ ਰੱਖਦਾ ਰੱਖਦੀ ਹਾਂ ਬਾਏ "
+    "வேற வேறு எதுவும் ஒன்றும் ஒண்ணும் அவ்வளவுதான் அவ்ளோதான் போதும் உங்களுக்கும் இனிய நாள் பை வைக்கிறேன் "
+    "ఇంకేమీ ఇంకేం ఇంకా ఏమీ అంతే అంతేనండి చాలు మీకు కూడా శుభ దినం బై పెట్టేస్తాను ఉంటాను "
+    "আর কিছু লাগবে নেই এটুকুই ব্যাস আপনারও দিন শুভ হোক বাই রাখছি রাখি "
+    "બીજું કંઈ નહીં નથી બસ એટલું જ તમારો દિવસ શુભ રહે પણ બાય મૂકું છું આવજો "
+    "ಬೇರೆ ಏನೂ ಅಷ್ಟೇ ಅಷ್ಟೆ ಸಾಕು ನಿಮಗೂ ಶುಭ ದಿನ ಬೈ ಇಡುತ್ತೇನೆ"
 )
 _NOTHING_MORE = _word_set("no not nothing nahi nahin नहीं नही")
 
 
 _GOODBYE = _word_set(
     "bye goodbye byebye thanks thank dhanyavaad dhanyavad shukriya alvida tata "
-    "बाय धन्यवाद शुक्रिया अलविदा टाटा थैंक थैंक्स நன்றி ధన్యవాదాలు ধন্যবাদ આભાર ಧನ್ಯವಾದ ಧನ್ಯವಾದಗಳು ਧੰਨਵਾਦ"
+    "बाय धन्यवाद शुक्रिया अलविदा टाटा थैंक थैंक्स பை బై বাই બાય આવજો ಬೈ ਬਾਏ "
+    "நன்றி ధన్యవాదాలు ধন্যবাদ આભાર ಧನ್ಯವಾದ ಧನ್ಯವಾದಗಳು ਧੰਨਵਾਦ"
 )
 
 
@@ -263,7 +290,11 @@ def content_words(transcript: str, ignore: frozenset[str] = _REPLY_WORDS) -> lis
 _WAIT = re.compile(
     r"\b(?:wait|hold on|one more|just a (?:minute|second|moment|sec)|(?:one|ek|1) "
     r"(?:minute|min|second|sec|moment)|ruko|rukiye|rukiyega|rukna|suno|suniye|actually)\b"
-    r"|रुको|रुकिए|रुकिये|रुकना|सुनो|सुनिए|(?:एक|1) (?:मिनट|सेकंड|सेकेंड|minute|second)",
+    r"|रुको|रुकिए|रुकिये|रुकना|सुनो|सुनिए|(?:एक|1) (?:मिनट|सेकंड|सेकेंड|minute|second)"
+    r"|थांबा|(?:एक|1) मिनिट|ਰੁਕੋ|ਰੁਕਿਓ|(?:ਇੱਕ|ਇਕ|1) ਮਿੰਟ|ઊભા રહો|થોભો|(?:એક|1) મિનિટ"
+    r"|দাঁড়ান|একটু ধরুন|(?:এক|1) মিনিট|காத்திரு|இருங்க|(?:ஒரு|1) (?:நிமிட|நிமிஷ)"
+    r"|ఆగండి|ఉండండి|(?:ఒక్క|ఒక|1) నిమిష|ತಡೆಯಿರಿ|ಇರಿ(?!ಸ)|(?:ಒಂದು|1) ನಿಮಿಷ"
+    r"|(?:ஒரு|ఒక్క|ఒక|এক|એક|ಒಂದು|ਇੱਕ|एक) (?:minute|second)\b",
     re.I,
 )
 _LISTEN = re.compile(r"\b(?:suno|suniye|actually|one more)\b|सुनो|सुनिए", re.I)
@@ -370,6 +401,73 @@ def _left_language(sentence: str, lang: ReplyLanguage) -> ReplyLanguage | None:
     return ReplyLanguage.ENGLISH if english else None
 
 
+# --- a language heard, not asked for ----------------------------------------------------------
+SURE = 0.9  # the speech service's own probability; a right answer is nearly always 0.95 or more
+# Languages people may try that we do not speak yet: said politely, once.
+NOT_OFFERED = {"ml-IN": "Malayalam", "od-IN": "Odia", "as-IN": "Assamese"}
+# Marathi, Punjabi and Gujarati share many words with Hindi, and a Hindi speaker from there has
+# their accent. So one of these everyday words, which Hindi does not have, must be in the line.
+_OWN_WORDS = {
+    ReplyLanguage.MARATHI: _word_set(
+        "आहे आहेत आहात मला माझा माझी माझे माझं माझ्या तुम्ही तुमचा तुमची तुमचे काय किती कसे कसं कसा कधी "
+        "सांगा करा करायचं करायचे पाहिजे हवा हवी हवे हवंय नाही झाला झालं झाली झाले आणि च्या चा ची चे चं "
+        "हरवलं हरवले शकता"
+    ),
+    ReplyLanguage.PUNJABI: _word_set(
+        "ਦਾ ਦੀ ਦੇ ਦੀਆਂ ਨੂੰ ਮੈਨੂੰ ਵਿੱਚ ਵਿਚ ਕਿੰਨਾ ਕਿੰਨੀ ਕਿੰਨੇ ਦੱਸੋ ਦੱਸ ਤੁਸੀਂ ਤੁਹਾਡਾ ਚਾਹੀਦਾ ਚਾਹੀਦੀ ਕਿਵੇਂ ਕਦੋਂ ਗੁੰਮ "
+        "ਸਕਦੇ ਸਕਦੀ ਜਾਣਨਾ ਨਾਲ ਤੋਂ ਹੁਣ ਕਿੱਥੇ ਹੈਗਾ ਸੀ"
+    ),
+    ReplyLanguage.GUJARATI: _word_set(
+        "છે છો છું મને મારું મારો મારી મારા શું કેટલું કેટલો કેટલા કેટલી ક્યારે કેવી કેમ જોઈએ તમે તમારું નું "
+        "નો ની માટે અને આપો કહો થઈ ગયું ગયો ખોવાઈ કરવું"
+    ),
+}
+
+
+def heard_language(
+    code: str, probability: float, transcript: str, current: ReplyLanguage
+) -> ReplyLanguage | None:
+    """Should the call move to the language one line was spoken in? `code` and `probability` are
+    the speech service's, `transcript` its words for that line.
+
+    Into a preview language: it is sure, and the words agree. Back to English or Hindi: a whole
+    sentence of it, because a Tamil speaker also says "debit card" and "okay, thank you"."""
+    if probability < SURE:
+        return None
+    words = _TOKEN.findall(transcript)
+    lang = next((p for p in PREVIEW if p.value == code), None)
+    if lang is not None:
+        if lang is current or len(words) < (3 if is_preview(current) else 2):
+            return None
+        if sounds_hindi(transcript):
+            return None  # Hindi, written in the neighbour's script
+        own = _OWN_WORDS.get(lang)
+        return lang if own is None or own & set(words) else None
+    if not is_preview(current) or code not in ("en-IN", "hi-IN"):
+        return None
+    detected = detect(transcript)
+    if len(content_words(transcript)) < 3:
+        return None
+    if code == "en-IN":
+        latin = set(re.findall(r"[a-z']+", transcript.lower()))
+        english = detected is ReplyLanguage.ENGLISH and bool(latin & _ENGLISH_GRAMMAR)
+        return ReplyLanguage.ENGLISH if english else None
+    near = current in _OWN_WORDS
+    hindi = sounds_hindi(transcript) if near else bool(set(words) & HINDI_GRAMMAR)
+    return (detected or ReplyLanguage.HINDI) if hindi else None
+
+
+def written_language(text: str) -> str | None:
+    """For typed lines (chat and evals): the code the speech service would have named, read from
+    the script and, for Marathi, the words."""
+    for lang, p in PREVIEW.items():
+        if p.chars and re.search(f"[{p.chars}]", text):
+            return lang.value
+    if len(_OWN_WORDS[ReplyLanguage.MARATHI] & set(_TOKEN.findall(text))) >= 2:
+        return ReplyLanguage.MARATHI.value
+    return None
+
+
 def from_preference(value: str | None) -> ReplyLanguage | None:
     """A preview language from the bank's preferred_language ('ta-IN', 'ta', 'tamil');
     None for core languages and anything unknown, which keep today's Hinglish start."""
@@ -391,11 +489,12 @@ class LanguageTracker:
         if is_preview(initial):
             self.seen.add(initial.value)
 
-    def observe(self, transcript: str) -> bool:
-        """Update from a caller utterance. Returns True when the reply language changed."""
+    def observe(self, transcript: str, heard: ReplyLanguage | None = None) -> bool:
+        """Update from a caller utterance. Returns True when the reply language changed. `heard`
+        is another language they were heard speaking; one they ask for by name comes first."""
         asked = requested(transcript, self.current)
-        if asked is not None:
-            new = asked
+        if asked is not None or heard is not None:
+            new = asked or heard
         elif is_preview(self.current):
             # Left on request, or when the caller is plainly speaking Hindi again (live call,
             # 24 Dec: Hindi questions were answered in Telugu because they arrived in its script).

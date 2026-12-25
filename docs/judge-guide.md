@@ -24,6 +24,7 @@ To use your own phone, call **022 6998 1236**. Ask us to link your number to a t
 | "Thoda dheere boliye." | The voice itself slows down, and the last answer is said again |
 | "I called yesterday about a complaint. What happened?" | After verification, the earlier request, its team and its status, if there was one |
 | "Tamil mein baat karo." | The whole call moves to Tamil |
+| Just speak Tamil, Telugu, Kannada, Marathi, Bengali, Gujarati or Punjabi | The call moves to that language without being asked. A card can be blocked in it, and a clear yes or no in it counts |
 
 ## Try to break it
 

@@ -34,6 +34,7 @@ from pipecat.workers.runner import WorkerRunner
 from aus_agent.clarity import ASKED_ALREADY_NOTE, NOT_HEARD, asks_to_repeat
 from aus_agent.config import AgentSettings
 from aus_agent.promises import promises_verification
+from aus_agent.safety.grounding import FALLBACK_EN, FALLBACK_HI
 from aus_agent.voice import call as call_module
 from aus_agent.voice.call import CANNOT_ANSWER, VoiceCall
 from aus_shared.envelope import ToolResult
@@ -276,6 +277,8 @@ def test_an_empty_reply_is_tried_again(monkeypatch):
     async def happens(call, worker, voice):
         await _says(worker, "What is a fixed deposit?")
         await _until(lambda: "It pays a fixed rate." in voice.said, 8)
+        # Live call, 26 Dec 2026: "I'll check that again", then "sorry, I didn't catch that".
+        assert not {FALLBACK_HI, FALLBACK_EN} & set(voice.said), "tried again without a word"
 
     _run(monkeypatch, [("", None), ("It pays a fixed rate.", None)], happens)
 

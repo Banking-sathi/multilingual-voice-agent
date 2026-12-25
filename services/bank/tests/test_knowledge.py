@@ -135,6 +135,41 @@ async def test_zenith_and_zenith_plus_are_told_apart(said, fee, settings):
     assert [i["value"] for i in r.data["rates"]] == [fee]
 
 
+@pytest.mark.parametrize(
+    ("args", "fee"),
+    [
+        ({"product": "Vetta"}, "2999"),
+        ({"product": "Vetta card"}, "2999"),
+        ({"product": "card", "variant": "Vetta"}, "2999"),
+        ({"product": "Vita card"}, "2999"),  # as speech recognition writes it
+        ({"product": "वेटा"}, "2999"),
+        ({"product": "Altura Plus"}, "499"),
+        ({"product": "Zenith+"}, "4999"),
+        ({"product": "Janith card"}, "7999"),
+        ({"product": "LIT card"}, "0"),
+        ({"product": "ixigo"}, "0"),
+        ({"product": "Kosmo card"}, "0"),
+    ],
+)
+async def test_a_credit_card_is_found_by_its_name_alone(args, fee, settings):
+    """Eval run, 26 Dec 2026: "Vetta" without the word "credit" came back as not found, and the
+    caller was told we do not have the fee."""
+    r = await get_rate(ctx(settings), args)
+    assert r.status is ResultStatus.OK
+    assert [i["value"] for i in r.data["rates"]] == [fee]
+
+
+@pytest.mark.parametrize("product", ["Ananta", "Laksya card", "Vetta insurance", "Royale card"])
+async def test_a_name_without_a_credit_card_fee_gets_no_figure(product, settings):
+    r = await get_rate(ctx(settings), {"product": product})
+    assert r.reason is ReasonCode.NO_APPROVED_CONTENT and not r.facts
+
+
+async def test_a_card_name_inside_another_word_is_not_a_name(settings):
+    r = await get_rate(ctx(settings), {"product": "credit card eligibility"})  # not "LIT"
+    assert r.status is ResultStatus.NEEDS_CLARIFICATION
+
+
 async def test_card_fee_asks_which_card(settings):
     r = await get_rate(ctx(settings), {"product": "debit card annual fee"})
     assert r.status is ResultStatus.NEEDS_CLARIFICATION

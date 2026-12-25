@@ -7,11 +7,14 @@ from aus_bank.control.context import ToolContext
 from aus_bank.control.registry import tool
 from aus_bank.core import repository as repo
 from aus_bank.knowledge.store import (
+    CARD_FEE,
     NOT_IN_SHEET,
     SHEET_PRE_CLOSURE,
     RateRow,
+    is_named,
     parse_amount,
     parse_tenure_days,
+    plain_name,
     tenure_label,
 )
 from aus_shared.envelope import ReasonCode, ResultStatus, ToolResult
@@ -66,17 +69,12 @@ async def _callers_card(ctx: ToolContext, product: str, variants: set[str]) -> d
     if not held:
         return {"callers_card": "The caller holds no credit card."}
     names = " and ".join(h or "a card with no name on record" for h in held)
-    if any(_plus(h) in {_plus(v) for v in variants} for h in held if h):
+    if any(plain_name(h) in {plain_name(v) for v in variants} for h in held if h):
         return {"callers_card": f"The caller holds {names}. If they mean it, ask again with it."}
     return {
         "callers_card": f"The caller holds {names}. The rate sheet has no figure for it: if they "
         "mean their own card, say that and offer the cards team. Do not list other cards."
     }
-
-
-def _plus(text: str) -> str:
-    """'Zenith+' and 'zenith plus' are the same card name, however it was said or written."""
-    return re.sub(r"\s+", " ", text.lower().replace("+", " plus ")).strip()
 
 
 @tool(ToolName.GET_RATE)
@@ -93,6 +91,8 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         args = {"tenure": heard_words} | args | {"product": heard_words}
     asked = " ".join(str(args.get(k) or "") for k in ("product", "variant"))
     product = store.match_product(str(args.get("product") or "")) or store.match_product(asked)
+    if product is None and store.names_a_credit_card(asked):
+        product = CARD_FEE
     if NOT_IN_SHEET.search(asked) and not SHEET_PRE_CLOSURE.search(asked):
         product = None  # "personal loan" + "foreclosure": the sheet has no such figure
     if product is None:
@@ -105,21 +105,30 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     if SENIOR.search(variant_text) and "senior_citizen" in variants:
         rows = [r for r in rows if r.variant == "senior_citizen"]
     else:
-        said = _plus(variant_text)
+        said = plain_name(variant_text)
         named = [
             v
             for v in variants
             if v.lower()
             not in ("all", "regular", "individuals", "fixed", "floating", "senior_citizen")
-            and _plus(v) in said
+            and is_named(v, said)
         ]
         # "Zenith+" contains "Zenith": the longer name is the one the caller said.
-        named = [v for v in named if not any(v != o and _plus(v) in _plus(o) for o in named)]
+        named = [
+            v for v in named if not any(v != o and plain_name(v) in plain_name(o) for o in named)
+        ]
         # The LLM sometimes drops the "plus" and passes "Zenith". The caller's own words settle
         # it: the two cards have different fees (rehearsal, 24 Dec 2026).
-        heard = _plus(ctx.evidence.last_user_transcript or "")
+        heard = plain_name(ctx.evidence.last_user_transcript or "")
         named = [
-            next((o for o in variants if _plus(o) == f"{_plus(v)} plus" and _plus(o) in heard), v)
+            next(
+                (
+                    o
+                    for o in variants
+                    if plain_name(o) == f"{plain_name(v)} plus" and plain_name(o) in heard
+                ),
+                v,
+            )
             for v in named
         ]
         if named:

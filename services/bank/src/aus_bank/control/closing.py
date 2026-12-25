@@ -30,6 +30,9 @@ _WORDS = {
     "நன்றி", "போதும்", "பை",
     "ధన్యవాదాలు", "చాలు", "బై",
     "ಧನ್ಯವಾದ", "ಧನ್ಯವಾದಗಳು", "ಸಾಕು", "ಬೈ",
+    # "That's all" in each of them.
+    "एवढंच", "एवढेच", "बास", "ব্যাস", "এটুকুই", "அவ்வளவுதான்", "அவ்ளோதான்", "అంతే", "అంతేనండి",
+    "ಅಷ್ಟೇ", "ಅಷ್ಟೆ",
 }  # fmt: skip
 
 # Phrases, matched anywhere in the lowered text.
@@ -40,6 +43,8 @@ _PHRASES = (
     "rakhti hoon", "band kar", "itna hi", "kuch nahi", "aur kuch nahi",
     "बाद में", "फिर बात", "कॉल कट", "काट दो", "फ़ोन रख", "फोन रख", "रखता हूँ", "रखती हूँ",
     "इतना ही", "कुछ नहीं", "और कुछ नहीं", "बंद कर",
+    "ਇੰਨਾ ਹੀ", "ਇਨਾ ਹੀ", "ਹੋਰ ਕੁਝ ਨਹੀਂ", "એટલું જ", "બીજું કંઈ", "আর কিছু না", "আর কিছু লাগবে না",
+    "வேற எதுவும்", "வேறு எதுவும்", "ఇంకేమీ", "ఇంకేం", "ಬೇರೆ ಏನೂ", "दुसरं काही", "आणखी काही नाही",
 )  # fmt: skip
 
 # "Stop my card", "thanks, and what is my EMI date": banking words mean there is more to do,
@@ -60,6 +65,9 @@ _GOODBYE = re.compile(
 _TOKEN = re.compile(r"[\w'\u0900-\u0963\u0966-\u0dff]+")  # Indic vowel signs are not \w
 
 
+_PREVIEW_SCRIPT = re.compile(r"[\u0980-\u0dff]")  # Bengali to Sinhala
+
+
 def caller_is_done(text: str | None) -> bool:
     """True when the caller's last words close the call (or there were none at all)."""
     if text is None or not text.strip():
@@ -71,4 +79,8 @@ def caller_is_done(text: str | None) -> bool:
         return True
     if any(t.strip("'") in _WORDS for t in _TOKEN.findall(lowered)):
         return True
-    return classify_text(text) is Reply.NO  # "no" / "nahi" to "anything else?"
+    # "No" / "nahi" to "anything else?". In a preview language only a short one: we cannot read
+    # what a longer sentence goes on to ask.
+    if _PREVIEW_SCRIPT.search(text) and len(text.split()) > 5:
+        return False
+    return classify_text(text) is Reply.NO

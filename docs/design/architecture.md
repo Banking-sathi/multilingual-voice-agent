@@ -135,9 +135,11 @@ If server-side detection cuts callers off while they read out numbers, the fallb
 
 - Speech to text runs with `mode="codemix"`, so Hinglish comes out with Hindi in Devanagari and English in Latin script.
 - A small language tracker in code decides the reply language. It switches only on a substantive utterance in another language or an explicit request, never on a single borrowed word.
+- A caller who simply speaks one of the seven preview languages is moved to it without asking (decision 136). While they talk, up to four short pieces of their audio go to Sarvam's one-shot speech-to-text, which names the language and how sure it is. The call moves only at 0.9 or more and, for Marathi, Punjabi and Gujarati, only when the line has an everyday word that Hindi does not have. Keypad entry, read-backs and the answers to them are never checked. `LANGUAGE_DETECTION=false` turns this off.
+- The bank's sentences and the agent's fixed lines are written out in all seven languages (decision 135). Machine translation is only for what is left, such as an English sentence from the LLM on a Tamil call.
 - In a preview language, naming another language is enough to switch, because speech-to-text often rewrites the caller's Hindi into that language. Each reply is checked against the call's language before it is spoken (decision 109).
 - The LLM writes Hindi in Devanagari, English in Latin script and every number in digits. Sarvam's voices lose quality on romanised Hindi.
-- The reply language sets the voice's language code. English, Hindi and Hinglish are the benchmarked tier; other Sarvam languages are best-effort.
+- The reply language sets the voice's language code. English, Hindi and Hinglish are the benchmarked tier; the seven others are a preview.
 
 ## Knowledge answers
 

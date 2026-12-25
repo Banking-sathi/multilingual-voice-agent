@@ -75,7 +75,7 @@ from aus_agent.language import (
 )
 from aus_agent.pace import NOTES as PACE_NOTES
 from aus_agent.pace import SLOW, pace_request
-from aus_agent.safety.grounding import FALLBACK_EN, Grounding, normalise
+from aus_agent.safety.grounding import Grounding, normalise
 from aus_agent.safety.redaction import Redaction
 from aus_agent.services import (
     PHONE_SAMPLE_RATE,
@@ -91,6 +91,7 @@ from aus_agent.tools import SPECS, specs_for_stage
 from aus_agent.translate import translator_for
 from aus_agent.turn_state import TurnState
 from aus_agent.voice.cost import Usage, cost_parts
+from aus_agent.voice.ear import LanguageEar
 from aus_agent.voice.processors import (
     GOODBYE,
     HANDOVER,
@@ -129,6 +130,14 @@ FILLERS = {
 REOPENED_NOTE = (
     "The caller spoke during the goodbye and has more to ask, so the call continues. Answer what "
     "they say now. Do not mention the goodbye."
+)
+NOT_OFFERED_NOTE = (
+    "The caller is speaking {}, which is not available yet. Say so in one short, simple sentence, "
+    "name two or three languages you do speak, and still help with what they asked if you can."
+)
+EMPTY_REPLY_NOTE = (
+    "Your reply was empty, and the caller is waiting. Answer their last words now, in one or two "
+    "short sentences."
 )
 # A silent caller (Pipecat's idle event, 15 s after the agent stops speaking). Twice "are you
 # there?", then a polite close. Before, nothing happened: the line stayed open in silence.
@@ -272,7 +281,6 @@ class VoiceCall:
         self._preparing = False  # a card action is being prepared: one read-back at a time
         self.usage = Usage()
         self._started_at: float | None = None
-        self._warm_task: asyncio.Task | None = None
         self.worker: PipelineWorker | None = None
         self.recognised = False
         self.interaction_id: str | None = None
@@ -287,6 +295,7 @@ class VoiceCall:
         self._readback_replayed = False
         self._hold_until = 0.0  # the caller asked us to wait
         self._line_failed = False
+        self._told_not_offered = False
         self._abandoned = False
         self._spoken_this_turn: list[str] = []  # server sentences played since the caller spoke
         # Transcript lines for the console, sent in order by one background task.
@@ -305,10 +314,6 @@ class VoiceCall:
             # The customer's record names a preview language: start the call in it.
             self.lang = LanguageTracker(preferred)
             self._use_language()
-            await self.translator.warm(
-                [GREETING[ReplyLanguage.ENGLISH], *FILLERS[ReplyLanguage.ENGLISH], FALLBACK_EN],
-                preferred,
-            )
         logger.info(
             f"Call {self.call_id}: interaction {self.interaction_id}, recognised={self.recognised}"
             f", language {self.lang.current.value}"
@@ -493,6 +498,7 @@ class VoiceCall:
                 transport.input(),
                 KeypadRouter(self),
                 stt,
+                LanguageEar(self),
                 InputRedaction(self),
                 user_agg,
                 llm,
@@ -542,8 +548,8 @@ class VoiceCall:
         self.state.readback_phase = self.state.transfer_phase = None
         self.state.begin_closing()
         self.worker.create_task(self._hang_up_anyway(), name="hang-up-fallback")
-        await self.speak(LINE_FAILED.get(self.lang.current, LINE_FAILED[ReplyLanguage.ENGLISH]),
-                         GOODBYE)  # fmt: skip
+        line = LINE_FAILED.get(self.lang.current, LINE_FAILED[ReplyLanguage.ENGLISH])
+        await self.speak(await self.localise(line), GOODBYE)
 
     def _count_calls(self, service: LLMService) -> None:
         """Note how many tools the LLM asked for together, before the first one runs. (Pipecat's
@@ -579,16 +585,8 @@ class VoiceCall:
         await asyncio.sleep(FILLER_AFTER)
         self._filler_task = None  # being said: no longer something to cancel
         turn = self._fillers_said
-        lines = FILLERS.get(self.lang.current)
-        if lines is None:  # preview language: only a filler already translated
-            cached = (
-                self.translator.cached(line, self.lang.current)
-                for line in FILLERS[ReplyLanguage.ENGLISH]
-            )
-            lines = [line for line in cached if line]
-        if not lines:
-            return
-        text = lines[turn % len(lines)]
+        lines = FILLERS.get(self.lang.current, FILLERS[ReplyLanguage.ENGLISH])
+        text = await self.localise(lines[turn % len(lines)])
         self._fillers_said, self._filler_last_time = turn + 1, True
         self.guard.add_server_sentence(text)
         self.note_agent_text(text)
@@ -711,8 +709,18 @@ class VoiceCall:
         await self.speak(await self.localise(text), GOODBYE)
 
     # --- events from processors ------------------------------------------------------
-    async def on_caller_words(self, red: Redaction) -> str | None:
-        """Returns a language note to add before this utterance, if any."""
+    def not_offered_note(self, language: str) -> str | None:
+        """Said once: the caller is speaking a language we do not have."""
+        if self._told_not_offered:
+            return None
+        self._told_not_offered = True
+        return NOT_OFFERED_NOTE.format(language)
+
+    async def on_caller_words(
+        self, red: Redaction, heard: ReplyLanguage | None = None
+    ) -> str | None:
+        """Returns a language note to add before this utterance, if any. `heard` is a language
+        they changed to without asking (voice/ear.py)."""
         if red.changed:
             await self.bank.event(
                 self.call_id,
@@ -745,7 +753,7 @@ class VoiceCall:
         self.state.last_words_at = time.monotonic()
         self._hold_until = time.monotonic() + HOLD_WAIT if asks_to_wait(red.text) else 0.0
         before = self.lang.current
-        changed = self.lang.observe(red.text) or self._first_words
+        changed = self.lang.observe(red.text, heard) or self._first_words
         self._first_words = False
         self._language_moved(before)
         self.state.detected_language = self.lang.current.value
@@ -795,10 +803,6 @@ class VoiceCall:
                 tts_switch(self.settings, now),
             )
             logger.info(f"Call {self.call_id}: speech moves to {now.value}")
-        if is_preview(now):  # ready before they are needed
-            self._warm_task = asyncio.create_task(
-                self.translator.warm([*FILLERS[ReplyLanguage.ENGLISH], FALLBACK_EN], now)
-            )
 
     async def in_call_language(self, sentence: str) -> str:
         """A checked LLM sentence, in the language of the call. Live call, 25 Dec 2026: the
@@ -915,9 +919,11 @@ class VoiceCall:
         if self._answered or self._tools_called_at >= began:
             return
         logger.warning(f"Call {self.call_id}: empty reply; trying once more")
-        await self.recover()
+        # Quietly: "I'll check that again" followed by "sorry, I didn't catch that" (live call,
+        # 26 Dec 2026) sounds lost, and nothing has been said yet that needs explaining.
+        await self.recover(EMPTY_REPLY_NOTE, quietly=True)
 
-    async def recover(self, note: str | None = None) -> None:
+    async def recover(self, note: str | None = None, quietly: bool = False) -> None:
         """The turn produced nothing the caller can hear: a blocked reply or an LLM error. Try
         once more by itself, then say so and offer a colleague. Before 24 Dec the caller heard
         "I'll check that again" and then silence, or nothing at all."""
@@ -930,7 +936,8 @@ class VoiceCall:
             if note:
                 await self.append_system(note)
             return
-        await self.speak(await self.localise(fallback_sentence(self.lang.current)))
+        if not quietly:
+            await self.speak(await self.localise(fallback_sentence(self.lang.current)))
         if note:
             await self.append_system(note, run_llm=True)
         else:

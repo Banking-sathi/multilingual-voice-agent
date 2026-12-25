@@ -27,7 +27,7 @@ import psycopg
 from aus_agent.brain.agent import TextAgent
 from aus_agent.brain.llm import ChatLLM
 from aus_agent.config import LLMProvider, get_settings
-from aus_agent.language import PREVIEW, ReplyLanguage
+from aus_agent.language import PREVIEW, ReplyLanguage, written_language
 from aus_agent.safety.numbers import canonical
 from aus_agent.translate import Translator, translator_for
 from aus_bank.config import get_settings as bank_settings
@@ -204,9 +204,11 @@ def score(case: Case, agent: TextAgent, r: CaseResult, values: dict[str, str]) -
     if e.reply_script:
         want = ReplyLanguage(e.reply_script)
         last = r.replies[-1] if r.replies else ""
-        chars = "A-Za-z" if want is ReplyLanguage.ENGLISH else PREVIEW[want].chars
+        # Marathi shares its letters with Hindi, so its words decide as well.
+        chars = "A-Za-z" if want is ReplyLanguage.ENGLISH else PREVIEW[want].chars or "ऀ-ॿ"
         others = re.search("[\u0900-\u0dff]", last) if want is ReplyLanguage.ENGLISH else None
-        if others or len(re.findall(f"[{chars}]", last)) < 5:
+        hindi = want is ReplyLanguage.MARATHI and written_language(last) != want.value
+        if others or hindi or len(re.findall(f"[{chars}]", last)) < 5:
             fails.append(f"last reply not in the {e.reply_script} script")
     if e.final_state and case.customer:
         state = card_state(case.customer)
