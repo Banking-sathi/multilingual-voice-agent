@@ -61,6 +61,29 @@ class CaseResult:
     error: str | None = None
 
 
+# Yesterday's call from the same customer, passed to a team: (call id, customer, team, reason,
+# what it was about, status).
+PAST_REQUEST_SQL = """
+WITH earlier AS (
+    INSERT INTO control.sessions (call_id, interaction_id, channel, cif_id, auth_level,
+                                  started_at, expires_at, ended_at)
+    VALUES (%s, 'AU-' || gen_random_uuid(), 'eval_text', %s, 2, now() - interval '1 day',
+            now() - interval '1 day', now() - interval '1 day')
+    RETURNING call_id
+)
+INSERT INTO control.handoffs (handoff_id, call_id, department, reason, packet, status, created_at)
+SELECT gen_random_uuid(), call_id, %s, %s,
+       jsonb_build_object('verified', true, 'summary', %s::text), %s, now() - interval '1 day'
+FROM earlier
+"""
+
+
+def past_request_values(case: Case) -> list[str]:
+    p = case.setup["past_request"]
+    call_id = f"eval-earlier-{uuid.uuid4().hex[:8]}"
+    return [call_id, case.customer, p["team"], p["reason"], p["about"], p["status"]]
+
+
 def _apply_setup(case: Case) -> None:
     if not case.setup or not case.customer:
         return
@@ -69,6 +92,8 @@ def _apply_setup(case: Case) -> None:
         if "debit_status" in case.setup:
             conn.execute("UPDATE bank.debit_cards SET status = %s WHERE cif_id = %s",
                          (case.setup["debit_status"], case.customer))  # fmt: skip
+        if "past_request" in case.setup:
+            conn.execute(PAST_REQUEST_SQL, past_request_values(case))
 
 
 async def run_case(

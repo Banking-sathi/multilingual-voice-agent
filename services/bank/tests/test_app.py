@@ -145,3 +145,13 @@ def test_demo_controls_open_only_with_their_own_setting(settings, sessions, audi
         settings.demo_open = demo_open
         with _client(settings, sessions, audit, raise_errors=False) as client:
             assert client.delete("/demo/faults", headers=remote).status_code == status
+
+
+def test_demo_page_shows_the_number_from_the_settings(monkeypatch):
+    monkeypatch.setenv("PLIVO_INBOUND_NUMBER", "+91 22 6998 1236")
+    get_settings.cache_clear()
+    try:
+        with TestClient(create_app()) as client:
+            assert client.get("/demo/line").json() == {"number": "+912269981236"}
+    finally:
+        get_settings.cache_clear()

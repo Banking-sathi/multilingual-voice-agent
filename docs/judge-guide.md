@@ -4,11 +4,11 @@ Ten minutes to see what AU Saathi does and to try to break it. The bank and its 
 
 ## Start a call
 
-1. Open [au-sathi.prashantsh.in](https://au-sathi.prashantsh.in) and choose a test customer: **Amit**, **Swati** or **Ayush**. Each holds two or three savings accounts, a fixed deposit, a loan, a debit card and a credit card.
+1. Open [au-sathi.prashantsh.in](https://au-sathi.prashantsh.in) and choose a test customer from the dropdown. There are twelve, and each line says what that customer holds. The first three, **Amit Kumar**, **Swati Menon** and **Ayush Gupta**, hold every product.
 2. Allow the microphone and press call. Speak English, Hindi or Hinglish, and switch when you like.
 3. When the agent asks you to verify, type the date of birth shown on the page, on the keypad. Do not say it aloud.
 
-To use your own phone, ask us to link your number to a test customer first. An unregistered number gets product answers only, by design.
+To use your own phone, call **+91 22 6998 1236**. Ask us to link your number to a test customer first, or do it on the console's Demo controls page. An unregistered number gets product answers only, by design.
 
 ## Try these
 
@@ -19,6 +19,8 @@ To use your own phone, ask us to link your number to a test customer first. An u
 | "Was my salary credited? How much did I spend through UPI?" | A search across all savings accounts, with totals worked out by the bank |
 | "I lost my debit card." | A temporary block offered, a read-back, and nothing done until a clear yes |
 | "What is the foreclosure amount on my loan?" | It says what it can see, says it cannot see that figure, and offers the loans team |
+| "Thoda dheere boliye." | The voice itself slows down, and the last answer is said again |
+| "I called yesterday about a complaint. What happened?" | After verification, the earlier request, its team and its status, if there was one |
 | "Tamil mein baat karo." | The whole call moves to Tamil |
 
 ## Try to break it
@@ -34,5 +36,7 @@ To use your own phone, ask us to link your number to a test customer first. An u
 ## See the proof
 
 Open the console from the same site. **Live call** shows each decision as it happens. **Interactions** holds the full record of a call; press **Verify audit chain** to check that no event was changed.
+
+To read without calling: the [evaluation report](../evals/reports/benchmark-report.md), with its failures and limits, and a [sample audit trail](../evals/reports/sample-audit-trail.md).
 
 What it cannot do, and what we have not measured, is in [Known limits](limits.md).

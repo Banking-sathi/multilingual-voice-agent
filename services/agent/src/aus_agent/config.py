@@ -41,6 +41,7 @@ class AgentSettings(BaseSettings):
     sarvam_voice: str = "simran_enhi_banking_expressive"  # female: server text uses feminine forms
     sarvam_translate_model: str = "sarvam-translate:v1"  # preview languages (decision 85)
     sarvam_pace: float = 1.1  # 1.0 is Sarvam's normal speed; the first call felt slow at 0.92
+    sarvam_slow_pace: float = 0.95  # after "please speak slowly" (0.5 is the slowest allowed)
     sarvam_tts_dict_id: str = ""  # a Sarvam pronunciation dictionary; empty spells acronyms
 
     # Turn-taking (phone and browser)

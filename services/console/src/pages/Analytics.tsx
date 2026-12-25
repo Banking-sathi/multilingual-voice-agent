@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type Traffic } from "../api";
 import { BarList, Empty, ErrorLine, Panel, Segmented, ThresholdNote, Tile, type Bar } from "../components/ui";
-import { department, humanise, language, ms, toolName } from "../format";
+import { department, humanise, intentName, language, ms, rupees, toolName } from "../format";
 import { useLive } from "../live";
 
 type Rows = Record<string, unknown>[];
 type Data = Record<string, Record<string, Rows>>;
-const PANELS = ["outcomes", "escalations", "verification", "actions", "language", "latency", "controls"];
+const PANELS = ["outcomes", "needs", "escalations", "verification", "actions", "language", "latency", "controls"];
 
 const num = (v: unknown) => (v === null || v === undefined ? 0 : Number(v));
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "n/a");
@@ -21,6 +21,15 @@ function mergeByLabel(bars: Bar[]): Bar[] {
   const by = new Map<string, number>();
   for (const b of bars) by.set(b.label, (by.get(b.label) ?? 0) + b.value);
   return [...by].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+}
+
+/** The need that most often ended with a person: where the agent should improve next. */
+function needsNote(rows: Rows): string {
+  const worst = [...rows].sort((a, b) => num(b.transferred) - num(a.transferred))[0];
+  const scope = "Recorded since 25 Dec 2026. One call can have several needs.";
+  return worst && num(worst.transferred)
+    ? `${scope} Most often passed to a person: ${intentName(String(worst.intent)).toLowerCase()} (${num(worst.transferred)} of ${num(worst.calls)}).`
+    : scope;
 }
 
 export function Analytics() {
@@ -51,6 +60,7 @@ export function Analytics() {
   const totals = (o?.totals?.[0] ?? {}) as Record<string, unknown>;
   const calls = num(totals.calls);
   const first = (data?.latency?.first_response?.[0] ?? {}) as Record<string, unknown>;
+  const cost = (data?.needs?.cost?.[0] ?? {}) as Record<string, unknown>;
   const perTurn = (data?.latency?.per_turn?.[0] ?? {}) as Record<string, unknown>;
 
   return (
@@ -97,6 +107,7 @@ export function Analytics() {
             <Tile value={pct(num(totals.contained), calls)} label="Kept with the agent" note="Not transferred" />
             <Tile value={ms(first.p50_ms as number | null)} label="First reply, median" note={`95th percentile ${ms(first.p95_ms as number | null)}`} />
             <Tile value={ms(perTurn.p50_ms as number | null)} label="Every reply, median" note={`${num(perTurn.turns)} replies measured`} />
+            <Tile value={rupees(cost.per_minute as number | null)} label="Cost a minute, estimated" note={`${num(cost.calls)} calls, list prices`} />
           </div>
 
           <div className="analytics-grid">
@@ -104,6 +115,14 @@ export function Analytics() {
               <BarList
                 bars={(o?.dispositions ?? []).map((r) => ({ label: humanise(String(r.disposition)), value: num(r.calls) }))}
               />
+            </Panel>
+
+            <Panel title="What callers wanted">
+              <BarList
+                bars={(data.needs.by_intent ?? []).map((r) => ({ label: intentName(String(r.intent)), value: num(r.calls) }))}
+                empty="No needs recorded yet"
+              />
+              <p className="chart-note">{needsNote(data.needs.by_intent ?? [])}</p>
             </Panel>
 
             <Panel title="Verification">

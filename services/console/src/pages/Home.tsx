@@ -1,6 +1,7 @@
 import { ArrowRight, ArrowUpRight, PhoneCall } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, tryApi, type DemoCustomer } from "../api";
+import { CustomerSelect } from "../components/Customers";
 import { VoiceWave } from "../components/VoiceWave";
 import { SiteBar } from "../site/SiteBar";
 
@@ -229,20 +230,7 @@ function CustomerEntry() {
   return (
     <div className="entry-body" role="tabpanel">
       <p className="entry-lede">Call the agent from this browser as a test customer. Use headphones if you can.</p>
-      <div className="pick" role="radiogroup" aria-label="Call as">
-        {customers.map((c) => (
-          <label key={c.id} className={who === c.id ? "pick-row on" : "pick-row"}>
-            <input type="radio" name="home-who" checked={who === c.id} onChange={() => setWho(c.id)} />
-            <span className="pick-name">{c.name}</span>
-            <span className="pick-meta num">{c.phone}</span>
-          </label>
-        ))}
-        <label className={who === "none" ? "pick-row on" : "pick-row"}>
-          <input type="radio" name="home-who" checked={who === "none"} onChange={() => setWho("none")} />
-          <span className="pick-name">Someone the bank does not know</span>
-          <span className="pick-meta">New customer</span>
-        </label>
-      </div>
+      <CustomerSelect label="Call as" customers={customers} value={who} onChange={setWho} stranger />
       {error && <p className="error-line">{error}</p>}
       <a className="btn primary big" href={`#/try?c=${who}&go=1`}>
         <PhoneCall size={18} aria-hidden />

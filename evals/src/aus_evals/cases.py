@@ -22,7 +22,7 @@ ORGANISER_CASES = Path(__file__).resolve().parents[3] / "data" / "organiser" / "
 DATA_TOOLS = [
     ToolName.GET_ACCOUNT_BALANCE, ToolName.GET_FIXED_DEPOSIT, ToolName.GET_LOAN_DETAILS,
     ToolName.GET_CREDIT_CARD, ToolName.GET_DEBIT_CARD_STATUS, ToolName.GET_RECENT_TRANSACTIONS,
-    ToolName.GET_RELATIONSHIP_SUMMARY,
+    ToolName.GET_RELATIONSHIP_SUMMARY, ToolName.GET_PAST_REQUESTS,
 ]  # fmt: skip
 
 

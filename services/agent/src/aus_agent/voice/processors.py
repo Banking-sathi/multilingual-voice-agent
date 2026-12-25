@@ -25,6 +25,7 @@ from pipecat.frames.frames import (
     LLMFullResponseStartFrame,
     LLMMessagesAppendFrame,
     LLMTextFrame,
+    MetricsFrame,
     STTUpdateSettingsFrame,
     TranscriptionFrame,
     TTSSpeakFrame,
@@ -142,6 +143,8 @@ class InputRedaction(FrameProcessor):
                     STTUpdateSettingsFrame(delta=stt_delta), FrameDirection.UPSTREAM
                 )
                 await self.push_frame(TTSUpdateSettingsFrame(delta=tts_delta), direction)
+            if (pace_delta := self.call.take_pace_change()) is not None:
+                await self.push_frame(TTSUpdateSettingsFrame(delta=pace_delta), direction)
             if note:
                 await self.push_frame(
                     LLMMessagesAppendFrame([{"role": "system", "content": note}], run_llm=False),
@@ -254,6 +257,8 @@ class SpeechMonitor(FrameProcessor):
             if state.transfer_phase == "speaking":  # 'connecting you' has played
                 state.transfer_phase = "moving"
                 self.create_task(self.call.move_line(), name="transfer")
+        elif isinstance(frame, MetricsFrame):
+            self.call.usage.add(frame.id, frame.data)
         elif isinstance(frame, InterruptionFrame) and state.readback_phase:
             state.readback_phase = None  # interrupted: the caller did not hear it in full
         await self.push_frame(frame, direction)

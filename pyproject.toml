@@ -66,6 +66,8 @@ phone = { cmd = "python -m aus_evals.phone_dev", help = "Phone endpoint on :8000
 plivo-link = { cmd = "python -m aus_evals.plivo_link", help = "Point the Plivo number at AU Saathi (dry run unless --yes)" }
 voices = { cmd = "python -m aus_evals.voices", help = "Write sample audio in several Sarvam voices to evals/audio/voices/" }
 eval-text = { cmd = "aus-eval", help = "Text-mode evals; add -- --provider google, --set, --case, -v" }
+report = { cmd = "python -m aus_evals.report", help = "Write evals/reports/benchmark-report.md from saved runs: -- --run <results.jsonl>" }
+audit-export = { cmd = "python -m aus_evals.audit_export", help = "Write a test call's audit trail to evals/reports/sample-audit-trail.md" }
 bank = { cmd = "uvicorn aus_bank.main:app --port 8001 --reload", help = "Run the bank service" }
 agent = { cmd = "uvicorn aus_agent.server:app --port 8000 --reload", help = "Run the agent service" }
 check = { sequence = ["lint", "test"], help = "Lint and unit tests" }

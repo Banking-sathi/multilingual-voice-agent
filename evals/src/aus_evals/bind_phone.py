@@ -86,7 +86,7 @@ def main() -> None:
     p.add_argument("phone", nargs="?", help="Indian mobile, any format")
     p.add_argument("--last-caller", action="store_true", help="use the last number that called")
     p.add_argument(
-        "--cif", default="CIF100012", help="demo customer (CIF100012, CIF100025 or CIF100031)"
+        "--cif", default="CIF100012", help="test customer; the console's dropdown lists them"
     )
     p.add_argument("--minutes", type=int, default=240, help="1-240, default 240")
     p.add_argument("--list", action="store_true", help="show live bindings")

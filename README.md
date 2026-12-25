@@ -6,7 +6,7 @@ Prototype for the AUreka hackathon, Use Case 3: an AI phone agent for AU Small F
 
 ## Status
 
-Working prototype, live at [au-sathi.prashantsh.in](https://au-sathi.prashantsh.in): phone and browser calls, 16 tools behind a control layer, an operations console, and evals that run the real language model. Start with the [judge guide](docs/judge-guide.md) and the [known limits](docs/limits.md).
+Working prototype, live at [au-sathi.prashantsh.in](https://au-sathi.prashantsh.in): phone and browser calls, 17 tools behind a control layer, an operations console, and evals that run the real language model. Start with the [judge guide](docs/judge-guide.md), the [evaluation report](evals/reports/benchmark-report.md), a [sample audit trail](evals/reports/sample-audit-trail.md) and the [known limits](docs/limits.md).
 
 | Date | Milestone |
 | --- | --- |
@@ -65,6 +65,7 @@ python -m uv run poe db-migrate        # create the schema in Supabase
 python -m uv run poe data              # build the bank data and knowledge base, load them
 python -m uv run poe chat              # talk to the agent in the terminal (needs an LLM key)
 python -m uv run poe eval-text         # the text benchmark (real LLM, tools and database)
+python -m uv run poe report -- --run <results.jsonl>   # write the evaluation report
 python -m uv run poe bank              # bank service on :8001
 python -m uv run poe agent             # agent service on :8000
 ```

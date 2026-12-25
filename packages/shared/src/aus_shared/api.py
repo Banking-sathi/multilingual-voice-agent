@@ -51,6 +51,8 @@ class SessionEndRequest(BaseModel):
     first_response_ms: int | None = None
     latency: dict[str, float] = Field(default_factory=dict)  # p50, p95, max (ms), turns
     languages: list[str] = Field(default_factory=list)
+    cost_inr: float | None = Field(default=None, ge=0)  # estimate from usage at list prices
+    cost_parts: dict[str, float] = Field(default_factory=dict)  # rupees by service
 
 
 class TurnRequest(BaseModel):

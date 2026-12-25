@@ -24,6 +24,7 @@ class ToolName(StrEnum):
     GET_DEBIT_CARD_STATUS = "get_debit_card_status"
     GET_RECENT_TRANSACTIONS = "get_recent_transactions"
     GET_RELATIONSHIP_SUMMARY = "get_relationship_summary"
+    GET_PAST_REQUESTS = "get_past_requests"
 
     # Verified stage: actions
     PREPARE_CARD_ACTION = "prepare_card_action"

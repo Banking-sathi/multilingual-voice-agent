@@ -34,6 +34,13 @@ SCRIPTS = {
                ("key", "{otp}"), ("say", "हाँ, कर दीजिए।"),
                ("say", "मेरा account {acc1_last4} का balance बताइए।")],
     "rate": [("say", "Ek saal ki FD par interest rate kitna hai?")],
+    # Each reply is the same length of text; the second and third must take longer to say.
+    "slow": [("say", "Ek saal ki FD par interest rate kitna hai?"),
+             ("say", "Thoda dheere boliye please."),
+             ("say", "Ek saal ki FD par interest rate kitna hai?")],
+    # The bank writes these answers itself: no second LLM call, no "one moment".
+    "direct": [("say", "Meri EMI kitni hai?"), ("key", "{dob}#"),
+               ("say", "Credit card ka bill kitna hai?"), ("say", "Meri FD kab mature hogi?")],
     "bye": [("say", "Ek saal ki FD par interest rate kitna hai?"),
             ("say", "Theek hai, baad mein baat karte hain. Bye.")],
     # The simulated call has no real Plivo call, so the transfer is refused: this checks the
@@ -51,12 +58,12 @@ async def main_async(args: argparse.Namespace) -> int:
         agent_app.state.bank = bank
         agent_app.state.call_channel = CallChannel.EVAL_AUDIO  # recorded as eval traffic
         agent_app.state.trust_unsigned = True  # the simulator cannot sign as Plivo
-        server = uvicorn.Server(uvicorn.Config(agent_app, port=PORT, log_level="warning",
+        server = uvicorn.Server(uvicorn.Config(agent_app, port=args.port, log_level="warning",
                                                ws="websockets"))  # fmt: skip
         serve = asyncio.create_task(server.serve())
         while not server.started:  # noqa: ASYNC110 - uvicorn exposes a flag, not an event
             await asyncio.sleep(0.1)
-        sim = PhoneSim(f"http://127.0.0.1:{PORT}", c.mobile, key)
+        sim = PhoneSim(f"http://127.0.0.1:{args.port}", c.mobile, key)
         try:
             greeting = await sim.connect()
             print(f"AGENT ({greeting.seconds:.1f}s audio): {greeting.transcript}\n")
@@ -100,6 +107,7 @@ def main() -> None:
     p = argparse.ArgumentParser(prog="voice-sim")
     p.add_argument("--script", choices=list(SCRIPTS), default="balance")
     p.add_argument("--customer", default="CIF100012")
+    p.add_argument("--port", type=int, default=PORT, help="another port to run two at once")
     raise SystemExit(asyncio.run(main_async(p.parse_args())))
 
 

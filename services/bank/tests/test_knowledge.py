@@ -150,3 +150,20 @@ async def test_the_callers_words_settle_a_dropped_plus(heard, passed, fee, setti
     c.evidence = TurnEvidence(last_user_transcript=heard)
     r = await get_rate(c, {"product": "credit card annual fee", "variant": passed})
     assert [i["value"] for i in r.data["rates"]] == [fee]
+
+
+@pytest.mark.parametrize(
+    ("heard", "figure"),
+    [
+        ("Zenith plus credit card ki annual fee kitni hai?", "4999"),
+        ("What is the FD rate for 1 year?", "6.35"),
+    ],
+)
+async def test_an_empty_lookup_uses_the_callers_words(heard, figure, settings):
+    """Eval run, 25 Dec 2026: get_rate came with no arguments and the caller was told the
+    fee is not available."""
+    c = ctx(settings)
+    c.evidence = TurnEvidence(last_user_transcript=heard)
+    r = await get_rate(c, {})
+    assert r.data["rates"][0]["value"] == figure
+    assert (await get_rate(ctx(settings), {})).status is ResultStatus.NOT_FOUND

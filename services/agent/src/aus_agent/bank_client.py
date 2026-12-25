@@ -76,6 +76,7 @@ class BankClient:
         first_response_ms: int | None = None,
         latency: dict[str, float] | None = None,
         languages: list[str] | None = None,
+        cost_parts: dict[str, float] | None = None,
     ) -> None:
         body = SessionEndRequest(
             call_id=call_id,
@@ -83,6 +84,8 @@ class BankClient:
             first_response_ms=first_response_ms,
             latency=latency or {},
             languages=languages or [],
+            cost_inr=round(sum(cost_parts.values()), 2) if cost_parts else None,
+            cost_parts=cost_parts or {},
         )
         r = await self._http.post("/session/end", json=body.model_dump(mode="json"))
         r.raise_for_status()

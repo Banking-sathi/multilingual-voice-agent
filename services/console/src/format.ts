@@ -55,12 +55,25 @@ const TOOLS: Record<string, string> = {
   get_debit_card_status: "Debit card status",
   get_recent_transactions: "Recent transactions",
   get_relationship_summary: "Relationship summary",
+  get_past_requests: "Earlier requests",
   prepare_card_action: "Prepare card action",
   confirm_card_action: "Confirm card action",
   request_step_up: "One-time code",
 };
 export const toolName = (t: string | undefined) => (t ? (TOOLS[t] ?? humanise(t)) : "");
 export const TOOL_IDS = Object.keys(TOOLS);
+
+const INTENTS: Record<string, string> = {
+  loan_and_emi: "Loan and EMI",
+  earlier_request: "Earlier request",
+  human_help: "Asked for a person",
+  unsupported_request: "Something we cannot do",
+  account_help_not_verified: "Account help, not verified",
+};
+export const intentName = (i: string) => INTENTS[i] ?? humanise(i);
+
+export const rupees = (n: number | null | undefined) =>
+  n === null || n === undefined ? "n/a" : `₹${n.toFixed(2)}`;
 
 const ACTIONS: Record<string, string> = {
   block_temporary: "Block temporarily",
@@ -95,3 +108,10 @@ export const dispositionName = (d: string | null) => (d ? humanise(d) : "In prog
 
 /** Seconds since an ISO time, for "ringing for 12 s" style labels. */
 export const since = (iso: string) => Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+
+/** "+912269981236" as people write it: +91 22 6998 1236, or +91 98765 43210 for a mobile. */
+export const phoneNumber = (n: string) => {
+  const d = n.replace(/\D/g, "");
+  if (d.length !== 12 || !d.startsWith("91")) return n;
+  return d[2] >= "6" ? `+91 ${d.slice(2, 7)} ${d.slice(7)}` : `+91 ${d.slice(2, 4)} ${d.slice(4, 8)} ${d.slice(8)}`;
+};

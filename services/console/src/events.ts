@@ -1,6 +1,6 @@
 // Audit events in plain words, with the verdict colour they carry on screen.
 import type { AuditEvent } from "./api";
-import { actionName, department, humanise, language, ms, toolName } from "./format";
+import { actionName, department, humanise, intentName, language, ms, toolName } from "./format";
 
 export type Verdict = "allow" | "deny" | "verify" | "info";
 
@@ -22,6 +22,8 @@ export function describe(e: AuditEvent): Described {
       return { title: "Call ended", detail: humanise(str(r.disposition)), verdict: "info" };
     case "language.set":
       return { title: `Reply language: ${language(str(r.language))}`, verdict: "info" };
+    case "intent.recognised":
+      return { title: `Caller's need: ${intentName(str(r.intent))}`, verdict: "info" };
     case "tool.requested":
       return { title: `${toolName(e.tool)} requested`, detail: argsLine(e.args_masked), verdict: "info" };
     case "policy.decided": {
@@ -31,7 +33,7 @@ export function describe(e: AuditEvent): Described {
       return { title: `${toolName(e.tool)} ${label}`, detail: e.reason ? humanise(e.reason) : undefined, verdict: v };
     }
     case "bank.called":
-      return { title: `Bank answered: ${toolName(e.tool)}`, detail: e.latency_ms ? ms(e.latency_ms) : undefined, verdict: "info" };
+      return { title: `Bank answered: ${toolName(e.tool)}`, detail: [str(r.source), e.latency_ms ? ms(e.latency_ms) : ""].filter(Boolean).join(" · ") || undefined, verdict: "info" };
     case "auth.challenged":
       return {
         title: Array.isArray(r.factors) && (r.factors as string[]).includes("otp") ? "One-time code sent" : "Verification asked",
@@ -106,6 +108,7 @@ function argsLine(args: Record<string, unknown> | undefined): string | undefined
 
 /** Events worth a line in the live decision feed (the rest are on the full timeline). */
 export const FEED_TYPES = new Set([
+  "intent.recognised",
   "call.started",
   "language.set",
   "policy.decided",

@@ -9,10 +9,12 @@ memory and written through to PostgreSQL, so a tool call reads its session witho
 
 import json
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any, Protocol
 
 from aus_bank.audit.writer import AuditWriter
 from aus_bank.control.context import Session
+from aus_bank.control.record import build_record
 from aus_bank.security.pii import InvalidMobile, PiiKeys, normalise_mobile
 from aus_bank.web_calls import desk as web_calls
 from aus_shared.api import SessionEndRequest, SessionStartRequest, SessionStartResponse
@@ -147,26 +149,49 @@ class PostgresSessionStore:
         if drain:  # every queued event is written before the call is closed
             await drain(session.interaction_id)
         async with self.pool.acquire() as conn, conn.transaction():
+            events = await conn.fetch(
+                "SELECT type, decision, result_summary FROM audit.events"
+                " WHERE interaction_id = $1 ORDER BY seq",
+                session.interaction_id,
+            )
+            caller_turns = await conn.fetchval(
+                "SELECT count(*) FROM audit.turns WHERE interaction_id = $1 AND speaker = 'caller'",
+                session.interaction_id,
+            )
+            record = build_record(
+                [
+                    {**dict(e), "result_summary": json.loads(e["result_summary"] or "{}")}
+                    for e in events
+                ],
+                caller_turns,
+                req.disposition,
+            )
+            disposition = record["disposition"].value
+            quality = record["quality"] | ({"cost_parts": req.cost_parts} if req.cost_parts else {})
             await conn.execute(
                 "UPDATE control.sessions SET ended_at = now(), disposition = $2"
                 " WHERE call_id = $1",
-                req.call_id, req.disposition.value,
+                req.call_id, disposition,
             )  # fmt: skip
             await conn.execute(
                 "UPDATE audit.interactions SET ended_at = now(), disposition = $2,"
                 " first_response_ms = coalesce($3, first_response_ms),"
                 " latency = CASE WHEN $4::jsonb = '{}'::jsonb THEN latency ELSE $4::jsonb END,"
                 " languages = (SELECT coalesce(array_agg(DISTINCT l), '{}')"
-                "              FROM unnest(languages || $5::text[]) AS l)"
+                "              FROM unnest(languages || $5::text[]) AS l),"
+                " intents = $6::jsonb, actions = $7::jsonb, quality = $8::jsonb,"
+                " summary = $9, cost_inr = coalesce($10, cost_inr)"
                 " WHERE interaction_id = $1",
-                session.interaction_id, req.disposition.value, req.first_response_ms,
-                json.dumps(req.latency), req.languages,
+                session.interaction_id, disposition, req.first_response_ms,
+                json.dumps(req.latency), req.languages, json.dumps(record["intents"]),
+                json.dumps(record["actions"]), json.dumps(quality), record["summary"],
+                None if req.cost_inr is None else round(Decimal(str(req.cost_inr)), 2),
             )  # fmt: skip
         await self.audit.write(
             session.interaction_id,
             actor=Actor.SYSTEM,
             type=EventType.CALL_ENDED,
-            result_summary={"disposition": req.disposition.value},
+            result_summary={"disposition": disposition, "intents": record["intents"]},
         )
         forget = getattr(self.audit, "forget", None)
         if forget:

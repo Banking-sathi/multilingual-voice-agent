@@ -89,7 +89,8 @@ async def login(
 LIST_SQL = f"""
 SELECT i.interaction_id, i.channel, i.caller_masked, i.cif_id, i.synthetic, i.started_at,
        i.ended_at, i.disposition, i.languages, i.auth_level_max, i.auth_method,
-       i.first_response_ms, i.escalation, i.latency,
+       i.first_response_ms, i.escalation, i.latency, i.intents, i.actions, i.quality,
+       i.summary, i.cost_inr::float8 AS cost_inr,
        round(extract(epoch FROM coalesce(i.ended_at, now()) - i.started_at))::int AS duration_s,
        (i.ended_at IS NULL AND i.started_at > now() - {LIVE_WINDOW}) AS live,
        (SELECT count(*) FROM audit.turns t WHERE t.interaction_id = i.interaction_id) AS turns
@@ -310,6 +311,18 @@ PANELS: dict[str, dict[str, str]] = {
         "ratings": "SELECT (e.result_summary->>'rating')::int AS rating, count(*) AS calls"
         " FROM audit.events e JOIN audit.interactions i USING (interaction_id)"
         " WHERE {where} AND e.type = 'feedback.received' GROUP BY 1 ORDER BY 1 DESC",
+    },
+    "needs": {
+        # What callers wanted, and which needs ended with a person or had to be asked again.
+        "by_intent": "SELECT n.intent, count(*) AS calls,"
+        " count(*) FILTER (WHERE i.disposition = 'transferred') AS transferred,"
+        " count(*) FILTER (WHERE (i.quality->>'clarifications')::int > 0) AS asked_again"
+        " FROM audit.interactions i, jsonb_array_elements_text(i.intents) AS n(intent)"
+        " WHERE {where} GROUP BY 1 ORDER BY 2 DESC, 1",
+        "cost": "SELECT count(*) AS calls, round(avg(cost_inr), 2)::float8 AS per_call,"
+        " round(sum(cost_inr) / nullif(sum(extract(epoch FROM ended_at - started_at)), 0) * 60,"
+        " 2)::float8 AS per_minute FROM audit.interactions i"
+        " WHERE {where} AND cost_inr > 0 AND ended_at IS NOT NULL",
     },
     "escalations": {
         "by_department": "SELECT h.department, h.reason, h.status, count(*) AS calls"

@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
+from aus_bank.control import answers
 from aus_bank.control.context import ToolContext
 from aus_bank.control.masking import mask_text
 from aus_bank.control.registry import tool
@@ -41,6 +42,32 @@ def money(value) -> dict[str, str]:
 
 def when(d: date) -> dict[str, str]:
     return {"value": d.isoformat(), "display": spoken_date(d)}
+
+
+def due_on(d: date, today: date) -> tuple[dict[str, str], list[str]]:
+    """A payment date and how to speak of it, with the figures that allows. The provided data
+    has due dates months in the past; the LLM once told a caller such an EMI "is due", and said
+    of a date in 2027 that it "was due" (found 25 Dec 2026). Which side of today it falls on is
+    worked out here."""
+    if d < today:
+        how = (
+            "This date has passed and the record shows no later one. Say 'the last due date on "
+            "record is ...' and that you cannot see a later date. Never say the payment is due, "
+            "overdue, missed or paid."
+        )
+        return when(d) | {"timing": how}, [d.isoformat()]
+    days = (d - today).days
+    how = "today" if days == 0 else "tomorrow" if days == 1 else f"in {days} days"
+    return when(d) | {"timing": f"Still to come, {how}. Say 'is due on'."}, [
+        d.isoformat(),
+        str(days),
+    ]
+
+
+def full_answer(ctx: ToolContext, topic: str, say: str) -> dict[str, Any]:
+    """Extras for a result the agent may speak as it stands: `say` is the whole answer, so no
+    second LLM call is needed. Empty when the caller asked for anything more."""
+    return {"say": say} if answers.asks_only(topic, ctx.evidence.last_user_transcript) else {}
 
 
 def clarify(matches: list[Candidate]) -> ToolResult:
@@ -77,6 +104,11 @@ async def get_account_balance(ctx: ToolContext, args: dict[str, Any]) -> ToolRes
     hint = args.get("account_hint") or ""
     if TOTAL_WORDS.search(hint.lower()) and len(accounts) > 1:
         total = sum(a["balance"] for a in accounts)
+        async with ctx.db.acquire() as conn:
+            fds = await repo.get_fixed_deposits(conn, cif)
+        # "Savings and FDs together": sent with the balances, because the LLM may not add and
+        # does not always ask for it (organiser question, 25 Dec 2026).
+        with_fds = total + sum(f["principal"] for f in fds)
         items = [
             {
                 "account": f"{a['account_type']} savings ending {spoken_last4(a['account_no'])}",
@@ -88,12 +120,21 @@ async def get_account_balance(ctx: ToolContext, args: dict[str, Any]) -> ToolRes
             {
                 "accounts": items,
                 "total": money(total),
-                "total_note": "Savings only. For a total that includes fixed deposits, call "
-                "get_relationship_summary: it returns total_deposits.",
+                "total_note": "`total` is savings only.",
+                "total_with_fixed_deposits": money(with_fds),
             },
             facts=[canonical_amount(a["balance"]) for a in accounts]
-            + [canonical_amount(total)]
+            + [canonical_amount(total), canonical_amount(with_fds)]
             + [a["account_no"][-4:] for a in accounts],
+            **full_answer(
+                ctx,
+                "balance",
+                answers.balances(
+                    ctx.hindi,
+                    [(a["account_type"], a["account_no"], a["balance"]) for a in accounts],
+                    total,
+                ),
+            ),
         )
     by_salary = bool(SALARY_WORDS.search(hint.lower()))
     if by_salary:  # "the salary one" (organiser case A): the account salary is credited to
@@ -113,6 +154,17 @@ async def get_account_balance(ctx: ToolContext, args: dict[str, Any]) -> ToolRes
         return clarify(matches)
     a = matches[0].row
     ending = spoken_last4(a["account_no"])
+    # "Total balance" answered from one account would be wrong: the LLM words that.
+    said_all = len(accounts) > 1 and answers.asks_for_all(ctx.evidence.last_user_transcript)
+    extra = (
+        {}
+        if said_all
+        else full_answer(
+            ctx,
+            "balance",
+            answers.balance(ctx.hindi, a["account_type"], a["account_no"], a["balance"]),
+        )
+    )
     return ToolResult.ok(
         {
             "account": f"{a['account_type']} savings account ending {ending}",
@@ -120,6 +172,7 @@ async def get_account_balance(ctx: ToolContext, args: dict[str, Any]) -> ToolRes
             **({"note": "This is the account that receives salary credits."} if by_salary else {}),
         },
         facts=[canonical_amount(a["balance"]), a["account_no"][-4:]],
+        **extra,
     )
 
 
@@ -183,7 +236,17 @@ async def get_fixed_deposit(ctx: ToolContext, args: dict[str, Any]) -> ToolResul
             str(days_left),
             fd["fd_id"][-4:],
         ]
-    return ToolResult.ok({"fixed_deposits": items}, facts=facts)
+    fd = fds[0]
+    extra = (
+        full_answer(
+            ctx,
+            "deposit",
+            answers.deposit(ctx.hindi, fd["principal"], fd["rate_pct"], fd["maturity_date"], today),
+        )
+        if len(fds) == 1
+        else {}
+    )
+    return ToolResult.ok({"fixed_deposits": items}, facts=facts, **extra)
 
 
 @tool(ToolName.GET_LOAN_DETAILS)
@@ -194,8 +257,10 @@ async def get_loan_details(ctx: ToolContext, args: dict[str, Any]) -> ToolResult
         loans = await repo.get_loans(conn, cif)
     if not loans:
         return not_found("loan")
+    today = date.today()
     items, facts = [], []
     for ln in loans:
+        next_due, due_facts = due_on(ln["next_due_date"], today)
         items.append(
             {
                 "loan": f"{ln['loan_type']}{ending(ln['loan_id'])}",
@@ -203,7 +268,7 @@ async def get_loan_details(ctx: ToolContext, args: dict[str, Any]) -> ToolResult
                 "emi": money(ln["emi"]),
                 "emis_paid": ln["emis_paid"],
                 "emis_left": ln["emis_left"],
-                "next_due": when(ln["next_due_date"]),
+                "next_due": next_due,
             }
         )
         facts += [
@@ -211,10 +276,16 @@ async def get_loan_details(ctx: ToolContext, args: dict[str, Any]) -> ToolResult
             canonical_amount(ln["emi"]),
             str(ln["emis_paid"]),
             str(ln["emis_left"]),
-            ln["next_due_date"].isoformat(),
+            *due_facts,
             *_last4_fact(ln["loan_id"]),
         ]
-    return ToolResult.ok({"loans": items}, facts=facts)
+    ln = loans[0]
+    extra = (
+        full_answer(ctx, "emi", answers.emi(ctx.hindi, ln["emi"], ln["next_due_date"], today))
+        if len(loans) == 1
+        else {}
+    )
+    return ToolResult.ok({"loans": items}, facts=facts, **extra)
 
 
 @tool(ToolName.GET_CREDIT_CARD)
@@ -225,8 +296,10 @@ async def get_credit_card(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         cards = await repo.list_credit_cards(conn, cif)
     if not cards:
         return not_found("credit card")
+    today = date.today()
     items, facts = [], []
     for c in cards:
+        payment_due, due_facts = due_on(c["due_date"], today)
         available = derived.available_credit(c["credit_limit"], c["outstanding"])
         items.append(
             {
@@ -236,18 +309,30 @@ async def get_credit_card(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
                 "credit_limit": money(c["credit_limit"]),
                 "available_limit": money(available),
                 "statement_date": when(c["bill_date"]),
-                "payment_due": when(c["due_date"]),
+                "payment_due": payment_due,
             }
         )
         facts += [
             canonical_amount(c["outstanding"]),
             canonical_amount(c["credit_limit"]),
             canonical_amount(available),
-            c["due_date"].isoformat(),
+            *due_facts,
             c["bill_date"].isoformat(),
             c["last4"],
         ]
-    return ToolResult.ok({"credit_cards": items}, facts=facts)
+    c = cards[0]
+    extra = (
+        full_answer(
+            ctx,
+            "card_dues",
+            answers.card_dues(
+                ctx.hindi, c["card_type"] or "", c["last4"], c["outstanding"], c["due_date"], today
+            ),
+        )
+        if len(cards) == 1
+        else {}
+    )
+    return ToolResult.ok({"credit_cards": items}, facts=facts, **extra)
 
 
 @tool(ToolName.GET_DEBIT_CARD_STATUS)
@@ -575,4 +660,57 @@ async def get_relationship_summary(ctx: ToolContext, args: dict[str, Any]) -> To
         "items": due or "nothing falls due in this period",
     }
     facts += [today.isoformat(), until.isoformat(), str(ahead)]
+    return ToolResult.ok(data, facts=facts)
+
+
+HANDOFF_STATUS = {
+    "ringing": "waiting for the team to pick up",
+    "callback": "with the team, for a call back",
+    "accepted": "a colleague has picked it up",
+    "resolved": "marked resolved by the team",
+    "failed": "the call could not be connected then; the request is noted",
+}
+
+
+@tool(ToolName.GET_PAST_REQUESTS)
+async def get_past_requests(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
+    """What this caller asked for on earlier calls in the last 30 days: requests passed to a
+    team, and card actions done. Newest three of each. Eval calls see only eval calls."""
+    cif = _cif(ctx)
+    test_call = ctx.session.channel in ("eval_text", "eval_audio")
+    async with ctx.db.acquire() as conn:
+        requests = await repo.past_handoffs(conn, cif, ctx.session.call_id, test_call)
+        done = await repo.past_card_actions(conn, cif, ctx.session.call_id, test_call)
+    if not requests and not done:
+        return ToolResult.ok(
+            {
+                "earlier_requests": [],
+                "note": "Nothing from an earlier call in the last 30 days. Say so and offer the "
+                "right team.",
+            }
+        )
+    data: dict[str, Any] = {
+        "earlier_requests": [
+            {
+                "on": when(r["day"]),
+                "team": r["department"].replace("_", " "),
+                "about": mask_text(str(r["summary"] or r["reason"]))[:240],
+                "status": HANDOFF_STATUS.get(r["status"], r["status"]),
+            }
+            for r in requests
+        ],
+        "earlier_card_actions": [
+            {
+                "on": when(r["day"]),
+                "action": r["action"].replace("_", " "),
+                "card": f"{r['card_kind']} card",
+                "reference": r["reference"],
+            }
+            for r in done
+        ],
+        "note": "Tell the caller what they asked for, when, and its status. Do not promise an "
+        "outcome or a date: none is on record. Offer the same team if they want to add to it.",
+    }
+    facts = [r["day"].isoformat() for r in [*requests, *done]]
+    facts += [r["reference"] for r in done if r["reference"]]
     return ToolResult.ok(data, facts=facts)

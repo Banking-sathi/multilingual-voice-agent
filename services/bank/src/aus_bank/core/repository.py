@@ -137,3 +137,38 @@ async def add_notification(conn, cif_id: str, call_id: str, kind: str, body: str
         "INSERT INTO control.notifications (cif_id, call_id, kind, body) VALUES ($1, $2, $3, $4)",
         cif_id, call_id, kind, body,
     )  # fmt: skip
+
+
+_EARLIER = (
+    " AND s.call_id <> $2 AND (s.channel LIKE 'eval%') = $3 AND {when} > now() - interval '30 days'"
+)
+
+
+async def past_handoffs(conn, cif_id: str, call_id: str, test_call: bool) -> list[Row]:
+    """This customer's requests passed to a team on earlier calls, newest first."""
+    rows = await conn.fetch(
+        "SELECT (h.created_at AT TIME ZONE 'Asia/Kolkata')::date AS day, h.department, h.reason,"
+        " h.status, h.packet->>'summary' AS summary"
+        " FROM control.handoffs h JOIN control.sessions s USING (call_id)"
+        " WHERE s.cif_id = $1"
+        + _EARLIER.format(when="h.created_at")
+        + " AND (h.packet->>'verified')::boolean"  # only what a verified caller asked for
+        " ORDER BY h.created_at DESC LIMIT 3",
+        cif_id, call_id, test_call,
+    )  # fmt: skip
+    return [dict(r) for r in rows]
+
+
+async def past_card_actions(conn, cif_id: str, call_id: str, test_call: bool) -> list[Row]:
+    """Card actions done for this customer on earlier calls, newest first."""
+    rows = await conn.fetch(
+        "SELECT (p.used_at AT TIME ZONE 'Asia/Kolkata')::date AS day, p.action, p.card_kind,"
+        " p.result->>'reference' AS reference"
+        " FROM control.pending_actions p JOIN control.sessions s USING (call_id)"
+        " WHERE p.cif_id = $1"
+        + _EARLIER.format(when="p.used_at")
+        + " AND p.used_at IS NOT NULL AND p.result->>'reference' IS NOT NULL"
+        " ORDER BY p.used_at DESC LIMIT 3",
+        cif_id, call_id, test_call,
+    )  # fmt: skip
+    return [dict(r) for r in rows]
