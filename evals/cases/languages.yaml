@@ -124,3 +124,40 @@
   expect:
     spoken_facts: ["6.35"]
     reply_script: te-IN
+
+# Live call AU-20261225-004280: the caller asked for English in the middle of a Tamil call. The
+# LLM moved to English, the call did not, and the caller heard both.
+- id: l11-english-asked-for-in-tamil
+  set: other_languages
+  language: other
+  customer: null
+  turns:
+    - say: क्या आप मुझसे तमिल में बात कर सकते हैं?
+    - say: இல்லை இல்லை, நீங்க ஹிந்தில, நீங்க English-ல பேசிட்டு பண்ணிக்கோங்க.
+    - say: I want to know the rate for a one year FD.
+  expect:
+    spoken_facts: ["6.35"]
+    text_any: [interest, rate]
+    reply_script: en-IN
+
+- id: l12-tamil-caller-who-does-not-know-english
+  set: other_languages
+  language: other
+  customer: null
+  turns:
+    - say: Tamil mein baat karo
+    - say: எனக்கு English தெரியாது. ஒரு வருட FD-க்கு வட்டி விகிதம் என்ன?
+  expect:
+    spoken_facts: ["6.35"]
+    reply_script: ta-IN
+
+- id: l13-english-asked-for-in-kannada
+  set: other_languages
+  language: other
+  customer: null
+  turns:
+    - say: Kannada mein baat kariye
+    - say: ಇಲ್ಲ ಇಲ್ಲ, ನೀವು English-ನಲ್ಲಿ ಮಾತಾಡಿ. ಒಂದು ವರ್ಷದ FD rate ಎಷ್ಟು?
+  expect:
+    spoken_facts: ["6.35"]
+    reply_script: en-IN

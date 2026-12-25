@@ -133,10 +133,9 @@ def test_page_refuses_a_customer_who_is_not_a_demo_customer(page):
 
 def test_dropdown_says_what_each_customer_holds():
     row = {"accounts": 2, "fd": True, "loan": False, "credit": "1234", "debit": "5678"}
-    assert _holds(row) == "2 savings accounts, FD, credit card, debit card"
-    assert _holds({**row, "accounts": 1, "fd": False}) == (
-        "1 savings account, credit card, debit card"
-    )
+    assert _holds(row) == "2 accounts, FD, both cards"
+    assert _holds({**row, "accounts": 1, "fd": False}) == "1 account, both cards"
+    assert _holds({**row, "credit": None}) == "2 accounts, FD, debit card"
 
 
 def test_page_says_why_when_the_line_is_busy(page):

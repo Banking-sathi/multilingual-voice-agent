@@ -547,19 +547,7 @@ class VoiceCall:
         before = self.lang.current
         changed = self.lang.observe(red.text) or self._first_words
         self._first_words = False
-        now = self.lang.current
-        if now is not before:
-            self._use_language()
-            if (speech_code(now), voice_for(self.settings, now)) != (
-                speech_code(before),
-                voice_for(self.settings, before),
-            ):
-                self._speech_switch = (stt_switch(now), tts_switch(self.settings, now))
-                logger.info(f"Call {self.call_id}: speech moves to {now.value}")
-            if is_preview(now):  # ready before they are needed
-                self._warm_task = asyncio.create_task(
-                    self.translator.warm([FILLERS[ReplyLanguage.ENGLISH], FALLBACK_EN], now)
-                )
+        self._language_moved(before)
         self.state.detected_language = self.lang.current.value
         self.flush_agent_turn()  # anything the agent said before the caller spoke
         self._post_turn("caller", self.lang.in_reply_script(red.text))
@@ -573,6 +561,39 @@ class VoiceCall:
                 self._pace_change = tts_pace(self.settings, self.slow)
             notes.append(PACE_NOTES[pace])
         return "\n".join(notes) or None
+
+    def _language_moved(self, before: ReplyLanguage) -> None:
+        """The checks and the speech services follow the call to its new language."""
+        now = self.lang.current
+        if now is before:
+            return
+        self._use_language()
+        if (speech_code(now), voice_for(self.settings, now)) != (
+            speech_code(before),
+            voice_for(self.settings, before),
+        ):
+            self._speech_switch = (stt_switch(now), tts_switch(self.settings, now))
+            logger.info(f"Call {self.call_id}: speech moves to {now.value}")
+        if is_preview(now):  # ready before they are needed
+            self._warm_task = asyncio.create_task(
+                self.translator.warm([FILLERS[ReplyLanguage.ENGLISH], FALLBACK_EN], now)
+            )
+
+    async def in_call_language(self, sentence: str) -> str:
+        """A checked LLM sentence, in the language of the call. Live call, 25 Dec 2026: the
+        LLM moved to English while the call stayed in Tamil, so the caller heard both."""
+        if self.guard.from_server(sentence):
+            return sentence  # the bank's own words stay as written
+        before = self.lang.current
+        fit = self.lang.check_reply(sentence)
+        if fit == "strayed":
+            return await self.localise(sentence)
+        if fit == "moved":
+            self._language_moved(before)
+            self.state.detected_language = self.lang.current.value
+            await self.bank.event(self.call_id, "language.set", {"language": self.lang.current})
+            await self.append_system(self.lang.note)
+        return sentence
 
     def already_spoken(self, sentence: str) -> bool:
         """True if the sentence repeats a server sentence played since the caller last spoke."""

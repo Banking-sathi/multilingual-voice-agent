@@ -11,8 +11,11 @@ bank's record says it is the customer's preferred language. Speech-to-text, the 
 voice speaks, the LLM's replies and the server's sentences (machine-translated) all follow. The
 voice itself never changes: the call's one female voice speaks every language (measured 15 Dec:
 as clear as each language's own Sarvam voice). Once in a preview
-language, the call leaves it on another explicit request, or when two everyday Hindi words
-show the caller has gone back to Hindi (checked in Devanagari, whatever script they came in).
+language, the call leaves it when the caller names another language, or when two everyday Hindi
+words show the caller has gone back to Hindi (checked in Devanagari, whatever script they came
+in). Naming is the dependable way out: speech-to-text set to Tamil, Telugu, Kannada or Marathi
+often rewrites spoken Hindi into that language (measured 25 Dec), so no Hindi word is left to
+find. For the same reason a name needs no request word beside it there (decision 109).
 Sarvam's own language label is never used to switch
 (Step 0 benchmark: it was right for 4 of 11 lines in other languages).
 Malayalam and Odia are not offered yet (Odia speech failed a round-trip check on 15 Dec).
@@ -90,16 +93,20 @@ HINDI_GRAMMAR = {
 # there) and in the language's own script. Stems, so inflected forms match too ("தமிழில்").
 _NAMES: dict[ReplyLanguage, str] = {
     ReplyLanguage.ENGLISH: r"\benglish\b|angrezi|इंग्लिश|अंग्रेज़ी|अंग्रेजी|इंग्रजी|ਅੰਗਰੇਜ|ਇੰਗਲਿਸ਼"
-    r"|અંગ્રેજી|ઇંગ્લિશ|ইংরেজি|ইংলিশ|ஆங்கில|இங்கிலீஷ்|ఇంగ్లీష్|ఆంగ్ల|ಇಂಗ್ಲಿಷ್|ಆಂಗ್ಲ",
-    ReplyLanguage.HINDI: r"\bhindi\b|हिंदी|हिन्दी|ਹਿੰਦੀ|હિન્દી|હિંદી|হিন্দি|ஹிந்தி|இந்தி|హిందీ|ಹಿಂದಿ",
-    ReplyLanguage.MARATHI: r"\bmarathi\b|मराठी",
-    ReplyLanguage.PUNJABI: r"\bp[au]njabi\b|पंजाबी|ਪੰਜਾਬੀ",
+    r"|अंगरेज|इंग्ल|इंग्रज|इंरेज|इंलिश"
+    r"|અંગ્રેજી|ઇંગ્લિશ|ইংরেজি|ইংলিশ|ஆங்கில|இங்கிலீ|இங்கிலி|இங்லீ|ఇంగ్లీష్|ఆంగ్ల|ಇಂಗ್ಲಿಷ್|ಆಂಗ್ಲ",
+    ReplyLanguage.HINDI: r"\bhindi\b|हिंदी|हिन्दी|ਹਿੰਦੀ|હિન્દી|હિંદી|হিন্দি|ஹிந்தி|இந்தி(?!யா|யன|யர|ய\s|ய$)"
+    r"|हिंदि|हिन्दि|హిందీ|ಹಿಂದಿ",
+    ReplyLanguage.MARATHI: r"\bmarathi\b|मराठ[ीि]|மராத்தி|மராட்டி",
+    ReplyLanguage.PUNJABI: r"\bp[au]njabi\b|प[ंा]*(?:न्|ञ्)?जाब[ीि]|ਪੰਜਾਬੀ|பஞ்சாபி",
     # Not "Tamil Nadu": a branch or a city is not a language request.
-    ReplyLanguage.TAMIL: r"\btamil\b(?!\s*nadu)|तमिल(?!\s*नाडु|नाडु)|தமிழ(?!்\s*நாடு|்நாடு)",
-    ReplyLanguage.TELUGU: r"\btelugu\b|तेलुगु|तेलुगू|तेलगू|తెలుగు",
-    ReplyLanguage.BENGALI: r"\bbengali\b|\bbangla\b|बंगाली|बांग्ला|बंगला|বাংলা",
-    ReplyLanguage.GUJARATI: r"\bgujarati\b|गुजराती|ગુજરાતી",
-    ReplyLanguage.KANNADA: r"\bkannada\b|कन्नड़|कन्नड|ಕನ್ನಡ",
+    ReplyLanguage.TAMIL: r"\btamil\b(?!\s*nadu)|ता?मि[लळ](?!ु?\s*ना)|ਤਮਿਲ(?!\s*ਨਾ)"
+    r"|தமிழ(?!்\s*நாடு|்நாடு)",
+    ReplyLanguage.TELUGU: r"\btelugu\b|त[ेॆ]लु?ग[ुू]|తెలుగు|தெலுங்கு|தெலுகு|ਤੇਲਗੂ|ਤੇਲੁਗੂ",
+    ReplyLanguage.BENGALI: r"\bbengali\b|\bbangla\b|बंगाल[ीि]|बांग्ला|बंगला(?=\s*(?:में|भाषा))|ब[ेॆ]ंगाल[ीि]"
+    r"|বাংলা(?!দেশ)|வங்காள|பெங்காலி|ਬੰਗਾਲੀ",
+    ReplyLanguage.GUJARATI: r"\bgujarati\b|गुजरात[ीि]|ગુજરાતી|குஜராத்தி",
+    ReplyLanguage.KANNADA: r"\bkannada\b|कन्नड|ಕನ್ನಡ|கன்னட|ਕੰਨੜ",
 }
 _NAME_PATTERNS = {lang: re.compile(p, re.I) for lang, p in _NAMES.items()}
 # Words that make a language name a request ("... mein baat karo", "speak ...").
@@ -107,11 +114,20 @@ _REQUEST = re.compile(
     r"please|\bmein\b|में|\bbaat\b|बात|speak|talk|\bbol|बोल|language|bhasha|भाषा|reply"
     # Hindi "bolo / baat karo" and each language's own "speak", as a preview speech model writes
     # them. Live call, 24 Dec: "హిందీలో బోలియే" was not taken as a request for Hindi.
-    r"|బోల|బాత|మాట్లాడ|போல|பாத்|பேசு|ಬೋಲ|ಬಾತ್|ಮಾತನಾಡ|ਬੋਲ|ਗੱਲ|બોલ|વાત|বোল|বল|বাত|কথা",
+    r"|బోల|బాత|మాట్లాడ|చెప్ప|போல|பாத்|பேச|சொல்|ಬೋಲ|ಬಾತ್|ಮಾತನಾಡ|ಮಾತಾಡ|ಹೇಳ|ਬੋਲ|ਗੱਲ|બોલ|વાત|বোল|বল|বাত|কথা",
     re.I,
 )
-# "English nahi aati" names a language but is not a request for it.
-_NEGATION = re.compile(r"\b(?:nahi|nahin|not|no|don'?t)\b|नहीं|नही", re.I)
+# "English nahi aati", "English தெரியாது": a language named to turn it down.
+_NEGATION = re.compile(
+    r"\b(?:nahi|nahin|not|no|don'?t)\b|नहीं|नही|नाही|नको"
+    r"|வேண்டா|தெரியா|வராது|புரியா|இல்ல|వద్దు|రాదు|కాదు|తెలియదు|లేదు|ಬೇಡ|ಬರಲ್ಲ|ಬರುವುದಿಲ್ಲ|ಗೊತ್ತಿಲ್ಲ|ಅಲ್ಲ"
+    r"|জানি না|পারি না|বুঝি না|চাই না|নেই|নয়|নয়|નથી|નહીં|નહિ|ਨਹੀਂ|ਨਹੀ",
+    re.I,
+)
+_NEGATED_BEFORE = re.compile(r"\b(?:not|don'?t|never|stop)\s+(?:[a-z]+\s+){0,2}$", re.I)
+# "Kya aap Tamil nahi bolte?" asks us to; it does not turn Tamil down.
+_ASKS_US = re.compile(r"\b(?:aap|you|tum)\b|आप|तुम", re.I)
+_CLAUSE_END = re.compile(r"[,.!?;।|]")
 _WORD = re.compile(r"[A-Za-z']+|[ऀ-ॿ]+")
 _ANY_WORD = re.compile(r"\S+")
 
@@ -185,31 +201,71 @@ def sounds_hindi(transcript: str) -> bool:
     return len({_sound(w) for w in words} & _HINDI_SOUNDS) >= 2
 
 
-def _wanted(transcript: str, named: list[ReplyLanguage]) -> ReplyLanguage | None:
-    """Several languages named: leave out one that is turned down ("Hindi nahi, Tamil mein"),
-    then take the one named last ("Hindi... Telugu mein baat kariye")."""
-    last, best = -1, None
-    for lang in named:
-        for m in _NAME_PATTERNS[lang].finditer(transcript):
-            after = transcript[m.end() :].split(maxsplit=1)
-            refused = bool(after) and bool(_NEGATION.search(after[0]))
-            if not refused and m.start() > last:
-                last, best = m.start(), lang
-    return best
+def _mentions(transcript: str) -> list[tuple[int, int, ReplyLanguage]]:
+    """Every language named, in order. The names are also looked for with the other Indian
+    scripts moved to Devanagari (letter for letter, so the positions are the same)."""
+    found = {
+        (m.start(), m.end(), lang)
+        for text in (transcript, to_devanagari(transcript))
+        for lang, pattern in _NAME_PATTERNS.items()
+        for m in pattern.finditer(text)
+    }
+    return sorted(found)
 
 
-def requested(transcript: str) -> ReplyLanguage | None:
-    """The language the caller asks for by name, if it reads as a request: a request word, or
-    a short utterance ("Tamil please", "தமிழில் பேசுங்கள்")."""
-    named = [lang for lang, p in _NAME_PATTERNS.items() if p.search(transcript)]
-    if len(named) > 1:
-        return _wanted(transcript, named) if _REQUEST.search(transcript) else None
-    if not named:
+def _turned_down(transcript: str, start: int, end: int, next_start: int) -> bool:
+    """A "no" close after the name ("Hindi nahi", "English mein nahi") or an English "not" or
+    "don't" just before it, in the same clause."""
+    before = _CLAUSE_END.split(transcript[:start])[-1]
+    after = re.sub(r"^[^\s,.!?;।|]*", "", transcript[end:next_start])  # "-ல", "లో": case endings
+    after = _CLAUSE_END.split(after)[0]
+    if "?" in transcript and _ASKS_US.search(before + after):
+        return False
+    return bool(_NEGATION.search(" ".join(after.split()[:3])) or _NEGATED_BEFORE.search(before))
+
+
+def requested(transcript: str, current: ReplyLanguage | None = None) -> ReplyLanguage | None:
+    """The language the caller asks for by name. The one named last wins, leaving out any that
+    is turned down ("Hindi nahi, Tamil mein").
+
+    In English, Hindi or Hinglish it must read as a request: a request word, or a short
+    utterance ("Tamil please", "தமிழில் பேசுங்கள்"). In a preview language, naming another
+    language is enough (live call AU-20261225-004280: "நீங்க English-ல பேசிட்டு பண்ணிக்கோங்க" was
+    missed, and the call went on half in English, half in Tamil)."""
+    named = _mentions(transcript)
+    starts = [start for start, _, _ in named[1:]] + [len(transcript)]
+    wanted = [
+        lang
+        for (start, end, lang), following in zip(named, starts, strict=False)
+        if not _turned_down(transcript, start, end, max(end, following))
+    ]
+    if not wanted:
         return None
-    if _REQUEST.search(transcript):
-        return named[0]
-    short = len(_ANY_WORD.findall(transcript)) <= 4
-    return named[0] if short and not _NEGATION.search(transcript) else None
+    if current is not None and is_preview(current) and wanted[-1] is not current:
+        return wanted[-1]
+    short = len(_ANY_WORD.findall(transcript)) <= 4 and len(set(wanted)) == 1
+    return wanted[-1] if short or _REQUEST.search(transcript) else None
+
+
+# English grammar words: they tell an English sentence from a list of product names.
+_ENGLISH_GRAMMAR = frozenset({
+    "a", "an", "the", "is", "are", "was", "were", "am", "be", "i", "you", "your", "we", "our",
+    "my", "me", "it", "this", "that", "to", "of", "for", "with", "would", "can", "could", "may",
+    "will", "do", "does", "did", "have", "has", "which", "what", "how", "when", "please", "or",
+    "and", "like",
+})  # fmt: skip
+
+
+def _left_language(sentence: str, lang: ReplyLanguage) -> ReplyLanguage | None:
+    """English or Hindi, when a sentence written for a preview language is wholly in it."""
+    script = PREVIEW[lang].chars or "ऀ-ॿ"
+    if re.search(f"[{script}]", sentence):
+        return None
+    if len(re.findall(r"[ऀ-ॿ]+", sentence)) >= 2:
+        return ReplyLanguage.HINDI
+    latin = re.findall(r"[a-z']+", sentence.lower())
+    english = len(latin) >= 4 and any(w in _ENGLISH_GRAMMAR for w in latin)
+    return ReplyLanguage.ENGLISH if english else None
 
 
 def from_preference(value: str | None) -> ReplyLanguage | None:
@@ -234,7 +290,7 @@ class LanguageTracker:
 
     def observe(self, transcript: str) -> bool:
         """Update from a caller utterance. Returns True when the reply language changed."""
-        asked = requested(transcript)
+        asked = requested(transcript, self.current)
         if asked is not None:
             new = asked
         elif is_preview(self.current):
@@ -255,6 +311,22 @@ class LanguageTracker:
             self.switches += 1
             return True
         return False
+
+    def check_reply(self, sentence: str) -> str:
+        """How a sentence the LLM wrote fits the call's language: "fits"; "moved", when it
+        announces the change in the new language ("Yes, I can continue in English"), so the
+        caller asked in words we did not catch, and the call now follows; or "strayed"."""
+        if not is_preview(self.current):
+            return "fits"
+        written = _left_language(sentence, self.current)
+        if written is None:
+            return "fits"
+        if any(lang is written for _, _, lang in _mentions(sentence)):
+            self.current = written
+            self.seen.add(written.value)
+            self.switches += 1
+            return "moved"
+        return "strayed"
 
     def in_reply_script(self, transcript: str) -> str:
         """The caller's words as they should be shown and passed on. Once the call is back in

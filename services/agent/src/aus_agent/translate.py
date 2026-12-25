@@ -33,9 +33,10 @@ if TYPE_CHECKING:
 SARVAM_TRANSLATE_URL = "https://api.sarvam.ai/translate"
 DEFAULT_MODEL = "sarvam-translate:v1"
 _RUN = re.compile(r"\d+(?:[.,]\d+)*")
+_DEVANAGARI = re.compile(r"[\u0900-\u097f]")
 _REFERENCE = re.compile(r"\bAU-[A-Z0-9-]+", re.I)
 _SENTENCE = re.compile(r"(?<=[.!?।])\s+")
-_KEYPAD = re.compile(r"\b(?:press|enter|keypad|dial|type)\b|#", re.I)
+_KEYPAD = re.compile(r"\b(?:press|enter|keypad|dial|type)\b|#|दबा", re.I)
 # "card ending 4 7 6 1" came back as "card whose end date is ..." in Marathi, Bengali and
 # Gujarati (15 Dec): the digits survive, so the figure check passes, but the meaning is lost.
 # Said plainly before translating, it reads as the last digits.
@@ -121,7 +122,7 @@ class Translator:
     async def _request(self, text: str, lang: ReplyLanguage) -> str:
         body = {
             "input": text,
-            "source_language_code": "en-IN",
+            "source_language_code": "hi-IN" if _DEVANAGARI.search(text) else "en-IN",
             "target_language_code": lang.value,
             "model": self.model,
         }

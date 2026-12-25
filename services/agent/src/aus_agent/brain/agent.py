@@ -19,7 +19,7 @@ from aus_agent.brain.llm import ChatLLM
 from aus_agent.brain.prompt import call_note, kb_numbers, system_prompt
 from aus_agent.language import LanguageTracker, ReplyLanguage, from_preference, is_preview
 from aus_agent.pace import NOTES, pace_request
-from aus_agent.safety.grounding import FALLBACK_EN, Grounding, normalise
+from aus_agent.safety.grounding import FALLBACK_EN, Grounding, normalise, split_sentences
 from aus_agent.safety.redaction import redact
 from aus_agent.tools import specs_for_stage, to_json_schema
 from aus_agent.translate import Translator
@@ -300,9 +300,27 @@ class TextAgent:
                 outcome = retry
             else:
                 turn.blocked += retry.blocked
-        self._mark_delivered(outcome.text)
-        self.messages.append({"role": "assistant", "content": outcome.text})
-        return outcome.text
+        text = await self._in_call_language(outcome.text)
+        self._mark_delivered(text)
+        self.messages.append({"role": "assistant", "content": text})
+        return text
+
+    async def _in_call_language(self, text: str) -> str:
+        """The LLM's own sentences in the language of the call; the bank's stay as written."""
+        if not is_preview(self.lang.current):
+            return text
+        said = []
+        for sentence in split_sentences(text):
+            fit = "fits" if self.guard.from_server(sentence) else self.lang.check_reply(sentence)
+            if fit == "strayed":
+                sentence = await self.localise(sentence)
+            elif fit == "moved":
+                self._use_language()
+                self.state.detected_language = self.lang.current.value
+                self.messages.append({"role": "system", "content": self.lang.note})
+                await self.bank.event(self.call_id, "language.set", {"language": self.lang.current})
+            said.append(sentence)
+        return " ".join(said)
 
     async def _llm_loop(self, turn: Turn) -> str:
         """LLM calls until it answers in words; tool calls in between go through the bank."""

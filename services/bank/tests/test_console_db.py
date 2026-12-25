@@ -204,3 +204,13 @@ def test_demo_reset_waits_for_a_live_call_unless_forced(client):
         assert client.get("/demo/reset").json()["live_calls"] >= 1
     finally:
         client.post("/session/end", json={"call_id": call_id, "disposition": "abandoned"})
+
+
+@needs_db
+def test_customer_data_page_is_masked(client):
+    rows = client.get("/console/customers").json()
+    assert [r["id"] for r in rows if r["test"]][:3] == ["CIF100012", "CIF100025", "CIF100031"]
+    one = client.get(f"/console/customers/{C3.cif_id}").json()
+    assert len(one["accounts"]) == len(C3.accounts) and one["transactions"]
+    assert all(len(a["last4"]) == 4 for a in one["accounts"])
+    assert client.get("/console/customers/CIF999999").status_code == 404

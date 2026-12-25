@@ -19,6 +19,24 @@ export type ResetState = {
   clean: boolean;
 };
 
+type CardState = "active" | "temp_blocked" | "perm_blocked";
+/** A simulated customer and what they hold (view only; numbers cut to their last four). */
+export interface Customer {
+  id: string;
+  name: string;
+  phone_last4: string;
+  language: string | null;
+  test: boolean; // a visitor can call as this customer
+  accounts: { slot: number; type: string; last4: string; balance: number }[];
+  deposits: { principal: number; rate: number; starts: string | null; matures: string }[];
+  loans: { type: string; outstanding: number; emi: number; emis_paid: number; emis_left: number; due: string }[];
+  credit_cards: { type: string; last4: string; outstanding: number; credit_limit: number; due: string; status: CardState }[];
+  debit_cards: { type: string; last4: string; status: CardState; ecom_on: boolean; pos_on: boolean; atm_on: boolean }[];
+}
+export interface CustomerDetail extends Customer {
+  transactions: { date: string; product: string; last4: string; description: string; cr_dr: "CR" | "DR"; amount: number }[];
+}
+
 export type Traffic = "real" | "eval" | "all";
 
 export interface Interaction {
@@ -153,6 +171,8 @@ export const api = {
     }),
   panel: (panel: string, traffic: Traffic, days: number) =>
     request<Record<string, Record<string, unknown>[]>>(`/console/analytics/${panel}${qs({ traffic, days })}`),
+  customers: () => request<Customer[]>("/console/customers"),
+  customer: (id: string) => request<CustomerDetail>(`/console/customers/${encodeURIComponent(id)}`),
   /** The number a judge dials; null when the server has no phone line set. */
   line: () => request<{ number: string | null }>("/demo/line"),
   bindings: () => request<{ phone: string; cif_id: string; expires_at: string }[]>("/demo/bindings"),

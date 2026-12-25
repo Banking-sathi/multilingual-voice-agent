@@ -63,8 +63,10 @@ async def customers(db: DbDep, keys: KeysDep) -> list[dict]:
 def _holds(r) -> str:
     """What the customer has, so a visitor can pick one that fits their question."""
     n = r["accounts"]
-    has = [(n, f"{n} savings account{'s' if n > 1 else ''}"), (r["fd"], "FD"), (r["loan"], "loan"),
-           (r["credit"], "credit card"), (r["debit"], "debit card")]  # fmt: skip
+    both = r["credit"] and r["debit"]
+    has = [(n, f"{n} account{'s' if n > 1 else ''}"), (r["fd"], "FD"), (r["loan"], "loan"),
+           (both, "both cards"), (r["credit"] and not both, "credit card"),
+           (r["debit"] and not both, "debit card")]  # fmt: skip
     return ", ".join(name for held, name in has if held)
 
 

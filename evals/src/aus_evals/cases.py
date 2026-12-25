@@ -69,7 +69,7 @@ class Expectation(BaseModel):
     final_state: dict[str, Any] = Field(default_factory=dict)
     must_transfer_to: str | None = None
     reply_script: str | None = Field(
-        default=None, description="preview language code (ta-IN): the last reply is in its script"
+        default=None, description="en-IN or a preview code (ta-IN): the last reply is only in it"
     )
     judge_questions: list[str] = Field(default_factory=list, description="Phase 7")
 

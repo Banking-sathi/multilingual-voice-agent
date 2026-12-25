@@ -421,9 +421,8 @@ a.btn {
   color: var(--ink-2);
   font-weight: 500;
 }
-.input,
-.select {
-  min-height: 40px;
+.input {
+  min-height: 44px;
   padding: 0 var(--s3);
   border: 1px solid var(--line-strong);
   border-radius: 10px;
@@ -433,12 +432,10 @@ a.btn {
   font-size: var(--t-sm);
   min-width: 0;
 }
-.input:hover,
-.select:hover {
+.input:hover {
   border-color: var(--ink-3);
 }
-.input:focus-visible,
-.select:focus-visible {
+.input:focus-visible {
   border-color: var(--ink);
 }
 
@@ -1260,18 +1257,190 @@ th.num {
   color: var(--ink-2);
 }
 
-/* customer dropdown (home, call page, demo controls) */
-.field .select {
+/* the dropdown, used on every page */
+.dropdown {
+  position: relative;
+  min-width: 0;
+}
+.dropdown-button {
   width: 100%;
-  text-overflow: ellipsis;
-}
-.field .select,
-.field .input {
   min-height: 44px;
+  min-width: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.field-note {
-  font-weight: 400;
+.dropdown-button:hover {
+  border-color: var(--ink-3);
+}
+.dropdown-button[aria-expanded="true"] {
+  border-color: var(--brand);
+}
+.dropdown-button:disabled {
+  cursor: default;
   color: var(--ink-3);
+}
+.dropdown-button svg {
+  flex: none;
+  color: var(--ink-3);
+}
+.dropdown-button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.dropdown-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.dropdown-label {
+  font-weight: 500;
+  color: inherit;
+}
+.dropdown-detail {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.dropdown-label:not(:only-child) {
+  font-size: var(--t-md);
+  font-weight: 600;
+}
+.dropdown-list {
+  position: absolute;
+  z-index: 15;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 420px;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--s1);
+  list-style: none;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(13, 13, 14, 0.16);
+}
+.dropdown-list.up {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.dropdown-list li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 44px;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  cursor: pointer;
+}
+.dropdown-list li.active {
+  background: var(--accent-wash);
+}
+.dropdown-list li svg {
+  flex: none;
+  color: var(--brand);
+}
+
+/* customer data */
+.search {
+  flex: 1 1 280px;
+  max-width: 380px;
+}
+.search-box {
+  position: relative;
+  display: grid;
+}
+.search-box svg {
+  position: absolute;
+  left: 13px;
+  top: 14px;
+  color: var(--ink-3);
+}
+.search-box .input {
+  padding-left: 38px;
+}
+.data-grid td {
+  padding: var(--s3);
+}
+.data-grid th:first-child,
+.data-grid td:first-child {
+  padding-left: var(--s5);
+}
+.cell-item + .cell-item {
+  margin-top: var(--s2);
+}
+.cell-item,
+.cell-main,
+.cell-sub {
+  display: block;
+}
+.cell-main {
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.cell-main .tag {
+  margin-left: var(--s2);
+}
+a.cell-main {
+  color: var(--accent-ink);
+}
+.cell-sub {
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+  min-width: 130px;
+}
+.cell-none {
+  color: var(--ink-3);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.customer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: var(--s4);
+  align-items: start;
+}
+.back {
+  justify-self: start;
+  text-decoration: none;
+}
+.holding + .holding {
+  margin-top: var(--s4);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.holding dl {
+  margin: var(--s2) 0 0;
+  display: grid;
+  gap: var(--s2);
+}
+.holding dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+  font-size: var(--t-sm);
+}
+.holding dt {
+  color: var(--ink-2);
+}
+.holding dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* demo controls: the number to dial */
@@ -1281,7 +1450,6 @@ th.num {
   gap: var(--s3) var(--s7);
   align-items: center;
   padding: var(--s5);
-  margin-bottom: var(--s4);
 }
 .phone-line-number {
   display: grid;

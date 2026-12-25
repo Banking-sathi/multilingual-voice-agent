@@ -43,6 +43,10 @@ class _Bank:
         return TransferLineResponse(moved=True, say=None)
 
 
+async def _same(sentence: str) -> str:
+    return sentence
+
+
 def test_a_moved_call_closes_its_stream_at_once():
     call = SimpleNamespace(
         call_id="c1", state=TurnState(call_id="c1"), worker=_Worker(), bank=_Bank()
@@ -64,6 +68,8 @@ def _checks(**phases) -> tuple[PreSpeechChecks, list]:
         guard=SimpleNamespace(problems=lambda s: []),
         lang=SimpleNamespace(in_reply_script=lambda s: s),
         note_agent_text=noted.append,
+        in_call_language=_same,
+        take_speech_switch=lambda: None,
     )
     checks = PreSpeechChecks(call)
     pushed: list = []
