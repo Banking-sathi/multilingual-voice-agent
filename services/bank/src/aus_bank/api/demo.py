@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from aus_bank import demo_reset, faults
-from aus_bank.api.deps import DbDep, KeysDep, PolicyDep, require_demo_access
+from aus_bank.api.deps import DbDep, KeysDep, PolicyDep, SettingsDep, require_demo_access
 from aus_bank.security.pii import InvalidMobile, normalise_mobile
 from aus_bank.sms_inbox import inbox
 from aus_shared.tools import ToolName
@@ -39,16 +39,11 @@ async def get_fault() -> dict:
             if active else None}  # fmt: skip
 
 
-@router.get("/customers")
-async def demo_customers(db: DbDep) -> list[dict]:
-    """The demo customers a phone can be linked to (synthetic; they hold every product)."""
-    async with db.acquire() as conn:
-        rows = await conn.fetch(
-            "SELECT cif_id, first_name, preferred_language FROM bank.customers"
-            " WHERE cif_id = ANY($1) ORDER BY cif_id",
-            list(demo_reset.DEMO_CIFS),
-        )
-    return [dict(r) for r in rows]
+@router.get("/line")
+async def phone_line(settings: SettingsDep) -> dict:
+    """The number a judge dials, from the server's own settings. None when no line is set."""
+    digits = "".join(c for c in settings.plivo_inbound_number if c.isdigit())
+    return {"number": f"+{digits}" if digits else None}
 
 
 @router.delete("/faults")

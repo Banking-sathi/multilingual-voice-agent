@@ -23,6 +23,7 @@ tools:
   get_debit_card_status:    { min_level: 2 }
   get_recent_transactions:  { min_level: 2 }
   get_relationship_summary: { min_level: 2 }
+  get_past_requests:        { min_level: 2 }
 
   # --- Actions: always two steps (prepare, then confirm) ------------------------
   prepare_card_action:

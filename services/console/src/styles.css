@@ -860,6 +860,11 @@ th.num {
   align-items: start;
 }
 
+.record-summary {
+  margin: 0 0 var(--s4);
+  max-width: 80ch;
+}
+
 .record {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -1255,43 +1260,60 @@ th.num {
   color: var(--ink-2);
 }
 
-/* customer picker (home and call page) */
-.pick {
-  display: grid;
-  gap: 6px;
+/* customer dropdown (home, call page, demo controls) */
+.field .select {
+  width: 100%;
+  text-overflow: ellipsis;
 }
-.pick-row {
+.field .select,
+.field .input {
+  min-height: 44px;
+}
+.field-note {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+/* demo controls: the number to dial */
+.phone-line {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--s3) var(--s7);
+  align-items: center;
+  padding: var(--s5);
+  margin-bottom: var(--s4);
+}
+.phone-line-number {
+  display: grid;
+  gap: var(--s3);
+  justify-items: start;
+}
+.phone-line-dial {
+  display: inline-flex;
   align-items: center;
   gap: var(--s3);
-  min-height: 48px;
-  padding: 0 var(--s4);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  cursor: pointer;
-  transition: border-color 120ms ease, background-color 120ms ease;
+  font-size: clamp(1.4rem, 5.5vw, 2rem);
+  font-weight: 700;
+  color: var(--brand);
+  text-decoration: none;
+  white-space: nowrap;
 }
-.pick-row:hover {
-  border-color: var(--line-strong);
+.phone-line-dial:hover {
+  text-decoration: underline;
 }
-.pick-row.on {
-  border-color: var(--brand);
-  background: var(--accent-wash);
-}
-.pick-row input {
-  width: 16px;
-  height: 16px;
+.phone-line-steps {
   margin: 0;
-  accent-color: var(--brand);
+  padding-left: 1.4em;
+  display: grid;
+  gap: var(--s2);
 }
-.pick-name {
-  font-weight: 600;
-  font-size: var(--t-sm);
+.phone-line .small-print {
+  grid-column: 1 / -1;
 }
-.pick-meta {
-  font-size: var(--t-xs);
-  color: var(--ink-3);
+@media (max-width: 760px) {
+  .phone-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* home: bands */

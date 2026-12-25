@@ -28,11 +28,20 @@ async def _call(name, call_id, sessions, audit, settings, **args):
     )
 
 
+def _requested(audit) -> dict:
+    return next(e for e in audit.events if e["type"] is EventType.TOOL_REQUESTED)
+
+
 async def test_unverified_caller_is_refused_and_audited(sessions, audit, settings):
     result = await _call(ToolName.GET_ACCOUNT_BALANCE, "call-anon", sessions, audit, settings)
     assert result.status is ResultStatus.NEEDS_VERIFICATION
     assert result.data == {}
-    assert audit.types() == [EventType.TOOL_REQUESTED, EventType.POLICY_DECIDED]
+    assert audit.types() == [
+        EventType.INTENT_RECOGNISED,
+        EventType.TOOL_REQUESTED,
+        EventType.POLICY_DECIDED,
+    ]
+    assert audit.events[0]["result_summary"] == {"intent": "account_balance"}
 
 
 async def test_handler_failure_is_unavailable_and_audited_both_sides(sessions, audit, settings):
@@ -41,6 +50,7 @@ async def test_handler_failure_is_unavailable_and_audited_both_sides(sessions, a
     assert result.status is ResultStatus.UNAVAILABLE
     assert result.reason is ReasonCode.BANK_ERROR
     assert audit.types() == [
+        EventType.INTENT_RECOGNISED,
         EventType.TOOL_REQUESTED,
         EventType.POLICY_DECIDED,
         EventType.ERROR,
@@ -68,7 +78,7 @@ async def test_audit_masks_full_numbers_but_keeps_last4(sessions, audit, setting
         settings,
         account_hint="2201234567892752 or 4821",
     )
-    assert audit.events[0]["args_masked"] == {"account_hint": "XXXXXXXXXXXX2752 or 4821"}
+    assert _requested(audit)["args_masked"] == {"account_hint": "XXXXXXXXXXXX2752 or 4821"}
 
 
 async def test_audit_never_stores_verification_answers(sessions, audit, settings):

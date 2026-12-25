@@ -40,8 +40,12 @@ async def customers(db: DbDep, keys: KeysDep) -> list[dict]:
         rows = await conn.fetch(
             "SELECT c.cif_id, c.full_name, c.first_name, c.dob_enc, c.mobile_last4,"
             " (SELECT last4 FROM bank.debit_cards d WHERE d.cif_id = c.cif_id LIMIT 1) AS debit,"
-            " (SELECT last4 FROM bank.credit_cards k WHERE k.cif_id = c.cif_id LIMIT 1) AS credit"
-            " FROM bank.customers c WHERE c.cif_id = ANY($1) ORDER BY c.cif_id",
+            " (SELECT last4 FROM bank.credit_cards k WHERE k.cif_id = c.cif_id LIMIT 1) AS credit,"
+            " (SELECT count(*) FROM bank.accounts a WHERE a.cif_id = c.cif_id) AS accounts,"
+            " EXISTS (SELECT 1 FROM bank.fixed_deposits f WHERE f.cif_id = c.cif_id) AS fd,"
+            " EXISTS (SELECT 1 FROM bank.loans l WHERE l.cif_id = c.cif_id) AS loan"
+            " FROM bank.customers c WHERE c.cif_id = ANY($1)"
+            " ORDER BY array_position($1, c.cif_id)",
             list(demo_reset.DEMO_CIFS),
         )
     out = []
@@ -51,9 +55,17 @@ async def customers(db: DbDep, keys: KeysDep) -> list[dict]:
             "id": r["cif_id"], "name": r["full_name"], "first_name": r["first_name"],
             "phone": f"XXXXXX{r['mobile_last4']}", "dob": dob.isoformat(),
             "dob_keypad": dob.strftime("%d%m%Y"), "debit_last4": r["debit"],
-            "credit_last4": r["credit"],
+            "credit_last4": r["credit"], "holds": _holds(r),
         })  # fmt: skip
     return out
+
+
+def _holds(r) -> str:
+    """What the customer has, so a visitor can pick one that fits their question."""
+    n = r["accounts"]
+    has = [(n, f"{n} savings account{'s' if n > 1 else ''}"), (r["fd"], "FD"), (r["loan"], "loan"),
+           (r["credit"], "credit card"), (r["debit"], "debit card")]  # fmt: skip
+    return ", ".join(name for held, name in has if held)
 
 
 class CallRequest(BaseModel):

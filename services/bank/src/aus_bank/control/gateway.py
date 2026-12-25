@@ -18,6 +18,7 @@ from aus_bank.config import BankSettings
 from aus_bank.control.context import Session, ToolContext
 from aus_bank.control.masking import mask_args
 from aus_bank.control.policy import Policy
+from aus_bank.control.record import intent_of, source_of
 from aus_bank.control.registry import get_handler
 from aus_shared.api import ToolCallRequest, TurnEvidence
 from aus_shared.auth import AuthLevel
@@ -69,10 +70,20 @@ async def handle_tool_call(
     args = request.args
     level = AuthLevel(session.auth_level)
     decision = policy.decide(name, args, level)
+    # What the caller wants, the first time each need comes up in the call.
+    intent = intent_of(name, args)
+    recognised = []
+    if intent and intent not in session.intents:
+        session.intents.append(intent)
+        recognised = [
+            {"actor": Actor.CONTROL, "type": EventType.INTENT_RECOGNISED, "tool": name,
+             "result_summary": {"intent": intent}, "auth_level": int(level)},
+        ]  # fmt: skip
     # Written before anything runs, in one round trip.
     await audit.write_many(
         session.interaction_id,
         [
+            *recognised,
             {"actor": Actor.AGENT, "type": EventType.TOOL_REQUESTED, "tool": name,
              "args_masked": mask_args(args), "auth_level": int(level)},
             {"actor": Actor.CONTROL, "type": EventType.POLICY_DECIDED, "tool": name,
@@ -120,7 +131,12 @@ async def handle_tool_call(
         "tool": name,
         "decision": Decision.ALLOW,
         "reason": result.reason,
-        "result_summary": {"status": result.status, "fields": sorted(result.data)},
+        "result_summary": {
+            "status": result.status,
+            "fields": sorted(result.data),
+            # Where a product figure came from, for the live page and the record.
+            **({"source": source} if (source := source_of(result.data)) else {}),
+        },
         "latency_ms": int((time.perf_counter() - started) * 1000),
         "auth_level": int(session.auth_level),
     }

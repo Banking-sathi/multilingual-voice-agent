@@ -163,6 +163,8 @@ This is slower than the v1 plan's 1.1–1.5 s because that plan assumed a 250–
 
 Turns that need a tool add a second LLM pass (about 600 ms) plus the bank call (under 50 ms). To cover it, the LLM says a short acknowledgement before calling a data tool, such as "जी, देखती हूँ". A code-side filler is the fallback. Fillers never imply that something succeeded.
 
+For the simplest questions there is no second pass: the bank writes the whole sentence and the agent speaks it (decision 103).
+
 ## Failure handling
 
 | Failure | Behaviour |
@@ -204,4 +206,4 @@ Estimate for a 3-minute call, list prices as of December 2026:
 | Phone line | 3 min × ₹0.38 | ₹1.14 |
 | **Total** | | **about ₹5.80, roughly ₹2 a minute** |
 
-Text to speech is half the bill, so short answers save money as well as time. A transferred call adds an outbound leg at ₹0.38 a minute. The benchmark replaces these assumptions with measured averages.
+Text to speech is half the bill, so short answers save money as well as time. A transferred call adds an outbound leg at ₹0.38 a minute. Measured averages are in the [evaluation report](../../evals/reports/benchmark-report.md); each call record holds its own estimate.

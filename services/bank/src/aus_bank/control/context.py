@@ -34,6 +34,7 @@ class Session:
     awaiting: str | None = None  # 'verification' or 'otp' while the keypad is expected
     disposition: str | None = None
     expires_at: datetime | None = None
+    intents: list[str] = field(default_factory=list)  # needs already written to the audit trail
 
     @property
     def recognised(self) -> bool:

@@ -84,6 +84,7 @@ The control layer exposes one endpoint per tool to the agent service, authentica
 | `get_debit_card_status(card_hint?)` | Type, last 4, block status, the three channel switches | More than one card |
 | `get_recent_transactions(account_hint?, count≤5)` | Date, description, credit or debit, amount | More than one account |
 | `get_relationship_summary()` | Products held, with one headline figure each | — |
+| `get_past_requests()` | This customer's transfers and card actions on earlier calls, last 30 days: date, team, status | — |
 | `prepare_card_action(card_hint, action, channel?)` | Pending ID and the read-back sentence | The card is ambiguous |
 | `confirm_card_action(pending_id)` | Outcome sentence, new state, reference number | — |
 | `start_verification()`, `submit_verification(factor, value)`, `request_step_up()` | Next instruction, or generic pass or fail | — |

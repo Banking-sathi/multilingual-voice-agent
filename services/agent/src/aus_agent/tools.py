@@ -169,6 +169,12 @@ SPECS: dict[ToolName, ToolSpec] = {
             {"days_ahead": {"type": "integer", "minimum": 1, "maximum": 60}},
         ),
         ToolSpec(
+            ToolName.GET_PAST_REQUESTS,
+            "What the caller asked for on earlier calls in the last 30 days: requests passed to "
+            "a team, their status, and card actions done. For 'I called yesterday', 'what "
+            "happened to my complaint'.",
+        ),
+        ToolSpec(
             ToolName.PREPARE_CARD_ACTION,
             "Prepare a card action. Returns a read-back sentence to speak exactly, then wait for "
             "the caller's answer.",

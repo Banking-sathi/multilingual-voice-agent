@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { tryApi, type CallTicket, type DemoCustomer, type InteractionDetail, type LiveItem, type Sms } from "../api";
 import { BrowserLine, type LineState } from "../call/line";
 import { apply, CallView } from "../components/CallView";
+import { CustomerSelect, VerifyDetails } from "../components/Customers";
 import { ErrorLine, Panel } from "../components/ui";
 import { VoiceOrb, type OrbState } from "../components/VoiceOrb";
 import { SiteBar } from "../site/SiteBar";
@@ -46,8 +47,6 @@ const UNDER_THE_HOOD = [
   ["Time to reply", "From the end of your sentence to the agent's first sound."],
 ];
 
-const dobText = (iso: string) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s % 60)).padStart(2, "0")}`;
 
@@ -345,20 +344,7 @@ export function TryCall() {
 
           {!inCall && (
             <Panel title="Call as">
-              <div className="pick" role="radiogroup" aria-label="Call as">
-                {customers.map((c) => (
-                  <label key={c.id} className={who === c.id ? "pick-row on" : "pick-row"}>
-                    <input type="radio" name="who" checked={who === c.id} onChange={() => setWho(c.id)} />
-                    <span className="pick-name">{c.name}</span>
-                    <span className="pick-meta num">{c.phone}</span>
-                  </label>
-                ))}
-                <label className={who === "none" ? "pick-row on" : "pick-row"}>
-                  <input type="radio" name="who" checked={who === "none"} onChange={() => setWho("none")} />
-                  <span className="pick-name">Someone the bank does not know</span>
-                  <span className="pick-meta">New customer</span>
-                </label>
-              </div>
+              <CustomerSelect label="Test customer" customers={customers} value={who} onChange={setWho} stranger />
               {who !== "none" && (
                 <label className="check">
                   <input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />
@@ -370,23 +356,7 @@ export function TryCall() {
 
           {person && (
             <Panel title={`Test details for ${person.first_name}`}>
-              <dl className="verify-list">
-                <div>
-                  <dt>Date of birth</dt>
-                  <dd>
-                    <span>{dobText(person.dob)}</span>
-                    <kbd className="num">{person.dob_keypad}#</kbd>
-                  </dd>
-                </div>
-                {person.debit_last4 && (
-                  <div>
-                    <dt>Debit card ending</dt>
-                    <dd>
-                      <kbd className="num">{person.debit_last4}#</kbd>
-                    </dd>
-                  </div>
-                )}
-              </dl>
+              <VerifyDetails person={person} />
               <p className="muted small-print">Type one on the keypad when asked. The digits go to the bank, never to the agent or the transcript.</p>
             </Panel>
           )}

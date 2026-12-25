@@ -27,7 +27,7 @@ Thirty minutes before:
 - [ ] `reset_bank` run; demo customer has two accounts, a fixed deposit and an active debit card
 - [ ] Demo phone linked to the demo customer in the console
 - [ ] Plivo balance positive, the number active, and its application pointing at the live site (`scripts/plivo_point.py`)
-- [ ] Each judge's number linked to CIF100012, CIF100025 or CIF100031 before they call. An unlinked number gets product answers only
+- [ ] Each judge's number linked to a test customer (Demo controls, dropdown) before they call. One customer per judge. An unlinked number gets product answers only
 - [ ] Test call end to end from the demo phone, on the mobile network
 - [ ] Second phone (the "human agent") charged, ringer on, in a presenter's hand
 - [ ] Console open on the live call page; a second tab on the agent desk

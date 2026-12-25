@@ -12,6 +12,10 @@ What this prototype does not do, what we have not measured, and whose services i
 | It gives no account details to a number that is not registered | Product answers and a transfer still work |
 | A browser call cannot be moved to a desk phone | The agent desk gets a callback with the call's context |
 
+## Dates in the provided data
+
+Many due dates in the dummy data have already passed (26 of 52 loans, 45 of 82 credit cards on 25 December 2026). The agent gives the last due date on record, and says it cannot see a later one. The data does not show whether a payment was made, so it never says a payment is overdue.
+
 ## Data and content
 
 | Item | Where it comes from |
@@ -28,6 +32,7 @@ The provided documents do not give a tax-saver deposit rate, a recurring deposit
 
 - **Real callers.** The evals are text conversations with the real language model, tools and database. Speech was checked with synthetic audio and our own test calls, not with a range of real accents, noise and handsets.
 - **Seven preview languages** (Marathi, Punjabi, Tamil, Telugu, Bengali, Gujarati, Kannada). The caller lines were written without a native speaker, and the bank's sentences are machine-translated.
+- **Cost.** Each call record holds an estimate from usage at list prices, not a bill. Calls before 25 December 2026 have none, and no recorded need or summary.
 - **Load.** The demo server is one small machine and takes at most three phone calls at a time.
 
 ## Risks we accept in the prototype

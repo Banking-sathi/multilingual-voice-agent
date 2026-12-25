@@ -18,6 +18,7 @@ from aus_agent.bank_client import BankClient
 from aus_agent.brain.llm import ChatLLM
 from aus_agent.brain.prompt import call_note, kb_numbers, system_prompt
 from aus_agent.language import LanguageTracker, ReplyLanguage, from_preference, is_preview
+from aus_agent.pace import NOTES, pace_request
 from aus_agent.safety.grounding import FALLBACK_EN, Grounding, normalise
 from aus_agent.safety.redaction import redact
 from aus_agent.tools import specs_for_stage, to_json_schema
@@ -86,6 +87,30 @@ def is_readback(tool: ToolName, result: ToolResult) -> bool:
     """A read-back is never translated: in a preview language the caller hears the bank's own
     words for the action they are agreeing to (decision 85)."""
     return tool is ToolName.PREPARE_CARD_ACTION and result.status is ResultStatus.OK
+
+
+# Data tools whose `say` is the whole answer, written by the bank for a simple question.
+ANSWERED_BY_BANK = frozenset(
+    {
+        ToolName.GET_ACCOUNT_BALANCE,
+        ToolName.GET_LOAN_DETAILS,
+        ToolName.GET_CREDIT_CARD,
+        ToolName.GET_FIXED_DEPOSIT,
+    }
+)
+
+
+def bank_answer(
+    tool: ToolName, result: ToolResult, alone: bool, lang: ReplyLanguage
+) -> tuple[ToolResult, bool]:
+    """Is the bank's sentence spoken as the whole reply, with no second LLM call? Only when it
+    was the one lookup of the turn and the caller speaks a core language (a preview language
+    would need it translated first). Otherwise the sentence is dropped and the LLM answers."""
+    if tool not in ANSWERED_BY_BANK or not result.say:
+        return result, False
+    if alone and not is_preview(lang):
+        return result, True
+    return result.model_copy(update={"say": None}), False
 
 
 def tools_for(stage: ToolStage) -> list[dict[str, Any]]:
@@ -193,6 +218,8 @@ class TextAgent:
             self._use_language()
             self.messages.append({"role": "system", "content": self.lang.note})
             await self.bank.event(self.call_id, "language.set", {"language": self.lang.current})
+        if pace := pace_request(red.text):
+            self.messages.append({"role": "system", "content": NOTES[pace]})
         self.state.detected_language = self.lang.current.value
         self.messages.append({"role": "user", "content": self.lang.in_reply_script(red.text)})
         turn = Turn(caller=red.text, keypad=False, reply="", redacted=red.changed)
@@ -302,12 +329,16 @@ class TextAgent:
                     ],
                 }
             )
+            alone = len(reply.tool_calls) == 1
+            self._answered = False
             for call in reply.tool_calls:
-                content = await self._run_tool(call.name, call.arguments, turn)
+                content = await self._run_tool(call.name, call.arguments, turn, alone)
                 self.messages.append({"role": "tool", "tool_call_id": call.id, "content": content})
+            if self._answered:
+                break  # the bank's sentence is the whole answer
         return text
 
-    async def _run_tool(self, name: str, args: dict[str, Any], turn: Turn) -> str:
+    async def _run_tool(self, name: str, args: dict[str, Any], turn: Turn, alone: bool) -> str:
         try:
             tool = ToolName(name)
         except ValueError:
@@ -321,6 +352,7 @@ class TextAgent:
             args = {**args, "pending_id": self.state.pending_id}
 
         result = await self.bank.call_tool(self.call_id, tool, args, self.state.evidence())
+        result, self._answered = bank_answer(tool, result, alone, self.lang.current)
         if result.say and not is_readback(tool, result):  # read-backs stay as the bank wrote
             result = result.model_copy(update={"say": await self.localise(result.say)})
         turn.tools.append(

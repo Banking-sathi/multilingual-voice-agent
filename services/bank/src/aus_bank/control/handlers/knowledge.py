@@ -85,6 +85,11 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     store = ctx.knowledge
     # The product words decide the product; the variant ("Visa Gold") only narrows it, so a
     # variant word can never pull in another product ("gold" -> gold loan).
+    if not str(args.get("product") or "").strip():
+        # The LLM once sent a lookup with nothing in it, and the caller was told we do not have
+        # a fee we do have (k10, 25 Dec 2026). The caller's own words say what they want.
+        heard_words = ctx.evidence.last_user_transcript or ""
+        args = {"tenure": heard_words} | args | {"product": heard_words}
     asked = " ".join(str(args.get(k) or "") for k in ("product", "variant"))
     product = store.match_product(str(args.get("product") or "")) or store.match_product(asked)
     if NOT_IN_SHEET.search(asked) and not SHEET_PRE_CLOSURE.search(asked):

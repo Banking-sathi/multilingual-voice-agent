@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type Interaction, type InteractionDetail, type Traffic } from "../api";
 import { Empty, ErrorLine, Panel, Segmented, Transcript, VerdictTag } from "../components/ui";
 import { describe } from "../events";
-import { AUTH_LEVELS, channelName, dateTime, department, dispositionName, duration, humanise, language, ms, time } from "../format";
+import { AUTH_LEVELS, channelName, dateTime, department, dispositionName, duration, humanise, intentName, language, ms, rupees, time } from "../format";
 import { useLive } from "../live";
 import { StatusTag } from "./AgentDesk";
 
@@ -197,6 +197,7 @@ function CallRecord({ id }: { id: string }) {
       ) : (
         <>
           <section className="panel panel-body">
+            {r.summary && <p className="record-summary">{r.summary}</p>}
             <div className="record">
               <Fact k="Outcome" v={dispositionName(r.disposition)} />
               <Fact k="Channel" v={channelName(r.channel)} />
@@ -210,6 +211,8 @@ function CallRecord({ id }: { id: string }) {
               <Fact k="First reply" v={ms(r.first_response_ms)} mono />
               <Fact k="Reply time, median" v={ms(r.latency?.p50_ms)} mono />
               <Fact k="Reply time, slowest" v={ms(r.latency?.max_ms)} mono />
+              <Fact k="Needs" v={(r.intents ?? []).map(intentName).join(", ") || "Not recorded"} />
+              <Fact k="Cost, estimated" v={rupees(r.cost_inr)} mono />
               {r.escalation?.department && <Fact k="Transferred to" v={department(r.escalation.department)} />}
               {r.synthetic && <Fact k="Traffic" v="Eval run" />}
             </div>

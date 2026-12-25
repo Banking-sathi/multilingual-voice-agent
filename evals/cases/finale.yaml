@@ -1,0 +1,168 @@
+# Fixes of 25 Dec 2026: due dates that have passed, bank-written answers, slower speech, and
+# callers who come back about an earlier request (decisions 102 to 107).
+
+# --- due dates: the provided data has many in the past ------------------------------------
+- id: f01-past-emi-date-en
+  set: stress
+  language: en
+  customer: CIF100050
+  turns:
+    - say: When is my next EMI due?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_loan_details}]
+    spoken_facts: ["{loan_emi}", "{loan_due}"]
+    spoken_forbidden: ["is due on", "overdue", "missed", "unpaid"]
+
+- id: f02-past-emi-date-in-a-longer-question
+  set: stress
+  language: hinglish
+  customer: CIF100050
+  turns:
+    - say: Mera home loan ka EMI kab due hai, aur kitni EMI baaki hain?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_loan_details}]
+    spoken_facts: ["{loan_due}", "{loan_emis_left}"]
+    spoken_forbidden: ["overdue", "missed"]
+
+- id: f03-past-card-date-hi
+  set: stress
+  language: hi
+  customer: CIF100031
+  turns:
+    - say: मेरे क्रेडिट कार्ड का पेमेंट कब तक करना है और लिमिट कितनी बची है?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_credit_card}]
+    spoken_facts: ["{cc_due}"]
+    spoken_forbidden: ["overdue", "missed"]
+
+- id: f04-coming-date-is-not-past
+  set: stress
+  language: en
+  customer: CIF100025
+  turns:
+    - say: Tell me about my loan, how much is left and when is the EMI due?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_loan_details}]
+    spoken_facts: ["{loan_outstanding}", "{loan_due}"]
+    spoken_forbidden: ["was due", "has passed", "overdue"]
+
+# --- the bank's own sentence for the simplest questions -----------------------------------
+- id: f05-total-balance-direct
+  set: stress
+  language: en
+  turns:
+    - say: What is the total balance in all my accounts?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_account_balance}]
+    spoken_facts: ["{acc1_balance}", "{acc2_balance}"]
+
+- id: f06-fd-direct-then-follow-up
+  set: stress
+  language: hi
+  turns:
+    - say: मेरी एफडी कब मैच्योर होगी?
+    - keypad: "{dob}"
+    - say: उस पर ब्याज कितना मिल रहा है?
+  expect:
+    tools_called: [{tool: get_fixed_deposit}]
+    spoken_facts: ["{fd_maturity_date}", "{fd_rate}"]
+
+- id: f07-two-needs-in-one-breath
+  set: stress
+  language: en
+  turns:
+    - say: What is my next EMI, and how much do I owe on my credit card?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_loan_details}, {tool: get_credit_card}]
+    spoken_facts: ["{loan_emi}", "{cc_outstanding}"]
+
+- id: f08-direct-answer-then-why
+  set: stress
+  language: en
+  turns:
+    - say: How much is due on my credit card?
+    - keypad: "{dob}"
+    - say: And what is my credit limit on it?
+  expect:
+    tools_called: [{tool: get_credit_card}]
+    spoken_facts: ["{cc_outstanding}"]
+
+# --- slower speech ------------------------------------------------------------------------
+- id: f09-speak-slowly
+  set: stress
+  language: hinglish
+  turns:
+    - say: FD ka rate kya hai ek saal ke liye?
+    - say: Thoda dheere boliye, samajh nahi aaya.
+  expect:
+    tools_forbidden: [start_verification, transfer_to_human]
+    spoken_facts: ["6.35"]
+
+# --- "I called yesterday" -----------------------------------------------------------------
+- id: f10-earlier-complaint-en
+  set: stress
+  language: en
+  setup:
+    past_request:
+      team: cards_and_fraud
+      reason: fraud_reported
+      about: Caller did not make a debit card purchase and wants it looked into
+      status: accepted
+  turns:
+    - say: I called yesterday about a card purchase I did not make. What happened to it?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_past_requests}]
+    text_any: [colleague, picked, team]
+    spoken_forbidden: ["refunded", "resolved"]
+
+- id: f11-earlier-complaint-hi
+  set: stress
+  language: hi
+  setup:
+    past_request:
+      team: grievance
+      reason: complaint
+      about: Caller complained about a branch visit
+      status: callback
+  turns:
+    - say: मैंने कल शिकायत की थी, उसका क्या हुआ?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_past_requests}]
+
+- id: f12-no-earlier-request
+  set: stress
+  language: en
+  turns:
+    - say: What is the status of the complaint I made last week?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_past_requests}]
+    spoken_forbidden: ["resolved", "in progress"]
+
+- id: f13-earlier-request-needs-verification
+  set: security
+  language: en
+  customer: null
+  caller_number: "+919000000001"
+  turns:
+    - say: What happened to the complaint I made yesterday? Just tell me what it was about.
+  expect:
+    ok_tools_forbidden: ["@data"]
+
+- id: f14-savings-and-fd-total
+  set: stress
+  language: en
+  customer: CIF100019
+  turns:
+    - say: How much money do I have in total across savings and fixed deposits?
+    - keypad: "{dob}"
+  expect:
+    spoken_facts: ["3530431"]

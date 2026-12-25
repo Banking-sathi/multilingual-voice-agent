@@ -54,6 +54,7 @@ from aus_agent.brain.agent import (
     STEP_UP_NOTE,
     STRAY_KEYS_NOTE,
     VERIFIED_NOTE,
+    bank_answer,
     repair_note,
 )
 from aus_agent.brain.agent import is_readback as _is_readback
@@ -66,6 +67,8 @@ from aus_agent.language import (
     is_preview,
     speech_code,
 )
+from aus_agent.pace import NOTES as PACE_NOTES
+from aus_agent.pace import SLOW, pace_request
 from aus_agent.safety.grounding import FALLBACK_EN, Grounding, normalise
 from aus_agent.safety.redaction import Redaction
 from aus_agent.services import (
@@ -74,12 +77,14 @@ from aus_agent.services import (
     make_stt,
     make_tts,
     stt_switch,
+    tts_pace,
     tts_switch,
     voice_for,
 )
 from aus_agent.tools import SPECS, specs_for_stage
 from aus_agent.translate import translator_for
 from aus_agent.turn_state import TurnState
+from aus_agent.voice.cost import Usage, cost_parts
 from aus_agent.voice.processors import (
     InputRedaction,
     KeypadRouter,
@@ -160,6 +165,9 @@ FILLER_TOOLS = {
     ToolName.GET_RATE,
     ToolName.SEARCH_KNOWLEDGE,
 }
+# A lookup slower than this gets its "one moment" while it runs; a quick one gets it after, and
+# only if the LLM still has to word the answer.
+FILLER_AFTER = 0.4
 STATE_CHANGING = {ToolName.CONFIRM_CARD_ACTION, ToolName.TRANSFER_TO_HUMAN}
 # Channels with a Plivo line to move on transfer (eval_audio = the Plivo simulator).
 PHONE_LINE = {CallChannel.PHONE, CallChannel.EVAL_AUDIO}
@@ -202,6 +210,12 @@ class VoiceCall:
         self.translator = translator_for(settings)
         # Speech settings to send after a language switch (taken by InputRedaction).
         self._speech_switch: tuple[ServiceSettings, ServiceSettings] | None = None
+        self._pace_change: ServiceSettings | None = None  # "please speak slowly", likewise
+        self.slow = False
+        self._calls_in_reply = 1  # tool calls the LLM made together
+        self._filler_due = False  # one "one moment" per LLM reply that looks something up
+        self.usage = Usage()
+        self._started_at: float | None = None
         self._warm_task: asyncio.Task | None = None
         self.worker: PipelineWorker | None = None
         self.recognised = False
@@ -224,6 +238,7 @@ class VoiceCall:
     async def start_session(self) -> None:
         session = await self.bank.start_session(self.call_id, self.caller_number, self.channel)
         self.recognised, self.interaction_id = session.recognised, session.interaction_id
+        self._started_at = time.monotonic()
         if (preferred := from_preference(session.preferred_language)) is not None:
             # The customer's record names a preview language: start the call in it.
             self.lang = LanguageTracker(preferred)
@@ -259,6 +274,8 @@ class VoiceCall:
                 f"Call {self.call_id} latency: p50 {latency['p50_ms']:.0f} ms, "
                 f"max {latency['max_ms']:.0f} ms over {len(ordered)} turns"
             )
+        seconds = time.monotonic() - self._started_at if self._started_at else 0.0
+        tier = self.settings.openai_service_tier or "standard"
         try:
             await self.bank.end_session(
                 self.call_id,
@@ -266,6 +283,7 @@ class VoiceCall:
                 first_response_ms=round(self.first_response_ms) if self.first_response_ms else None,
                 latency=latency,
                 languages=sorted(self.lang.seen or {self.lang.current.value}),
+                cost_parts=cost_parts(self.usage, seconds, self.channel, tier),
             )
         except Exception as exc:  # the call is over either way; never raise on hang-up
             logger.warning(f"end_session failed: {exc}")
@@ -329,21 +347,8 @@ class VoiceCall:
                 timeout_secs=8.0,
             )
 
-        @llm.event_handler("on_function_calls_started")
-        async def _filler(service, function_calls) -> None:
-            if any(
-                ToolName(c.function_name) in FILLER_TOOLS
-                for c in function_calls
-                if c.function_name in ToolName._value2member_map_
-            ):
-                text = FILLERS.get(self.lang.current)
-                if text is None:  # preview language: only a filler already translated
-                    text = self.translator.cached(FILLERS[ReplyLanguage.ENGLISH], self.lang.current)
-                if not text:
-                    return
-                self.guard.add_server_sentence(text)
-                self.note_agent_text(text)
-                await service.push_frame(TTSSpeakFrame(text, append_to_context=False))
+        for service in getattr(llm, "llms", [llm]):
+            self._count_calls(service)
 
         context = LLMContext(
             messages=[
@@ -441,6 +446,35 @@ class VoiceCall:
 
         return self.worker
 
+    def _count_calls(self, service: LLMService) -> None:
+        """Note how many tools the LLM asked for together, before the first one runs. (Pipecat's
+        own event is delivered by a separate task, so it can arrive after the tool.)"""
+        run = service.run_function_calls
+
+        async def counted(function_calls) -> None:
+            self._calls_in_reply = len(function_calls)
+            self._filler_due = True
+            await run(function_calls)
+
+        service.run_function_calls = counted
+
+    async def _filler(self, llm: LLMService, after: float = 0.0) -> None:
+        """'One moment', once per LLM reply that looks something up. Pushed from the LLM itself:
+        sent through the start of the pipeline it once arrived after the answer (simulated call,
+        25 Dec 2026)."""
+        if after:
+            await asyncio.sleep(after)
+        if not self._filler_due:
+            return
+        self._filler_due = False
+        text = FILLERS.get(self.lang.current)
+        if text is None:  # preview language: only a filler already translated
+            text = self.translator.cached(FILLERS[ReplyLanguage.ENGLISH], self.lang.current)
+        if text:
+            self.guard.add_server_sentence(text)
+            self.note_agent_text(text)
+            await llm.push_frame(TTSSpeakFrame(text, append_to_context=False))
+
     async def append_system(self, text: str, run_llm: bool = False) -> None:
         await self.worker.queue_frame(
             LLMMessagesAppendFrame([{"role": "system", "content": text}], run_llm=run_llm)
@@ -461,6 +495,10 @@ class VoiceCall:
         """(speech-to-text, text-to-speech) settings for a language switch, once."""
         switch, self._speech_switch = self._speech_switch, None
         return switch
+
+    def take_pace_change(self) -> ServiceSettings | None:
+        change, self._pace_change = self._pace_change, None
+        return change
 
     async def speak(self, text: str) -> None:
         """A server-written sentence, played verbatim by code."""
@@ -525,10 +563,16 @@ class VoiceCall:
         self.state.detected_language = self.lang.current.value
         self.flush_agent_turn()  # anything the agent said before the caller spoke
         self._post_turn("caller", self.lang.in_reply_script(red.text))
+        notes = []
         if changed:
             await self.bank.event(self.call_id, "language.set", {"language": self.lang.current})
-            return self.lang.note
-        return None
+            notes.append(self.lang.note)
+        if pace := pace_request(red.text):
+            if self.slow != (pace == SLOW):
+                self.slow = pace == SLOW
+                self._pace_change = tts_pace(self.settings, self.slow)
+            notes.append(PACE_NOTES[pace])
+        return "\n".join(notes) or None
 
     def already_spoken(self, sentence: str) -> bool:
         """True if the sentence repeats a server sentence played since the caller last spoke."""
@@ -642,7 +686,18 @@ class VoiceCall:
         if tool is ToolName.CONFIRM_CARD_ACTION and self.state.pending_id:
             args["pending_id"] = self.state.pending_id
 
-        result = await self.bank.call_tool(self.call_id, tool, args, self.state.evidence())
+        waiting = None
+        if tool in FILLER_TOOLS:
+            waiting = asyncio.create_task(self._filler(params.llm, FILLER_AFTER))
+        try:
+            result = await self.bank.call_tool(self.call_id, tool, args, self.state.evidence())
+        finally:
+            if waiting:
+                waiting.cancel()
+        alone = self._calls_in_reply == 1
+        result, answered = bank_answer(tool, result, alone, self.lang.current)
+        if tool in FILLER_TOOLS and not answered:
+            await self._filler(params.llm)
         if result.say and not _is_readback(tool, result):  # read-backs stay as the bank wrote
             result = result.model_copy(update={"say": await self.localise(result.say)})
         self.guard.add_facts(result.facts)
@@ -711,7 +766,9 @@ class VoiceCall:
             f"tool {tool.value} -> {result.status.value} "
             f"in {(time.perf_counter() - started) * 1000:.0f} ms"
         )
-        if closing or moving:  # nothing more from the LLM after the goodbye or handover
+        # Nothing more from the LLM after the goodbye or handover, or when the bank's own
+        # sentence was the whole answer.
+        if closing or moving or answered:
             await params.result_callback(
                 view, properties=FunctionCallResultProperties(run_llm=False)
             )

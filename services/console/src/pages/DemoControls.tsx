@@ -1,11 +1,11 @@
-import { ArrowRight, Check, Link2, Link2Off, MessageSquareText, Siren, TriangleAlert, Undo2 } from "lucide-react";
+import { ArrowRight, Check, Copy, Link2, Link2Off, MessageSquareText, PhoneCall, Siren, TriangleAlert, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, type CardChange, type ResetState } from "../api";
+import { api, tryApi, type CardChange, type DemoCustomer, type ResetState } from "../api";
+import { CustomerSelect, VerifyDetails } from "../components/Customers";
 import { Empty, ErrorLine, Panel } from "../components/ui";
-import { dateTime, humanise, TOOL_IDS, toolName } from "../format";
+import { dateTime, humanise, phoneNumber, TOOL_IDS, toolName } from "../format";
 import { useLive } from "../live";
 
-type Customer = { cif_id: string; first_name: string; preferred_language: string | null };
 type Binding = { phone: string; cif_id: string; expires_at: string };
 type Sms = { cif_id: string; body: string; kind: string; sent_at: number };
 type Fault = { mode: string; tool: string | null; remaining: number; delay_seconds: number } | null;
@@ -17,9 +17,10 @@ export function DemoControls() {
       <div className="page-head">
         <div>
           <h1>Demo controls</h1>
-          <p className="lede">Link a judge's phone to a demo customer, read the simulated SMS, break things on purpose, and reset between callers.</p>
+          <p className="lede">Call from a phone as a test customer, read the simulated SMS, break things on purpose, and reset between callers.</p>
         </div>
       </div>
+      <PhoneLine />
       <div className="demo-grid">
         <LinkPhone tick={tick} />
         <Reset tick={tick} onDone={() => setTick((t) => t + 1)} />
@@ -30,8 +31,44 @@ export function DemoControls() {
   );
 }
 
+/** The number to dial, and the three steps a judge follows on their own phone. */
+function PhoneLine() {
+  const [number, setNumber] = useState<string | null | undefined>(undefined);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    api.line().then((r) => setNumber(r.number)).catch(() => setNumber(null));
+  }, []);
+  if (!number) return null;
+  const copy = () =>
+    navigator.clipboard?.writeText(number).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }, () => undefined);
+  return (
+    <section className="panel phone-line" aria-labelledby="phone-line">
+      <div className="phone-line-number">
+        <h2 id="phone-line">Test on a real phone</h2>
+        <a className="phone-line-dial" href={`tel:${number}`}>
+          <PhoneCall size={24} aria-hidden />
+          {phoneNumber(number)}
+        </a>
+        <button className="btn" type="button" onClick={copy}>
+          {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
+          <span role="status">{copied ? "Copied" : "Copy number"}</span>
+        </button>
+      </div>
+      <ol className="phone-line-steps">
+        <li>Below, link your own mobile number to a test customer.</li>
+        <li>Call this number from that phone. Speak Hindi, English or Hinglish.</li>
+        <li>When asked, type that customer's date of birth on the keypad. One-time codes appear in the SMS inbox on this page.</li>
+      </ol>
+      <p className="muted small-print">A phone that is not linked gets product answers only, no account details.</p>
+    </section>
+  );
+}
+
 function LinkPhone({ tick }: { tick: number }) {
-  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customers, setCustomers] = useState<DemoCustomer[]>([]);
   const [bindings, setBindings] = useState<Binding[]>([]);
   const [phone, setPhone] = useState("");
   const [cif, setCif] = useState("CIF100012");
@@ -43,10 +80,11 @@ function LinkPhone({ tick }: { tick: number }) {
     api.bindings().then(setBindings).catch(() => undefined);
   }, []);
   useEffect(() => {
-    api.customers().then(setCustomers).catch(() => undefined);
+    tryApi.customers().then(setCustomers).catch(() => undefined);
     load();
   }, [load, tick]);
 
+  const person = customers.find((c) => c.id === cif);
   const submit = async (e: FormEvent, unlink = false) => {
     e.preventDefault();
     setBusy(true);
@@ -56,7 +94,7 @@ function LinkPhone({ tick }: { tick: number }) {
         setResult({ ok: r.removed, text: r.removed ? `${r.phone} is unlinked.` : `${r.phone} was not linked.` });
       } else {
         const r = await api.bind(phone, cif, minutes);
-        const who = customers.find((c) => c.cif_id === r.cif_id)?.first_name;
+        const who = customers.find((c) => c.id === r.cif_id)?.name;
         setResult({ ok: true, text: `${r.bound} now calls in as ${who ?? r.cif_id} for ${r.minutes} minutes.` });
       }
       setPhone("");
@@ -75,9 +113,10 @@ function LinkPhone({ tick }: { tick: number }) {
           Calls from this number are then recognised as the chosen synthetic customer. The caller still verifies on the keypad.
           Only a hash of the number is stored.
         </p>
+        <CustomerSelect label="Test customer" customers={customers} value={cif} onChange={setCif} />
         <div className="form-row">
-          <label className="field" style={{ gridColumn: "1 / -1" }}>
-            Mobile number
+          <label className="field">
+            Your mobile number
             <input
               className="input num"
               inputMode="tel"
@@ -87,16 +126,6 @@ function LinkPhone({ tick }: { tick: number }) {
               onChange={(e) => setPhone(e.target.value)}
               required
             />
-          </label>
-          <label className="field">
-            Customer
-            <select className="select" value={cif} onChange={(e) => setCif(e.target.value)}>
-              {(customers.length ? customers : [{ cif_id: "CIF100012", first_name: "", preferred_language: null }]).map((c) => (
-                <option key={c.cif_id} value={c.cif_id}>
-                  {c.first_name ? `${c.first_name} (${c.cif_id})` : c.cif_id}
-                </option>
-              ))}
-            </select>
           </label>
           <label className="field">
             For
@@ -117,6 +146,13 @@ function LinkPhone({ tick }: { tick: number }) {
         </div>
         {result && <p className={result.ok ? "notice ok" : "notice bad"} role="status">{result.text}</p>}
       </form>
+      {person && (
+        <>
+          <h3 style={{ margin: "20px 0 8px" }}>To verify as {person.first_name}</h3>
+          <VerifyDetails person={person} />
+          <p className="muted small-print">Type one of these on the phone's keypad when the agent asks.</p>
+        </>
+      )}
       <h3 style={{ margin: "20px 0 8px" }}>Linked now</h3>
       {bindings.length === 0 ? (
         <p className="muted">No phone is linked.</p>
@@ -133,7 +169,7 @@ function LinkPhone({ tick }: { tick: number }) {
             {bindings.map((b) => (
               <tr key={b.phone + b.cif_id}>
                 <td className="num">{b.phone}</td>
-                <td className="mono">{customers.find((c) => c.cif_id === b.cif_id)?.first_name ?? b.cif_id}</td>
+                <td>{customers.find((c) => c.id === b.cif_id)?.name ?? b.cif_id}</td>
                 <td className="num">{dateTime(b.expires_at)}</td>
               </tr>
             ))}
@@ -338,14 +374,14 @@ function Reset({ tick, onDone }: { tick: number; onDone: () => void }) {
     : [];
 
   return (
-    <Panel title={<Title icon={<Undo2 size={18} aria-hidden />} text="Reset the demo customers" />}>
+    <Panel title={<Title icon={<Undo2 size={18} aria-hidden />} text="Reset the test customers" />}>
       <div style={{ display: "grid", gap: 12 }}>
         <p className="sub" style={{ fontSize: "var(--t-sm)" }}>
-          Puts the three demo customers back as loaded, so the next caller starts clean. Call history and the audit trail are
+          Puts the {state ? `${state.customers.length} ` : ""}test customers back as loaded, so the next caller starts clean. Call history and the audit trail are
           kept.
         </p>
         {state === null ? (
-          <p className="muted">Checking the demo customers…</p>
+          <p className="muted">Checking the test customers…</p>
         ) : noBaseline ? (
           <p className="notice bad" role="status">
             No card baseline in the database yet. Run <code className="mono">uv run poe data-baseline</code> once.
@@ -400,7 +436,7 @@ function Reset({ tick, onDone }: { tick: number; onDone: () => void }) {
         )}
         {live > 0 && (
           <p className="notice warn" role="status">
-            <TriangleAlert size={16} aria-hidden /> A call is in progress on a demo customer. Resetting now cancels what that
+            <TriangleAlert size={16} aria-hidden /> A call is in progress on a test customer. Resetting now cancels what that
             call is waiting for.
           </p>
         )}
@@ -417,7 +453,7 @@ function Reset({ tick, onDone }: { tick: number; onDone: () => void }) {
             disabled={busy || !state || noBaseline || nothingToDo}
             onClick={() => run(live > 0)}
           >
-            <Undo2 size={16} aria-hidden /> {busy ? "Resetting…" : live > 0 ? "Reset during the live call" : "Reset demo customers"}
+            <Undo2 size={16} aria-hidden /> {busy ? "Resetting…" : live > 0 ? "Reset during the live call" : "Reset test customers"}
           </button>
         </div>
         {result && (

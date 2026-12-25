@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from aus_bank import web_calls
 from aus_bank.api.deps import get_audit, get_sessions
+from aus_bank.api.try_call import _holds
 from aus_bank.config import get_settings
 from aus_bank.main import create_app
 from aus_bank.web_calls import Busy, WebCallDesk
@@ -127,7 +128,15 @@ def test_page_reads_only_with_the_secret(page):
 
 def test_page_refuses_a_customer_who_is_not_a_demo_customer(page):
     client, _ = page
-    assert client.post("/try/call", json={"customer": "CIF100099"}).status_code == 404
+    assert client.post("/try/call", json={"customer": "CIF100019"}).status_code == 404
+
+
+def test_dropdown_says_what_each_customer_holds():
+    row = {"accounts": 2, "fd": True, "loan": False, "credit": "1234", "debit": "5678"}
+    assert _holds(row) == "2 savings accounts, FD, credit card, debit card"
+    assert _holds({**row, "accounts": 1, "fd": False}) == (
+        "1 savings account, credit card, debit card"
+    )
 
 
 def test_page_says_why_when_the_line_is_busy(page):

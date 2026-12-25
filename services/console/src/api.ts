@@ -37,6 +37,11 @@ export interface Interaction {
   escalation: Record<string, string> | null;
   latency: Record<string, number>;
   duration_s: number;
+  intents: string[];
+  actions: Record<string, string>[];
+  quality: Record<string, unknown>;
+  summary: string | null;
+  cost_inr: number | null;
   live: boolean;
   turns: number;
 }
@@ -148,7 +153,8 @@ export const api = {
     }),
   panel: (panel: string, traffic: Traffic, days: number) =>
     request<Record<string, Record<string, unknown>[]>>(`/console/analytics/${panel}${qs({ traffic, days })}`),
-  customers: () => request<{ cif_id: string; first_name: string; preferred_language: string | null }[]>("/demo/customers"),
+  /** The number a judge dials; null when the server has no phone line set. */
+  line: () => request<{ number: string | null }>("/demo/line"),
   bindings: () => request<{ phone: string; cif_id: string; expires_at: string }[]>("/demo/bindings"),
   bind: (phone: string, cif_id: string, minutes: number) =>
     request<{ bound: string; cif_id: string; minutes: number }>("/demo/bindings", {
@@ -184,6 +190,7 @@ export interface DemoCustomer {
   dob_keypad: string;
   debit_last4: string | null;
   credit_last4: string | null;
+  holds: string;
 }
 
 export interface CallTicket {

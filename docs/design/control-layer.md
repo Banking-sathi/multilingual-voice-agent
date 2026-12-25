@@ -80,7 +80,7 @@ Policy lives in one config file, not in code branches, so a bank reviewer can re
 | `get_rate`, `search_knowledge` | L0 | No | Approved content only |
 | `start_verification`, `submit_verification` | L0 | No | Attempt-limited |
 | `transfer_to_human` | L0 | No | Always available |
-| `get_account_balance`, `get_fixed_deposit`, `get_loan_details`, `get_credit_card`, `get_debit_card_status`, `get_recent_transactions`, `get_relationship_summary` | L2 | No | Own data only; masked identifiers |
+| `get_account_balance`, `get_fixed_deposit`, `get_loan_details`, `get_credit_card`, `get_debit_card_status`, `get_recent_transactions`, `get_relationship_summary`, `get_past_requests` | L2 | No | Own data only; masked identifiers |
 | `prepare_card_action`: block temporary, switch a channel off | L2 | Yes | Reversible, protective |
 | `prepare_card_action`: block permanent | L2 | Yes, with an irreversibility warning | Agent offers a temporary block first |
 | `prepare_card_action`: unblock, switch a channel on | L3 | Yes | Risk-increasing |

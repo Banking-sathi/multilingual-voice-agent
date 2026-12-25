@@ -77,6 +77,11 @@ def tts_switch(s: AgentSettings, lang: ReplyLanguage) -> SarvamTTSService.Settin
     return SarvamTTSService.Settings(language=Language(speech_code(lang)), voice=voice_for(s, lang))
 
 
+def tts_pace(s: AgentSettings, slow: bool) -> SarvamTTSService.Settings:
+    """Settings delta for how fast the voice speaks (resent as config; no reconnect)."""
+    return SarvamTTSService.Settings(pace=s.sarvam_slow_pace if slow else s.sarvam_pace)
+
+
 def make_stt(
     s: AgentSettings,
     sample_rate: int = PHONE_SAMPLE_RATE,
