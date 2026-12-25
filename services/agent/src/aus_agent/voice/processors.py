@@ -18,6 +18,7 @@ from pipecat.frames.frames import (
     BotStoppedSpeakingFrame,
     EndWorkerFrame,
     Frame,
+    FunctionCallsStartedFrame,
     InputDTMFFrame,
     InterimTranscriptionFrame,
     InterruptionFrame,
@@ -29,6 +30,9 @@ from pipecat.frames.frames import (
     STTUpdateSettingsFrame,
     TranscriptionFrame,
     TTSSpeakFrame,
+    TTSStartedFrame,
+    TTSStoppedFrame,
+    TTSTextFrame,
     TTSUpdateSettingsFrame,
     VADUserStartedSpeakingFrame,
     VADUserStoppedSpeakingFrame,
@@ -36,15 +40,23 @@ from pipecat.frames.frames import (
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.turns.user_mute import BaseUserMuteStrategy
 
+from aus_agent.clarity import asks_to_repeat
 from aus_agent.language import ReplyLanguage
 from aus_agent.safety.grounding import FALLBACK_EN, FALLBACK_HI
-from aus_agent.safety.redaction import redact
+from aus_agent.safety.redaction import ENDS_ON_SECRET, redact
 
 if TYPE_CHECKING:
     from aus_agent.voice.call import VoiceCall
 
 _SENTENCE_END = re.compile(r"[.!?।]\s")
-KEYPAD_SUBMIT_AFTER_SECONDS = 4.0
+# A pause this long ends an entry typed without '#': shorter when it could be a whole one.
+KEYPAD_SUBMIT_AFTER_SECONDS = 5.0
+KEYPAD_PART_SECONDS = 10.0
+KEYPAD_MAX = 16  # the bank takes no more
+# Marks on the bank's sentences whose playing matters. Text-to-speech repeats the mark on that
+# sentence's own text frame, which always comes between its start and its stop, so other speech
+# is never taken for it.
+READBACK, GOODBYE, HANDOVER = "readback", "goodbye", "handover"
 
 
 class KeypadRouter(FrameProcessor):
@@ -73,12 +85,20 @@ class KeypadRouter(FrameProcessor):
             if state.rating_phase == "asked" and key in "12345":
                 await self.call.on_rating(key)
             return
+        if state.readback_phase is not None and not state.awaiting_keypad:
+            # Pressed before the read-back has ended: not an answer to it, and not a code
+            # either. The answer is asked for as soon as it has played (after_readback).
+            state.last_words_at = time.monotonic()
+            return
         if (
             key in ("1", "2")
             and not self._digits
             and state.readback_completed
-            and (state.readback_text)
+            and state.readback_text
+            and not state.awaiting_keypad  # a code or a birth date may start with 1 or 2
         ):
+            if state.last_keypad_digit is not None:
+                return  # pressed twice: the first press is being answered
             state.last_keypad_digit = key
             await self.call.append_system(
                 f"The caller pressed {key} on the keypad in reply to the read-back. "
@@ -86,8 +106,14 @@ class KeypadRouter(FrameProcessor):
                 run_llm=True,
             )
             return
-        if key == "#":
+        whole = len(self._digits) in (4, state.keypad_length)
+        if key == "#" or (key == "*" and whole):
             await self._submit()
+            return
+        if key == "*":  # start again
+            self._digits = ""
+            return
+        if len(self._digits) >= KEYPAD_MAX:
             return
         self._digits += key
         self.call.last_key_at = time.monotonic()  # typing is not silence (idle prompts)
@@ -96,10 +122,12 @@ class KeypadRouter(FrameProcessor):
             return
         if self._timer:
             self._timer.cancel()
-        self._timer = asyncio.create_task(self._submit_later())
+        part = state.awaiting_keypad and len(self._digits) not in (4, state.keypad_length)
+        wait = KEYPAD_PART_SECONDS if part else KEYPAD_SUBMIT_AFTER_SECONDS
+        self._timer = asyncio.create_task(self._submit_later(wait))
 
-    async def _submit_later(self) -> None:
-        await asyncio.sleep(KEYPAD_SUBMIT_AFTER_SECONDS)
+    async def _submit_later(self, wait: float) -> None:
+        await asyncio.sleep(wait)
         await self._submit()
 
     async def _submit(self) -> None:
@@ -130,6 +158,7 @@ class InputRedaction(FrameProcessor):
     def __init__(self, call: "VoiceCall", **kwargs) -> None:
         super().__init__(**kwargs)
         self.call = call
+        self._secret_begun = False  # the last line ended on "my OTP is"
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
@@ -140,9 +169,13 @@ class InputRedaction(FrameProcessor):
         elif isinstance(frame, InterimTranscriptionFrame):
             # Words are coming in: sooner than our own voice detection says so.
             self.call.state.last_sound_at = time.monotonic()
-            frame.text = redact(frame.text, strict=self.call.state.awaiting_keypad).text
+            strict = self.call.state.awaiting_keypad or self._secret_begun
+            frame.text = redact(frame.text, strict=strict).text
         elif isinstance(frame, TranscriptionFrame):
-            red = redact(frame.text, strict=self.call.state.awaiting_keypad)
+            # "My OTP is" ... "482913": the digits may arrive as a line of their own.
+            strict = self.call.state.awaiting_keypad or self._secret_begun
+            red = redact(frame.text, strict=strict)
+            self._secret_begun = bool(ENDS_ON_SECRET.search(red.text))
             frame.text = red.text
             note = await self.call.on_caller_words(red)
             # Back in Hindi but still written in the old script: the LLM gets Devanagari, or it
@@ -173,13 +206,22 @@ class PreSpeechChecks(FrameProcessor):
         self._buffer = ""
         self._kept = 0
         self._blocked: list[tuple[str, list[str]]] = []
+        self._began = 0.0
+        self._wrote = False  # this reply had any text at all
+        self._said, self._used_tool = "", False  # what was let through, and any tool call
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
         if isinstance(frame, LLMFullResponseStartFrame):
             self._buffer, self._kept, self._blocked = "", 0, []
+            self._began, self._wrote = time.monotonic(), False
+            self._said, self._used_tool = "", False
+            await self.push_frame(frame, direction)
+        elif isinstance(frame, FunctionCallsStartedFrame):
+            self._used_tool = True
             await self.push_frame(frame, direction)
         elif isinstance(frame, LLMTextFrame):
+            self._wrote = self._wrote or bool(frame.text.strip())
             self._buffer += frame.text
             while (m := _SENTENCE_END.search(self._buffer)) is not None:
                 sentence, self._buffer = self._buffer[: m.end()], self._buffer[m.end() :]
@@ -189,8 +231,14 @@ class PreSpeechChecks(FrameProcessor):
                 await self._release(self._buffer, direction)
             self._buffer = ""
             if self._blocked:
-                await self.call.on_guard_blocked(self._blocked, nothing_kept=self._kept == 0)
+                # "Final terms depend on your profile" without the rate before it is no answer.
+                failed = self._kept <= len(self._blocked)
+                await self.call.on_guard_blocked(self._blocked, nothing_kept=failed)
+            elif not self._wrote:
+                await self.call.on_empty_reply(self._began)
             await self.push_frame(frame, direction)
+            if not self._used_tool and self.call.state.verification_due(self._said):
+                await self.call.start_verification()
         elif isinstance(frame, InterruptionFrame):
             self._buffer = ""
             await self.push_frame(frame, direction)
@@ -217,7 +265,9 @@ class PreSpeechChecks(FrameProcessor):
             self._blocked.append((sentence, problems))
             return
         self._kept += 1
+        state.repeat_asked = state.repeat_asked or asks_to_repeat(sentence)
         self.call.answer_begins()
+        self._said += f" {sentence}"
         sentence = await self.call.in_call_language(sentence)
         await push_speech_switch(self, self.call)
         self.call.note_agent_text(sentence)
@@ -227,10 +277,12 @@ class PreSpeechChecks(FrameProcessor):
 class SpeechMonitor(FrameProcessor):
     """Watches what the caller actually heard.
 
-    A read-back counts as completed only when the bot started and then stopped speaking after it
-    was queued, without an interruption. After `end_call`, the call ends once the server's
-    goodbye has played (or been cut off by the caller). After `transfer_to_human` on the phone,
-    the line moves to a person once 'connecting you' has played.
+    A read-back counts as completed only when its own audio has started and then ended without an
+    interruption. Until 26 Dec 2026 any speech of ours counted: with "Don't worry." queued before
+    the read-back, that line's end marked the read-back as heard, and a "haan" said over it ran
+    the action. After `end_call`, the call ends once the server's goodbye has played (or been cut
+    off by the caller). After `transfer_to_human` on the phone, the line moves to a person once
+    'connecting you' has played.
     """
 
     HANG_UP_DELAY = 0.6  # seconds: lets the phone network play the last audio it holds
@@ -241,40 +293,54 @@ class SpeechMonitor(FrameProcessor):
     def __init__(self, call: "VoiceCall", **kwargs) -> None:
         super().__init__(**kwargs)
         self.call = call
+        self._sentence_at = 0.0  # when text-to-speech began the sentence now playing
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
         state = self.call.state
         if isinstance(frame, BotStartedSpeakingFrame):
-            if state.readback_phase == "queued":
+            state.agent_speaking, state.agent_sound_at = True, time.monotonic()
+        elif isinstance(frame, TTSStartedFrame):
+            self._sentence_at = time.monotonic()
+        elif isinstance(frame, TTSTextFrame):
+            if frame.text_type == READBACK and state.readback_phase == "queued":
                 state.readback_phase = "speaking"
-            if state.closing_phase == "queued":
+            elif frame.text_type == GOODBYE and state.closing_phase == "queued":
                 state.closing_phase = "speaking"
-            if state.transfer_phase == "queued":
+            elif frame.text_type == HANDOVER and state.transfer_phase == "queued":
                 state.transfer_phase = "speaking"
         elif isinstance(frame, BotStoppedSpeakingFrame):
+            state.agent_speaking, state.agent_sound_at = False, time.monotonic()
             self.call.flush_agent_turn()
-            if state.readback_phase == "speaking":
-                state.readback_phase = None
-                state.readback_completed = True
-                self.create_task(self.call.after_readback(), name="answer-due")
-            if state.closing_phase == "speaking":  # earlier speech does not count
-                state.closing_phase = "done"
-                if (
-                    state.rating_phase == "queued" and not state.said_bye
-                ):  # the goodbye asked for a rating: wait
-                    state.rating_phase = "asked"
-                    self.create_task(self._hang_up(self.RATING_WAIT), name="hang-up-no-rating")
-                else:
-                    self.create_task(self._hang_up(), name="hang-up")
-            if state.transfer_phase == "speaking":  # 'connecting you' has played
-                state.transfer_phase = "moving"
-                self.create_task(self.call.move_line(), name="transfer")
+            self._sentence_played()
+        elif isinstance(frame, TTSStoppedFrame) and state.agent_sound_at > self._sentence_at:
+            # The same moment for a voice that sends the text after its audio. A sentence that
+            # made no sound also gets here, and it was not heard.
+            self._sentence_played()
         elif isinstance(frame, MetricsFrame):
             self.call.usage.add(frame.id, frame.data)
         elif isinstance(frame, InterruptionFrame) and state.readback_phase:
             state.readback_phase = None  # interrupted: the caller did not hear it in full
         await self.push_frame(frame, direction)
+
+    def _sentence_played(self) -> None:
+        """Our audio stopped: if it was a marked sentence, its next step follows."""
+        state = self.call.state
+        if state.readback_phase == "speaking":
+            state.readback_phase = None
+            state.readback_completed = True
+            self.create_task(self.call.after_readback(), name="answer-due")
+        if state.closing_phase == "speaking":
+            state.closing_phase = "done"
+            if state.rating_phase == "queued" and not state.said_bye:
+                # the goodbye asked for a rating: wait
+                state.rating_phase = "asked"
+                self.create_task(self._hang_up(self.RATING_WAIT), name="hang-up-no-rating")
+            else:
+                self.create_task(self._hang_up(), name="hang-up")
+        if state.transfer_phase == "speaking":  # 'connecting you' has played
+            state.transfer_phase = "moving"
+            self.create_task(self.call.move_line(), name="transfer")
 
     async def _hang_up(self, wait: float | None = None) -> None:
         state = self.call.state
@@ -314,6 +380,9 @@ def fallback_sentence(lang: ReplyLanguage) -> str:
 
 
 __all__ = [
+    "GOODBYE",
+    "HANDOVER",
+    "READBACK",
     "InputRedaction",
     "KeypadRouter",
     "PreSpeechChecks",

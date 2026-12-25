@@ -1,7 +1,13 @@
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from aus_bank.api.deps import get_audit, get_sessions
+from aus_bank.api.deps import (
+    WrongPasswords,
+    console_cookie_value,
+    get_audit,
+    get_sessions,
+    wrong_passwords,
+)
 from aus_bank.config import get_settings
 from aus_bank.main import create_app
 
@@ -168,3 +174,30 @@ def test_customer_data_needs_console_access_and_selects_no_secrets(settings, ses
     for sql in (CUSTOMERS_SQL, TRANSACTIONS_SQL):
         assert not any(word in sql for word in ("dob", "_enc", "_hash", "card_account_no"))
         assert sql.count("account_no") == sql.count("right(account_no, 4)")
+
+
+def test_wrong_console_passwords_are_limited_per_address(settings, sessions, audit):
+    """Review, 26 Dec 2026: nothing limited the guesses. The right password is refused too
+    while the address waits, or it would tell the guesser which one was right."""
+    settings.console_password = SecretStr("the-right-one")
+    wrong_passwords._at.clear()
+    with _client(settings, sessions, audit, raise_errors=False) as client:
+        for n in range(WrongPasswords.LIMIT):
+            if n % 2:
+                r = client.post("/console/login", json={"password": f"guess-{n}"})
+            else:  # the header is checked by the same counter
+                r = client.get("/console/analytics", headers={"x-console-password": f"guess-{n}"})
+            assert r.status_code == 401
+        assert client.post("/console/login", json={"password": "the-right-one"}).status_code == 429
+        # Someone already signed in from that address keeps working.
+        client.cookies.set("aus_console", console_cookie_value("the-right-one"))
+        assert client.get("/console/analytics").status_code == 200
+    wrong_passwords._at.clear()
+
+
+def test_a_password_that_is_not_ascii_is_wrong_not_an_error(settings, sessions, audit):
+    settings.console_password = SecretStr("the-right-one")
+    wrong_passwords._at.clear()
+    with _client(settings, sessions, audit, raise_errors=False) as client:
+        assert client.post("/console/login", json={"password": "पासवर्ड"}).status_code == 401
+    wrong_passwords._at.clear()

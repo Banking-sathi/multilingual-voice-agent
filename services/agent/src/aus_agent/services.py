@@ -151,6 +151,9 @@ def _make_one_llm(s: AgentSettings, provider: LLMProvider) -> LLMService:
         )
     return OpenAILLMService(
         api_key=_key(s.openai_api_key, "OPENAI_API_KEY"),
+        # An answer that has not begun in 4 s is asked for again; the caller is hearing silence.
+        retry_on_timeout=True,
+        retry_timeout_secs=4.0,
         settings=OpenAILLMService.Settings(
             model=s.openai_model,
             system_instruction=prompt,

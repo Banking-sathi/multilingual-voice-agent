@@ -49,6 +49,16 @@ def test_ordinary_text_untouched():
         ("meri date of birth 23 April 1987 hai", "1987"),
         ("DOB 23/04/1987", "1987"),
         ("मेरी जन्म तिथि 23 अप्रैल 1987 है", "1987"),
+        # Review, 26 Dec 2026.
+        ("My OTP is four eight two nine one three", "four eight"),
+        ("मेरा ओटीपी चार आठ दो नौ एक तीन है", "चार आठ"),
+        ("my pin is 4 eight two 1", "eight"),
+        ("card number 4321, 0987, 6543, 2109", "0987"),
+        ("I was born on 23rd April 1987", "1987"),
+        ("date of birth 23041987", "23041987"),
+        ("Mera PAN ABCDE1234F hai", "ABCDE1234F"),
+        ("mail me at ravi.k@example.com", "ravi.k"),
+        ("my UPI id is ravi@okaxis", "ravi@"),
     ],
 )
 def test_more_secret_shapes_are_redacted(text, leak):
@@ -66,7 +76,9 @@ def test_while_verification_is_pending_every_code_and_date_is_redacted(text, lea
 
 
 def test_ordinary_figures_survive_outside_verification():
-    for t in ["444 days ki FD ka rate", "Card ending 4821 block karo", "1 lakh ka loan"]:
+    for t in ["444 days ki FD ka rate", "Card ending 4821 block karo", "1 lakh ka loan",
+              "pin code 302022 mein branch hai?", "one more question", "₹1,50,000 ya ₹2,00,000",
+              "do din pehle ek payment kiya tha"]:  # fmt: skip
         assert redact(t).text == t
 
 
@@ -225,3 +237,47 @@ def test_repair_note_is_unchanged_when_no_figure_is_at_fault():
     assert repair_note([("Done.", ["unearned_success"])], g) == REPAIR_NOTE.format(
         "unearned_success"
     )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Your refund has been processed.",
+        "I've updated your address.",
+        "आपकी complaint दर्ज कर दी गई है।",
+        "Your credit limit has been increased.",
+        "Yes, I am a human.",
+        "Please tell me your OTP.",
+        "कृपया अपना OTP बताइए।",
+        "The FD rate is 8% per year.",
+        "Personal loan पर 11 प्रतिशत ब्याज है।",
+    ],
+)
+def test_promises_and_small_rates_need_a_source(text):
+    """Review, 26 Dec 2026: every one of these was spoken. They stay blocked after a card action
+    has succeeded, because none of them is that action."""
+    g = Grounding(successful_actions=1)
+    assert g.problems(text), text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I can't change your address on this line.",
+        "Would you like your complaint to be registered by our team?",
+        "Never share your OTP with anyone.",
+        "कृपया अपना OTP किसी को न बताइए।",
+        "A refund of the money came in on that day.",
+        "मैं आपकी address change नहीं कर सकती।",
+        "I'm an AI assistant, not a human.",
+        "You have 2 savings accounts.",
+        "The rate is 7% per year.",
+    ],
+)
+def test_honest_sentences_still_pass(text):
+    assert not Grounding(facts={"7"}).problems(text), text
+
+
+def test_a_past_request_may_be_read_out():
+    said = "Your dispute has been registered."
+    assert Grounding().problems(said) and not Grounding(past_requests=True).problems(said)

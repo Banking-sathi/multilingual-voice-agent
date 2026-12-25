@@ -9,12 +9,20 @@ complaint, a locked verification or a failed system is never held back.
 
 import re
 
-from aus_bank.control.confirmation import Reply, classify_text
+from aus_bank.control.confirmation import Reply, classify_reply
+from aus_shared.api import TurnEvidence
 
 _ASKS_FOR_A_PERSON = re.compile(
     r"connect|transfer|agent|human|person|someone|somebody|executive|representative|colleague"
     r"|manager|officer|team|customer care|speak to|talk to|insaan|kisi se|baat kar|jod d"
     r"|कनेक्ट|ट्रांसफर|जोड़|जोड|इंसान|किसी से|बात कर|एजेंट|मैनेजर|एग्जीक्यूटिव|अधिकारी|टीम",
+    re.IGNORECASE,
+)
+# "Transfer 5,000 rupees to Rahul" is about money, not about a person to talk to.
+_MONEY_TRANSFER = re.compile(
+    r"transfer(?=.*(?:\d{3}|rupe|rupa|rs\b|paise|paisa|money|fund|₹|lakh|account))"
+    r"|(?:\d{3}|rupe|rupa|rs\b|paise|paisa|money|funds?|₹|lakh)\b.*transfer"
+    r"|ट्रांसफर(?=.*(?:\d{3}|रुप|पैस|₹))|(?:\d{3}|रुप|पैस|₹).*ट्रांसफर",
     re.IGNORECASE,
 )
 _CORE_LANGUAGES = ("en", "hi")
@@ -26,4 +34,6 @@ def caller_wants_a_person(text: str | None, language: str | None) -> bool:
         return True
     if language and not language.lower().startswith(_CORE_LANGUAGES):
         return True
-    return bool(_ASKS_FOR_A_PERSON.search(text)) or classify_text(text) is Reply.YES
+    if _ASKS_FOR_A_PERSON.search(_MONEY_TRANSFER.sub(" ", text)):
+        return True
+    return classify_reply(TurnEvidence(last_user_transcript=text)) is Reply.YES

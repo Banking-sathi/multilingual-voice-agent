@@ -1,9 +1,30 @@
 """Indian formats for money and dates, shared by the control layer, the agent and the evals."""
 
-from datetime import date
+import unicodedata
+from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 
 PAISE = Decimal("0.01")
+INDIA = timezone(timedelta(hours=5, minutes=30))
+
+
+# Every Unicode decimal digit (Devanagari, Gurmukhi, Tamil, Bengali and the rest) -> 0-9, so a
+# figure, an OTP or a card number is the same whichever script the speech model wrote it in.
+ASCII_DIGITS = {
+    cp: ord("0") + unicodedata.decimal(chr(cp))
+    for cp in range(0x80, 0x20000)
+    if unicodedata.decimal(chr(cp), None) is not None
+}
+
+
+def ascii_digits(text: str) -> str:
+    return text.translate(ASCII_DIGITS)
+
+
+def today_in_india() -> date:
+    """The caller's date, wherever the server is. The server's clock is UTC: until 05:30 in India
+    `date.today()` there is still yesterday (found 26 Dec 2026)."""
+    return datetime.now(INDIA).date()
 
 
 def group_indian(whole: int) -> str:

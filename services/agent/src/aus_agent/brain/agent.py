@@ -11,12 +11,12 @@ was delivered, which is what the bank checks before it accepts a confirmation.
 
 import json
 from dataclasses import dataclass, field
-from datetime import date
 from typing import Any
 
 from aus_agent.bank_client import BankClient
 from aus_agent.brain.llm import ChatLLM
 from aus_agent.brain.prompt import call_note, kb_numbers, system_prompt
+from aus_agent.clarity import ASKED_ALREADY_NOTE, asks_to_repeat
 from aus_agent.language import LanguageTracker, ReplyLanguage, from_preference, is_preview
 from aus_agent.pace import NOTES, pace_request
 from aus_agent.safety.grounding import FALLBACK_EN, Grounding, normalise, split_sentences
@@ -26,6 +26,7 @@ from aus_agent.translate import Translator
 from aus_agent.turn_state import TurnState
 from aus_shared.envelope import ResultStatus, ToolResult
 from aus_shared.events import CallChannel, Disposition
+from aus_shared.formatting import today_in_india
 from aus_shared.tools import ToolName, ToolStage
 
 MAX_TOOL_ROUNDS = 6
@@ -171,7 +172,7 @@ class TextAgent:
         self.state = TurnState(call_id=call_id)
         self.lang = LanguageTracker()
         self.guard = Grounding(kb_numbers=set(kb_numbers()))
-        self.guard.add_facts([date.today().isoformat()])  # the call note gives today's date
+        self.guard.add_facts([today_in_india().isoformat()])  # the call note gives today's date
         self.messages: list[dict[str, Any]] = []
         self.turns: list[Turn] = []
         self.interaction_id: str | None = None
@@ -231,6 +232,8 @@ class TextAgent:
             await self.bank.event(self.call_id, "language.set", {"language": self.lang.current})
         if pace := pace_request(red.text):
             self.messages.append({"role": "system", "content": NOTES[pace]})
+        if self.state.take_repeat_asked():
+            self.messages.append({"role": "system", "content": ASKED_ALREADY_NOTE})
         self.state.detected_language = self.lang.current.value
         self.messages.append({"role": "user", "content": self.lang.in_reply_script(red.text)})
         turn = Turn(caller=red.text, keypad=False, reply="", redacted=red.changed)
@@ -286,11 +289,11 @@ class TextAgent:
         self._read_back = False
         hindi = self.lang.current is not ReplyLanguage.ENGLISH
         fallback = await self.localise(FALLBACK_EN) if is_preview(self.lang.current) else None
-        outcome = self.guard.check(
-            self._enforce_server_sentences(self.lang.in_reply_script(await self._llm_loop(turn))),
-            hindi,
-            fallback,
-        )
+        reply = self.lang.in_reply_script(await self._llm_loop(turn))
+        if self.state.verification_due(reply):
+            await self._run_tool(ToolName.START_VERIFICATION, {}, turn, alone=False)
+            reply = " ".join([reply, *self._pending_says])
+        outcome = self.guard.check(self._enforce_server_sentences(reply), hindi, fallback)
         if outcome.blocked:
             turn.blocked = outcome.blocked
             reasons = sorted({r for _, rs in outcome.blocked for r in rs})
@@ -314,6 +317,7 @@ class TextAgent:
                 turn.blocked += retry.blocked
         text = await self._in_call_language(outcome.text)
         self._mark_delivered(text)
+        self.state.repeat_asked = asks_to_repeat(text)
         self.messages.append({"role": "assistant", "content": text})
         return text
 
@@ -400,6 +404,8 @@ class TextAgent:
             )
         )
         self.guard.add_facts(result.facts)
+        if tool is ToolName.GET_PAST_REQUESTS and result.status is ResultStatus.OK:
+            self.guard.past_requests = True
         for passage in result.data.get("passages", []):
             self.guard.add_passage_text(passage.get("text", ""))
         if result.say:
@@ -408,6 +414,7 @@ class TextAgent:
 
         if is_readback(tool, result):
             self._read_back = True
+            self.guard.successful_actions = 0  # the one before says nothing about this one
             self.state.readback_text = result.say
             self.state.pending_id = result.data.get("pending_id")
             # Consent must come after the read-back: the request itself ("block kar do") is

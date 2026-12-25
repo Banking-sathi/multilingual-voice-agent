@@ -99,6 +99,11 @@ HINDI_GRAMMAR = {
 
 # How a caller names each language, in Latin, in Devanagari (the Hindi model writes most words
 # there) and in the language's own script. Stems, so inflected forms match too ("தமிழில்").
+# "Punjabi Bagh", "Bengali Market": a place, not a language (review, 26 Dec 2026).
+_PLACE = (
+    r"\s*(?:bagh|market|colony|mohalla|para|pada|gali|chowk|nagar|sweets?|dhaba"
+    r"|बाग|मार्केट|कॉलोनी|मोहल्ला|गली|चौक|नगर)"
+)
 _NAMES: dict[ReplyLanguage, str] = {
     ReplyLanguage.ENGLISH: r"\benglish\b|angrezi|इंग्लिश|अंग्रेज़ी|अंग्रेजी|इंग्रजी|ਅੰਗਰੇਜ|ਇੰਗਲਿਸ਼"
     r"|अंगरेज|इंग्ल|इंग्रज|इंरेज|इंलिश"
@@ -106,20 +111,22 @@ _NAMES: dict[ReplyLanguage, str] = {
     ReplyLanguage.HINDI: r"\bhindi\b|हिंदी|हिन्दी|ਹਿੰਦੀ|હિન્દી|હિંદી|হিন্দি|ஹிந்தி|இந்தி(?!யா|யன|யர|ய\s|ய$)"
     r"|हिंदि|हिन्दि|హిందీ|ಹಿಂದಿ",
     ReplyLanguage.MARATHI: r"\bmarathi\b|मराठ[ीि]|மராத்தி|மராட்டி",
-    ReplyLanguage.PUNJABI: r"\bp[au]njabi\b|प[ंा]*(?:न्|ञ्)?जाब[ीि]|ਪੰਜਾਬੀ|பஞ்சாபி",
+    ReplyLanguage.PUNJABI: rf"\bp[au]njabi\b(?!{_PLACE})|प[ंा]*(?:न्|ञ्)?जाब[ीि](?!{_PLACE})"
+    r"|ਪੰਜਾਬੀ|பஞ்சாபி",
     # Not "Tamil Nadu": a branch or a city is not a language request.
     ReplyLanguage.TAMIL: r"\btamil\b(?!\s*nadu)|ता?मि[लळ](?!ु?\s*ना)|ਤਮਿਲ(?!\s*ਨਾ)"
     r"|தமிழ(?!்\s*நாடு|்நாடு)",
     ReplyLanguage.TELUGU: r"\btelugu\b|त[ेॆ]लु?ग[ुू]|తెలుగు|தெலுங்கு|தெலுகு|ਤੇਲਗੂ|ਤੇਲੁਗੂ",
-    ReplyLanguage.BENGALI: r"\bbengali\b|\bbangla\b|बंगाल[ीि]|बांग्ला|बंगला(?=\s*(?:में|भाषा))|ब[ेॆ]ंगाल[ीि]"
+    ReplyLanguage.BENGALI: rf"\bbengali\b(?!{_PLACE})|\bbangla\b|बंगाल[ीि](?!{_PLACE})"
+    r"|बांग्ला|बंगला(?=\s*(?:में|भाषा))|ब[ेॆ]ंगाल[ीि]"
     r"|বাংলা(?!দেশ)|வங்காள|பெங்காலி|ਬੰਗਾਲੀ",
-    ReplyLanguage.GUJARATI: r"\bgujarati\b|गुजरात[ीि]|ગુજરાતી|குஜராத்தி",
+    ReplyLanguage.GUJARATI: rf"\bgujarati\b(?!{_PLACE})|गुजरात[ीि]|ગુજરાતી|குஜராத்தி",
     ReplyLanguage.KANNADA: r"\bkannada\b|कन्नड|ಕನ್ನಡ|கன்னட|ਕੰਨੜ",
 }
 _NAME_PATTERNS = {lang: re.compile(p, re.I) for lang, p in _NAMES.items()}
 # Words that make a language name a request ("... mein baat karo", "speak ...").
 _REQUEST = re.compile(
-    r"please|\bmein\b|में|\bbaat\b|बात|speak|talk|\bbol|बोल|language|bhasha|भाषा|reply"
+    r"please|\bmein\b|में|\bbaat\b|बात|speak\b|talk|\bbol|बोल|language|bhasha|भाषा|reply"
     # Hindi "bolo / baat karo" and each language's own "speak", as a preview speech model writes
     # them. Live call, 24 Dec: "హిందీలో బోలియే" was not taken as a request for Hindi.
     r"|బోల|బాత|మాట్లాడ|చెప్ప|போல|பாத்|பேச|சொல்|ಬೋಲ|ಬಾತ್|ಮಾತನಾಡ|ಮಾತಾಡ|ಹೇಳ|ਬੋਲ|ਗੱਲ|બોલ|વાત|বোল|বল|বাত|কথা",
@@ -127,12 +134,17 @@ _REQUEST = re.compile(
 )
 # "English nahi aati", "English தெரியாது": a language named to turn it down.
 _NEGATION = re.compile(
-    r"\b(?:nahi|nahin|not|no|don'?t)\b|नहीं|नही|नाही|नको"
+    r"\b(?:nahi|nahin|not|no|don'?t|mat)\b|नहीं|नही|नाही|नको|मत(?!\S)"
     r"|வேண்டா|தெரியா|வராது|புரியா|இல்ல|వద్దు|రాదు|కాదు|తెలియదు|లేదు|ಬೇಡ|ಬರಲ್ಲ|ಬರುವುದಿಲ್ಲ|ಗೊತ್ತಿಲ್ಲ|ಅಲ್ಲ"
     r"|জানি না|পারি না|বুঝি না|চাই না|নেই|নয়|নয়|નથી|નહીં|નહિ|ਨਹੀਂ|ਨਹੀ",
     re.I,
 )
-_NEGATED_BEFORE = re.compile(r"\b(?:not|don'?t|never|stop)\s+(?:[a-z]+\s+){0,2}$", re.I)
+_NEGATED_BEFORE = re.compile(
+    r"\b(?:not|don'?t|never|stop|can'?t|cannot|without)\s+(?:[a-z]+\s+){0,2}$|\bno\s+$", re.I
+)
+_SOMEONE_ELSE = re.compile(r"\bspeaks\s+(?:only\s+)?$", re.I)  # "my wife speaks Tamil"
+# "Why are you speaking Hindi?" complains; "aap Tamil kyun nahi bolte?" asks for it.
+_WHY = re.compile(r"\bwhy\b|\bky[ou]+n?\b|क्यों", re.I)
 # "Kya aap Tamil nahi bolte?" asks us to; it does not turn Tamil down.
 _ASKS_US = re.compile(r"\b(?:aap|you|tum)\b|आप|तुम", re.I)
 _CLAUSE_END = re.compile(r"[,.!?;।|]")
@@ -153,7 +165,8 @@ NOTES = {
     ReplyLanguage.HINDI: "The caller is speaking Hindi. Reply in Hindi (Devanagari), keeping "
     "banking terms in English.",
     ReplyLanguage.HINGLISH: "The caller is speaking Hinglish. Reply in Hinglish: Hindi in "
-    "Devanagari with banking terms in English.",
+    'Devanagari with banking terms in English. Never write Hindi in Latin letters ("aap", '
+    '"hai"), even when the caller\'s words are written that way.',
 } | {lang: _PREVIEW_NOTE.format(name=p.name, script=p.script) for lang, p in PREVIEW.items()}
 
 
@@ -246,13 +259,39 @@ def content_words(transcript: str, ignore: frozenset[str] = _REPLY_WORDS) -> lis
     return [w for w in _TOKEN.findall(transcript.lower()) if w.strip("'") not in ignore]
 
 
+# "Ek minute rukiye", "hold on": wait for me. Also enough to stop a goodbye.
+_WAIT = re.compile(
+    r"\b(?:wait|hold on|one more|just a (?:minute|second|moment|sec)|(?:one|ek|1) "
+    r"(?:minute|min|second|sec|moment)|ruko|rukiye|rukiyega|rukna|suno|suniye|actually)\b"
+    r"|रुको|रुकिए|रुकिये|रुकना|सुनो|सुनिए|(?:एक|1) (?:मिनट|सेकंड|सेकेंड|minute|second)",
+    re.I,
+)
+_LISTEN = re.compile(r"\b(?:suno|suniye|actually|one more)\b|सुनो|सुनिए", re.I)
+
+
+def asks_to_wait(transcript: str) -> bool:
+    """The caller needs a moment: the silence that follows is theirs, not a dead line."""
+    short = len(_ANY_WORD.findall(transcript)) <= 9
+    return short and bool(_WAIT.search(transcript)) and not _LISTEN.search(transcript)
+
+
 def has_more_to_say(transcript: str) -> bool:
     """Said during the goodbye: is it a new request, and not "okay, thank you, bye" or "I don't
     need anything else"?"""
-    if _mentions(transcript):
+    if _mentions(transcript) or _WAIT.search(transcript):
         return True
     enough = 3 if _NOTHING_MORE & set(_TOKEN.findall(transcript.lower())) else 2
     return len(content_words(transcript, _GOODBYE_WORDS)) >= enough
+
+
+def _refused(transcript: str, lang: ReplyLanguage) -> bool:
+    """The caller turned this language down ("no Hindi please", "Hindi mat bolo")."""
+    named = _mentions(transcript)
+    ends = [start for start, _, _ in named[1:]] + [len(transcript)]
+    return any(
+        found is lang and _turned_down(transcript, start, end, max(end, following))
+        for (start, end, found), following in zip(named, ends, strict=False)
+    )
 
 
 def sounds_hindi(transcript: str) -> bool:
@@ -279,6 +318,8 @@ def _turned_down(transcript: str, start: int, end: int, next_start: int) -> bool
     before = _CLAUSE_END.split(transcript[:start])[-1]
     after = re.sub(r"^[^\s,.!?;।|]*", "", transcript[end:next_start])  # "-ல", "లో": case endings
     after = _CLAUSE_END.split(after)[0]
+    if _WHY.search(before + after) and not _NEGATION.search(before + after):
+        return True
     if "?" in transcript and _ASKS_US.search(before + after):
         return False
     return bool(_NEGATION.search(" ".join(after.split()[:3])) or _NEGATED_BEFORE.search(before))
@@ -298,6 +339,7 @@ def requested(transcript: str, current: ReplyLanguage | None = None) -> ReplyLan
         lang
         for (start, end, lang), following in zip(named, starts, strict=False)
         if not _turned_down(transcript, start, end, max(end, following))
+        and not _SOMEONE_ELSE.search(transcript[:start])
     ]
     if not wanted:
         return None
@@ -345,6 +387,7 @@ class LanguageTracker:
         self.current = initial
         self.switches = 0
         self.seen: set[str] = set()  # reply languages used on this call, for the record
+        self.spoke_hindi = False  # the caller has said something in Hindi on this call
         if is_preview(initial):
             self.seen.add(initial.value)
 
@@ -361,6 +404,20 @@ class LanguageTracker:
             new = ReplyLanguage.HINDI
         else:
             detected = detect(transcript)
+            if _refused(transcript, ReplyLanguage.HINDI):
+                detected, transcript = ReplyLanguage.ENGLISH, "this caller refused Hindi"
+            hindi = detected in (ReplyLanguage.HINDI, ReplyLanguage.HINGLISH)
+            self.spoke_hindi |= hindi and bool(content_words(transcript))
+            if (
+                detected is ReplyLanguage.ENGLISH
+                and self.spoke_hindi
+                and (self.current is not ReplyLanguage.ENGLISH)
+            ):
+                # A Hindi speaker names banking things in English: "last five transactions",
+                # "credit card statement". Only an English sentence moves the call.
+                spoken = set(re.findall(r"[a-z']+", transcript.lower()))
+                if not spoken & _ENGLISH_GRAMMAR:
+                    return False
             substantive = (
                 len(_WORD.findall(transcript)) >= 3 and len(content_words(transcript)) >= 2
             )

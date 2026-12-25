@@ -21,7 +21,13 @@ from aus_bank.control.resolve import Candidate, by_position, resolve
 from aus_bank.core import derived
 from aus_bank.core import repository as repo
 from aus_shared.envelope import ReasonCode, ResultStatus, ToolResult
-from aus_shared.formatting import canonical_amount, format_inr, spoken_date, spoken_last4
+from aus_shared.formatting import (
+    canonical_amount,
+    format_inr,
+    spoken_date,
+    spoken_last4,
+    today_in_india,
+)
 from aus_shared.tools import ToolName
 
 TOTAL_WORDS = re.compile(
@@ -34,6 +40,14 @@ def _cif(ctx: ToolContext) -> str:
     if not ctx.session.cif_id:  # policy guarantees L2+, which needs a customer
         raise PermissionError("no customer bound to this session")
     return ctx.session.cif_id
+
+
+def _whole(value: Any, default: int) -> int:
+    """A whole number the LLM sent, or the default. A bad one is no reason to fail the lookup."""
+    try:
+        return int(value or default)
+    except (TypeError, ValueError):
+        return default
 
 
 def money(value) -> dict[str, str]:
@@ -184,7 +198,7 @@ async def get_fixed_deposit(ctx: ToolContext, args: dict[str, Any]) -> ToolResul
         fds = await repo.get_fixed_deposits(conn, cif)
     if not fds:
         return not_found("fixed deposit")
-    today = date.today()
+    today = today_in_india()
     items, facts = [], []
     for fd in fds:
         days_left = max(derived.days_between(today, fd["maturity_date"]), 0)
@@ -257,7 +271,7 @@ async def get_loan_details(ctx: ToolContext, args: dict[str, Any]) -> ToolResult
         loans = await repo.get_loans(conn, cif)
     if not loans:
         return not_found("loan")
-    today = date.today()
+    today = today_in_india()
     items, facts = [], []
     for ln in loans:
         next_due, due_facts = due_on(ln["next_due_date"], today)
@@ -296,7 +310,7 @@ async def get_credit_card(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         cards = await repo.list_credit_cards(conn, cif)
     if not cards:
         return not_found("credit card")
-    today = date.today()
+    today = today_in_india()
     items, facts = [], []
     for c in cards:
         payment_due, due_facts = due_on(c["due_date"], today)
@@ -365,7 +379,8 @@ async def get_debit_card_status(ctx: ToolContext, args: dict[str, Any]) -> ToolR
 
 
 SALARY_WORDS = re.compile(r"\b(salary|sal|payroll|tankhwah|tankha|vetan)\b|तनख्वाह|वेतन|सैलरी")
-PERIODS = ("today", "yesterday", "last_7_days", "this_week", "this_month", "last_30_days")
+PERIODS = ("today", "yesterday", "last_7_days", "this_week", "last_week", "this_month",
+           "last_month", "last_30_days")  # fmt: skip
 AMOUNT_MATCH = ("exact", "about", "at_least", "at_most")
 
 
@@ -379,11 +394,35 @@ def _window(period: str | None, today: date) -> tuple[date | None, date | None]:
         return today - timedelta(days=6), today
     if period == "this_week":
         return today - timedelta(days=today.weekday()), today
+    if period == "last_week":
+        monday = today - timedelta(days=today.weekday())
+        return monday - timedelta(days=7), monday - timedelta(days=1)
     if period == "this_month":
         return today.replace(day=1), today
+    if period == "last_month":
+        last = today.replace(day=1) - timedelta(days=1)
+        return last.replace(day=1), last
     if period == "last_30_days":
         return today - timedelta(days=29), today
     return None, None
+
+
+def _named_dates(on_date: Any, to_date: Any) -> tuple[date | None, date | None]:
+    """'2026-11-10' is that day, '2026-11' the whole month, and with to_date a range."""
+    day = str(on_date or "").strip()
+    try:
+        if re.fullmatch(r"\d{4}-\d{2}", day):
+            since = date.fromisoformat(f"{day}-01")
+            until = (since + timedelta(days=31)).replace(day=1) - timedelta(days=1)
+        else:
+            since = until = date.fromisoformat(day)
+        if to_date:
+            last = _named_dates(to_date, None)[1]
+            if last and last >= since:
+                until = last
+    except ValueError:
+        return None, None
+    return since, until
 
 
 def _amount_range(amount, how: str) -> tuple[Decimal | None, Decimal | None]:
@@ -402,18 +441,18 @@ def _amount_range(amount, how: str) -> tuple[Decimal | None, Decimal | None]:
 async def _salary_accounts(conn, cif: str, accounts: list[dict]) -> list[dict]:
     """The savings accounts that have received a salary credit. The data has no 'salary
     account' flag, so this is the only honest way to tell (organiser case A)."""
-    numbers = set(await repo.accounts_with_credit(conn, cif, "salary", date.today()))
+    numbers = set(await repo.accounts_with_credit(conn, cif, "salary", today_in_india()))
     return [a for a in accounts if a["account_no"] in numbers]
 
 
 @tool(ToolName.GET_RECENT_TRANSACTIONS)
 async def get_recent_transactions(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
-    """args: account_hint, count (1-10), position, on_date, type (credit|debit), amount +
+    """args: account_hint, count (1-10), position, on_date, to_date, type (credit|debit), amount +
     amount_match, period, contains. With no account_hint every savings account is searched, so
     "was my salary credited" or "what did I spend on UPI this week" needs no "which account?"
     first. Counts and totals of the matches are worked out here."""
     cif = _cif(ctx)
-    limit = max(1, min(int(args.get("count") or 5), ctx.policy.limits.max_transactions))
+    limit = max(1, min(_whole(args.get("count"), 5), ctx.policy.limits.max_transactions))
     hint = str(args.get("account_hint") or "").strip()
     kind = str(args.get("type") or "").lower()
     cr_dr = {"credit": "CR", "debit": "DR"}.get(kind)
@@ -422,19 +461,14 @@ async def get_recent_transactions(ctx: ToolContext, args: dict[str, Any]) -> Too
         low, high = _amount_range(args.get("amount"), how if how in AMOUNT_MATCH else "exact")
     except (ArithmeticError, ValueError):
         low = high = None
-    today = date.today()
+    today = today_in_india()
     period = str(args.get("period") or "")
     contains = str(args.get("contains") or "").strip()[:40] or None
-    try:  # "what was on 10 December?": one named day wins over a period
-        since = until = date.fromisoformat(str(args["on_date"])) if args.get("on_date") else None
-    except ValueError:
-        since = until = None
+    # "What was on 10 December?", "in November": a named day or month wins over a period.
+    since, until = _named_dates(args.get("on_date"), args.get("to_date"))
     if since is None:
         since, until = _window(period if period in PERIODS else None, today)
-    try:
-        position = max(0, int(args.get("position") or 0))
-    except (TypeError, ValueError):
-        position = 0
+    position = max(0, _whole(args.get("position"), 0))
 
     async with ctx.db.acquire() as conn:
         accounts = await repo.list_accounts(conn, cif)
@@ -578,7 +612,7 @@ async def get_relationship_summary(ctx: ToolContext, args: dict[str, Any]) -> To
     totals (worked out here, never by the LLM), the largest balance, and what falls due in the
     coming days."""
     cif = _cif(ctx)
-    ahead = max(1, min(int(args.get("days_ahead") or 7), 60))
+    ahead = max(1, min(_whole(args.get("days_ahead"), 7), 60))
     async with ctx.db.acquire() as conn:
         accounts = await repo.list_accounts(conn, cif)
         fds = await repo.get_fixed_deposits(conn, cif)
@@ -630,7 +664,7 @@ async def get_relationship_summary(ctx: ToolContext, args: dict[str, Any]) -> To
     else:
         data["savings_accounts"]["receives_salary_credits"] = "no salary credit on record"
 
-    today = date.today()
+    today = today_in_india()
     until = today + timedelta(days=ahead)
     due: list[dict[str, Any]] = []
     for ln in loans:

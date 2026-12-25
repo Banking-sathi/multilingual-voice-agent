@@ -9,7 +9,6 @@ cookie set by POST /console/login.
 """
 
 import asyncio
-import hmac
 import json
 from collections.abc import Callable
 from typing import Annotated, Any, Literal
@@ -25,9 +24,11 @@ from aus_bank.api.deps import (
     SettingsDep,
     console_cookie_value,
     require_console_access,
+    wrong_passwords,
 )
 from aus_bank.audit.chain import HASHED_FIELDS, verify_chain
 from aus_bank.live import EVENT_FIELDS, event_view
+from aus_shared.events import EventType
 
 router = APIRouter(
     prefix="/console", tags=["console"], dependencies=[Depends(require_console_access)]
@@ -74,7 +75,7 @@ async def login(
     body: LoginRequest, request: Request, response: Response, settings: SettingsDep
 ) -> None:
     expected = settings.console_password.get_secret_value()
-    if not expected or not hmac.compare_digest(body.password, expected):
+    if not expected or not wrong_passwords.check(request, body.password, expected):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "wrong password")
     # Secure whenever the browser came in over HTTPS (Nginx sets X-Forwarded-Proto); plain
     # http stays usable on localhost.
@@ -176,6 +177,10 @@ async def verify_interaction_chain(interaction_id: str, request: Request, db: Db
     """Recompute every hash in the interaction's audit chain."""
     await request.app.state.audit.drain(interaction_id)
     async with db.acquire() as conn:
+        ended = await conn.fetchval(
+            "SELECT ended_at IS NOT NULL FROM audit.interactions WHERE interaction_id = $1",
+            interaction_id,
+        )
         rows = await conn.fetch(
             f"SELECT {', '.join(HASHED_FIELDS)}, prev_hash, hash FROM audit.events"
             " WHERE interaction_id = $1 ORDER BY seq",
@@ -191,6 +196,10 @@ async def verify_interaction_chain(interaction_id: str, request: Request, db: Db
                 e[key] = json.loads(e[key])
         events.append(e)
     ok, bad = verify_chain(request.app.state.audit.salt, events)
+    if ok and ended and not any(e["type"] == EventType.CALL_ENDED for e in events):
+        # The hashes only look backwards, so events cut off the end leave them all correct. A
+        # finished call must still hold its closing event.
+        ok, bad = False, events[-1]["seq"]
     return {"interaction_id": interaction_id, "events": len(events), "intact": ok,
             "first_bad_seq": bad}  # fmt: skip
 

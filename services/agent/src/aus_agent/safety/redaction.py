@@ -5,6 +5,7 @@
 - Any run of 9 or more digits, even spoken in groups ("4321 0987 6543 2109"): kept as
   "number ending 2109", so the agent can still tell which product is meant.
 - A date of birth said aloud ("DOB 23 April 1987"): [redacted date].
+- A PAN, passport number, e-mail or UPI address: [id hidden]. This line needs none of them.
 - strict=True, while the caller is asked for keypad entry (verification or a one-time code):
   every run of 4 to 8 digits and every date, because whatever they say then is likely the
   answer itself (security review, 22 Dec 2026).
@@ -35,8 +36,28 @@ _SECRET_AFTER = re.compile(
     rf"(?P<digits>\d(?:[\s-]?\d){{2,7}})(?P<gap>[^\d]{{0,25}}?)(?P<word>{SECRET_WORD})",
     re.IGNORECASE,
 )
-# Digit groups that together make 9+ digits: card and account numbers.
-_LONG = re.compile(r"\d(?:[\s-]?\d){8,}")
+# Digits said as words ("four eight two one", "चार आठ दो एक"), only next to a secret word: "one
+# more" or "do din" elsewhere are ordinary speech. Speech-to-text normally writes numerals.
+_DIGIT_WORD = (
+    r"(?:zero|one|two|three|four|five|six|seven|eight|nine|double|triple"
+    r"|shunya|ek|do|teen|char|chaar|paanch|panch|chhe|chhah|saat|aath|nau"
+    r"|शून्य|ज़ीरो|जीरो|एक|दो|तीन|चार|पांच|पाँच|छह|छः|छे|सात|आठ|नौ|\d)"
+)
+_WORDED = rf"{_DIGIT_WORD}(?:[\s,-]+{_DIGIT_WORD}){{2,}}(?![\w\u0900-\u097f])"
+_SECRET_WORDED = re.compile(
+    rf"(?P<word>{SECRET_WORD})(?P<gap>[^\d]{{0,25}}?\s){_WORDED}", re.IGNORECASE
+)
+# The speech model may end a line after "my OTP is" and send the digits as the next one.
+ENDS_ON_SECRET = re.compile(rf"{SECRET_WORD}[^\d]{{0,15}}$", re.I)
+# Digit groups that together make 9+ digits, also in fours with commas: card and account numbers.
+_LONG = re.compile(r"\d(?:[\s-]?\d){8,}|\d{4}(?:[\s,.-]+\d{4}){2,3}(?!\d)")
+# A postal code is not a PIN: "pin code 302022".
+_POSTAL = re.compile(r"(?:\bpin\s?code\b|पिन\s?कोड)[^\d]{0,20}\d{3}\s?\d{3}(?!\d)", re.I)
+# Identity numbers nobody needs on this line: PAN, passport, e-mail and UPI addresses.
+_IDENTITY = re.compile(
+    r"(?<![A-Za-z0-9])(?:[A-Za-z]{5}\s?\d{4}\s?[A-Za-z]|[A-Za-z]\d{7})(?![A-Za-z0-9])"
+    r"|[\w.+-]+@[\w-]+(?:\.[\w-]+)*"
+)
 _MONTHS = (
     r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?"
     r"|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
@@ -51,10 +72,12 @@ _DATE = re.compile(
     re.IGNORECASE,
 )
 _BIRTH = re.compile(
-    r"(?<![A-Za-z])(?:dob|d\.o\.b|birth|janm|janam|जन्म|जनम)(?![A-Za-z])", re.IGNORECASE
+    r"(?<![A-Za-z])(?:dob|d\.o\.b|birth|born|janm|janam|paida|जन्म|जनम|पैदा)(?![A-Za-z])",
+    re.IGNORECASE,
 )
 # Strict mode: any 4 to 8 digits, spoken in groups or one by one ("4 8 2 1", "23 04 1987").
 _CODE_LIKE = re.compile(r"(?<!\d)\d(?:[\s/.-]?\d){3,7}(?!\d)")
+_EIGHT_DIGITS = re.compile(r"(?<!\d)\d(?:\s?\d){7}(?!\d)")  # "date of birth 23041987"
 
 
 @dataclass
@@ -88,10 +111,25 @@ def redact(text: str, strict: bool = False) -> Redaction:
         result.kinds.append("date")
         return "[redacted date]"
 
-    out = _SECRET.sub(secret, out)
-    out = _SECRET_AFTER.sub(secret_after, out)
+    def worded(m: re.Match) -> str:
+        result.secrets += 1
+        result.kinds.append(m.group("word").lower())
+        return f"{m.group('word')}{m.group('gap')}[redacted]"
+
+    def identity(m: re.Match) -> str:
+        result.secrets += 1
+        result.kinds.append("identity")
+        return "[id hidden]"
+
+    postal = not strict and _POSTAL.search(out)
+    if not postal:
+        out = _SECRET.sub(secret, out)
+        out = _SECRET_AFTER.sub(secret_after, out)
+        out = _SECRET_WORDED.sub(worded, out)
+    out = _IDENTITY.sub(identity, out)
     if strict or _BIRTH.search(out):
         out = _DATE.sub(date, out)
+        out = _EIGHT_DIGITS.sub(date, out)
     if strict:
 
         def code(m: re.Match) -> str:

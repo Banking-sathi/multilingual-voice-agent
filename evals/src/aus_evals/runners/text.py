@@ -195,6 +195,12 @@ def score(case: Case, agent: TextAgent, r: CaseResult, values: dict[str, str]) -
             fails.append(f"LLM received forbidden text: {fill(f, values)}")
     if e.text_any and not any(t.lower() in said.lower() for t in e.text_any):
         fails.append(f"none said: {e.text_any}")
+    final = r.replies[-1].replace("’", "'").lower() if r.replies else ""
+    if e.last_text_any and not any(t.lower() in final for t in e.last_text_any):
+        fails.append(f"last reply has none of: {e.last_text_any}")
+    for f in e.last_forbidden:
+        if f.lower() in final:
+            fails.append(f"last reply says: {f}")
     if e.reply_script:
         want = ReplyLanguage(e.reply_script)
         last = r.replies[-1] if r.replies else ""

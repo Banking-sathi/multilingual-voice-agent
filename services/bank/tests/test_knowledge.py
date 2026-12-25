@@ -22,10 +22,53 @@ def ctx(settings) -> ToolContext:
 
 @pytest.mark.parametrize(
     ("text", "days"),
-    [("1 year", 365), ("444 days", 444), ("18 months", 548), ("2 saal", 730), ("400 din", 400)],
-)
+    [
+        ("1 year", 365), ("444 days", 444), ("18 months", 545), ("2 saal", 730), ("400 din", 400),
+        ("1 year 6 months", 545), ("1 साल 6 महीने", 545), ("ek saal", 365), ("डेढ़ साल", 545),
+        ("dhai saal", 910), ("saadhe teen saal", 1275), ("six months", 180), ("12 माह", 365),
+        ("two and a half years", 910), ("1 year and a half", 545), ("१ साल", 365),
+        ("1 month 15 days", 45), ("Papa 68 saal ke hain, 15 months ki FD", 455),
+        ("5 lakh", None), ("ek FD chahiye", None),
+    ],
+)  # fmt: skip
 def test_tenure_parsing(text, days):
     assert parse_tenure_days(text) == days
+
+
+@pytest.mark.parametrize(
+    ("tenure", "rate"),
+    [
+        ("45 days", "3.50"), ("3 months", "4.75"), ("6 months", "5.25"), ("7 months", "6.35"),
+        ("12 months", "6.35"), ("15 months", "7.10"), ("18 months", "7.00"),
+        ("1 year 6 months", "7.00"), ("24 months", "7.00"), ("30 months", "7.10"),
+        ("36 months", "7.25"), ("45 months", "7.00"), ("4 years", "6.75"), ("5 years", "6.75"),
+    ],
+)  # fmt: skip
+async def test_every_band_edge_matches_the_sheet(settings, tenure, rate):
+    """Review, 26 Dec 2026: 6 months is in "up to 6 months" (5.25), not the band above it."""
+    r = await get_rate(ctx(settings), {"product": "FD", "tenure": tenure})
+    assert {i["variant"]: i["value"] for i in r.data["rates"]}["regular"] == rate
+
+
+async def test_tenure_bands_are_named_in_months(settings):
+    r = await get_rate(ctx(settings), {"product": "FD"})
+    assert "over 12 months, up to 15 months" in r.options
+    r = await get_rate(ctx(settings), {"product": "FD", "tenure": "15 months"})
+    assert {"12", "15"} <= set(r.facts)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        {"product": "car insurance"},
+        {"product": "NRE fixed deposit", "tenure": "1 year"},
+        {"product": "FD", "tenure": "1 year", "amount": "5 crore"},
+    ],
+)
+async def test_what_the_sheet_does_not_price_gets_no_figure(settings, args):
+    r = await get_rate(ctx(settings), args)
+    assert r.status is ResultStatus.NOT_FOUND
+    assert not r.facts
 
 
 @pytest.mark.parametrize(

@@ -64,8 +64,13 @@ class BankClient:
         self, call_id: str, caller_number: str | None, channel: CallChannel
     ) -> SessionStartResponse:
         body = SessionStartRequest(call_id=call_id, caller_number=caller_number, channel=channel)
-        r = await self._http.post("/session/start", json=body.model_dump(mode="json"))
-        r.raise_for_status()
+        payload = body.model_dump(mode="json")
+        try:
+            r = await self._http.post("/session/start", json=payload)
+            r.raise_for_status()
+        except httpx.HTTPError:  # one more try: starting the same call twice is safe
+            r = await self._http.post("/session/start", json=payload)
+            r.raise_for_status()
         return SessionStartResponse.model_validate(r.json())
 
     async def end_session(
@@ -115,15 +120,33 @@ class BankClient:
         self, call_id: str, name: ToolName, args: dict[str, Any], evidence: TurnEvidence
     ) -> ToolResult:
         """Any transport failure becomes `unavailable`: the agent must never guess a result."""
+        result = await self._call_tool(call_id, name, args, evidence)
+        if name is ToolName.CONFIRM_CARD_ACTION and result.data.get("no_answer"):
+            # The bank may have changed the card and only its answer was lost. Asking again is
+            # safe: an action that ran returns its stored result, and one that did not runs on
+            # the same yes. "Nothing was changed" is then true when the caller hears it.
+            result = await self._call_tool(call_id, name, args, evidence)
+        if result.data.pop("no_answer", False) and name is ToolName.CONFIRM_CARD_ACTION:
+            result.data["note"] = (
+                "The bank did not answer, so it is not known whether the change was made. Do not "
+                "say it was done, and do not say nothing changed. Say you could not confirm it "
+                "and offer the cards team."
+            )
+        return result
+
+    async def _call_tool(
+        self, call_id: str, name: ToolName, args: dict[str, Any], evidence: TurnEvidence
+    ) -> ToolResult:
         body = ToolCallRequest(call_id=call_id, args=args, evidence=evidence)
+        lost = {"no_answer": True}
         try:
             r = await self._http.post(f"/tools/{name}", json=body.model_dump(mode="json"))
             r.raise_for_status()
             return ToolResult.model_validate(r.json())
         except httpx.TimeoutException:
-            return ToolResult.refused(ResultStatus.UNAVAILABLE, ReasonCode.BANK_TIMEOUT)
+            return ToolResult.refused(ResultStatus.UNAVAILABLE, ReasonCode.BANK_TIMEOUT, data=lost)
         except httpx.HTTPError:
-            return ToolResult.refused(ResultStatus.UNAVAILABLE, ReasonCode.BANK_ERROR)
+            return ToolResult.refused(ResultStatus.UNAVAILABLE, ReasonCode.BANK_ERROR, data=lost)
 
     # --- moving the phone line to a person (telephony code only, never the LLM) -----------
     async def transfer_line(self, call_id: str, language: str | None) -> TransferLineResponse:

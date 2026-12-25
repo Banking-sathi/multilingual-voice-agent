@@ -85,7 +85,7 @@ Details that research showed are easy to get wrong:
 - **Sample rates.** Plivo, Pipecat and Sarvam are all set to 8 kHz explicitly. Sarvam text-to-speech defaults to 24 kHz and ignores the pipeline setting, so it takes `sample_rate=8000` on its constructor.
 - **Hang-up versus transfer.** Pipecat's Plivo serializer hangs up the call when the pipeline ends. We set `auto_hang_up=False`, hang up explicitly on normal endings, and for a transfer call Plivo's Transfer API first and close the stream second.
 - **Answer XML** ends with a `<Wait>` so a transferred or orphaned call never runs off the end of its instructions.
-- **Webhook security.** The answer, transfer and dial-status URLs check Plivo's V3 signature (`X-Plivo-Signature-V3`, HMAC-SHA256 over `PUBLIC_BASE_URL` plus the path, query and form, checked against the SDK's own test vectors) and answer 403 without it. The audio WebSocket checks the signature when Plivo sends one, accepts only a call that the Answer URL has just answered, and takes at most three phone calls at a time.
+- **Webhook security.** The answer, transfer and dial-status URLs check Plivo's V3 signature (`X-Plivo-Signature-V3`, HMAC-SHA256 over `PUBLIC_BASE_URL` plus the path, query and form, checked against the SDK's own test vectors) and answer 403 without it. The audio WebSocket checks the signature when Plivo sends one, accepts only a call that the Answer URL has just answered, and takes at most five phone calls at a time.
 
 ## Inside the agent service
 

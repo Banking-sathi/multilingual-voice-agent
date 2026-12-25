@@ -254,15 +254,26 @@ async def check_otp(ctx: ToolContext, digits: str) -> ToolResult:
     )
 
 
+OTP_DIGITS = 6
+
+
+def _incomplete(say: str) -> ToolResult:
+    return ToolResult.refused(ResultStatus.DENIED, ReasonCode.VERIFICATION_FAILED, say=say)
+
+
 async def keypad(ctx: ToolContext, digits: str) -> ToolResult:
     """Digits typed on the phone keypad, routed here by the agent's keypad router."""
     digits = digits.rstrip("#").replace("*", "")
     awaiting = ctx.session.awaiting
+    # Too few or too many keys is a slip of the finger or a pause, not a guess: ask again and
+    # count nothing. The lengths are no secret; the agent has just said them.
     if awaiting == "otp":
+        if len(digits) != OTP_DIGITS:
+            return _incomplete(phrases.step_up_incomplete(ctx.hindi))
         return await check_otp(ctx, digits)
     if awaiting == "verification":
         factor = factor_for_keypad(digits)
-        if factor is None:  # wrong length counts as a failed attempt, with the same message
-            factor = VerificationFactor.DEBIT_CARD_LAST4
+        if factor is None:
+            return _incomplete(phrases.verify_incomplete(ctx.hindi))
         return await check_factor(ctx, factor, digits, CaptureMethod.KEYPAD)
     return ToolResult.refused(ResultStatus.DENIED, ReasonCode.INVALID_REQUEST)

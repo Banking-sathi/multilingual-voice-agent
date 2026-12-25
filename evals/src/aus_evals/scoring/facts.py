@@ -68,7 +68,8 @@ def spoken_figures(replies: list[str]) -> tuple[set[str], set[str]]:
 
 
 def figure_said(expected: str, numbers: set[str], dates: set[str]) -> bool:
-    """An amount counts as said in full or in whole rupees (rounded or truncated)."""
+    """An amount counts as said in full or in whole rupees (rounded or truncated). A small figure
+    is a rate and must be exact: "6 months" is not "6.35"."""
     if len(expected) == 10 and expected[4] == "-":
         return expected in dates
     exp = canonical(expected)
@@ -77,5 +78,7 @@ def figure_said(expected: str, numbers: set[str], dates: set[str]) -> bool:
     try:
         d = Decimal(exp)
     except ArithmeticError:
+        return False
+    if d < 100:
         return False
     return canonical(int(d)) in numbers or canonical(d.to_integral_value()) in numbers

@@ -10,12 +10,13 @@ Vobiz speak the same protocol):
 """
 
 import asyncio
+import contextlib
 import os
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, WebSocket
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import Response
 from loguru import logger
 from pipecat.frames.frames import EndFrame
@@ -31,7 +32,13 @@ from aus_agent.bot import run_call
 from aus_agent.call_registry import CallInfo, registry
 from aus_agent.config import get_settings
 from aus_agent.plivo_signature import valid_v3
-from aus_agent.plivo_xml import after_dial_xml, answer_xml, stream_url_for, transfer_xml
+from aus_agent.plivo_xml import (
+    after_dial_xml,
+    answer_xml,
+    busy_xml,
+    stream_url_for,
+    transfer_xml,
+)
 from aus_agent.services import PHONE_SAMPLE_RATE
 from aus_agent.voice.call import VoiceCall
 from aus_shared.events import CallChannel
@@ -68,8 +75,23 @@ async def health() -> dict:
 # Every Plivo webhook is signed with the account's auth token; we check it before trusting
 # CallUUID or From. The in-process simulator and tests set app.state.trust_unsigned; nothing
 # outside the process can.
-MAX_PHONE_CALLS = 3  # the box is small; a flood of sockets must not starve the live call
+MAX_PHONE_CALLS = 5  # the box is small; a flood of sockets must not starve the live call
+HANDSHAKE_SECONDS = 5  # Plivo sends its start message at once; a silent socket is not Plivo
 _phone_calls = 0
+
+
+async def _handshake(websocket: WebSocket) -> dict | None:
+    """The call and stream IDs from the first messages, or None (and closed) without them."""
+    try:
+        _, data = await asyncio.wait_for(parse_telephony_websocket(websocket), HANDSHAKE_SECONDS)
+        if data.get("call_id") and data.get("stream_id"):
+            return data
+    except (TimeoutError, ValueError, KeyError, WebSocketDisconnect):
+        pass
+    logger.warning("Audio socket without a proper start message: closed")
+    with contextlib.suppress(RuntimeError):  # already closed by the other side
+        await websocket.close(code=1008)
+    return None
 
 
 def _trusted(target: Request | WebSocket) -> bool:
@@ -116,6 +138,9 @@ async def plivo_answer(request: Request) -> Response:
     call_uuid = params.get("CallUUID", "")
     if not call_uuid:
         return Response("missing CallUUID", status_code=400)
+    if _phone_calls + registry.waiting() >= MAX_PHONE_CALLS:
+        logger.warning(f"Phone call limit reached: call {call_uuid} told the lines are busy")
+        return _xml(busy_xml())
     registry.put(CallInfo(call_uuid, params.get("From"), params.get("To")))
     s = get_settings()
     xml = answer_xml(
@@ -126,17 +151,21 @@ async def plivo_answer(request: Request) -> Response:
 
 
 @app.post("/plivo/hangup")
-async def plivo_hangup(request: Request) -> dict:
-    form = await request.form()
-    logger.info(f"Call {form.get('CallUUID')} hung up: {form.get('HangupCause')}")
-    return {"ok": True}
+async def plivo_hangup(request: Request) -> Response:
+    params = await _signed_params(request)
+    if params is None:
+        return _forbidden()
+    logger.info(f"Call {params.get('CallUUID')} hung up: {params.get('HangupCause')}")
+    return Response(status_code=200)
 
 
 @app.post("/plivo/stream-status")
-async def plivo_stream_status(request: Request) -> dict:
-    form = await request.form()
-    logger.info(f"Stream status {form.get('Event')} for call {form.get('CallUUID')}")
-    return {"ok": True}
+async def plivo_stream_status(request: Request) -> Response:
+    params = await _signed_params(request)
+    if params is None:
+        return _forbidden()
+    logger.info(f"Stream status {params.get('Event')} for call {params.get('CallUUID')}")
+    return Response(status_code=200)
 
 
 def _xml(body: str) -> Response:
@@ -184,8 +213,10 @@ async def web_ws(websocket: WebSocket, call: str = "", t: str = "") -> None:
         await websocket.close(code=1008)  # policy violation: no valid ticket
         return
     await websocket.accept()
-    _, call_data = await parse_telephony_websocket(websocket)
-    if call_data.get("call_id") != call:
+    call_data = await _handshake(websocket)
+    if call_data is None:
+        return
+    if call_data["call_id"] != call:
         await websocket.close(code=1008)
         return
     transport = FastAPIWebsocketTransport(
@@ -227,12 +258,12 @@ async def plivo_ws(websocket: WebSocket) -> None:
     the last two minutes, once: a forged socket has no such call. When Plivo signs the
     handshake as well, that signature must match too."""
     global _phone_calls
-    s = get_settings()
     header = websocket.headers.get("x-plivo-signature-v3")
     if header and not _trusted(websocket):
         url = _public_url(websocket.url.path, websocket.url.query, websocket=True)
         nonce = websocket.headers.get("x-plivo-signature-v3-nonce")
-        if not valid_v3("GET", url, nonce, s.plivo_auth_token.get_secret_value(), header):
+        token = get_settings().plivo_auth_token.get_secret_value()
+        if not valid_v3("GET", url, nonce, token, header):
             logger.warning("Wrongly signed /plivo/ws: rejected")
             await websocket.close(code=1008)
             return
@@ -240,8 +271,19 @@ async def plivo_ws(websocket: WebSocket) -> None:
         logger.warning("Phone call limit reached: socket refused")
         await websocket.close(code=1013)  # try again later
         return
+    _phone_calls += 1  # counted before the first await, or two could pass the check at once
+    try:
+        await _phone_call(websocket)
+    finally:
+        _phone_calls -= 1
+
+
+async def _phone_call(websocket: WebSocket) -> None:
+    s = get_settings()
     await websocket.accept()
-    _, call_data = await parse_telephony_websocket(websocket)
+    call_data = await _handshake(websocket)
+    if call_data is None:
+        return
     call_id, stream_id = call_data["call_id"], call_data["stream_id"]
     info = registry.pop(call_id)  # the caller's number, captured at the signed Answer URL
     if info is None:
@@ -273,8 +315,4 @@ async def plivo_ws(websocket: WebSocket) -> None:
         getattr(websocket.app.state, "call_channel", None) or CallChannel.PHONE,
         sample_rate=PHONE_SAMPLE_RATE,
     )
-    _phone_calls += 1
-    try:
-        await run_call(call, transport)
-    finally:
-        _phone_calls -= 1
+    await run_call(call, transport)

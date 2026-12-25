@@ -313,7 +313,7 @@ def write(rows: list[dict], db: dict, since: datetime, notes: list[str]) -> str:
         "- **The cases are ours, apart from AU Bank's own questions.** We fixed the agent against "
         "them, so a new question can still fail.",
         "- **Preview languages** have a few cases each, written without a native speaker.",
-        "- **Load was not tested.** The demo server takes at most three phone calls at a time.",
+        "- **Load was not tested.** The demo server takes at most five phone calls at a time.",
         "- **The language model is not fully repeatable.** The same case can pass once and fail "
         "the next time; the last column of the first tables shows this where a case ran more than "
         "once.",

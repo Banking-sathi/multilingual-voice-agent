@@ -8,7 +8,6 @@ package on purpose: the agent service itself never holds database credentials.
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import date
 
 import httpx
 import psycopg
@@ -19,6 +18,7 @@ from aus_agent.bank_client import BankClient
 from aus_bank.config import get_settings as bank_settings
 from aus_bank.main import create_app
 from aus_mockdata.bank import Customer, generate
+from aus_shared.formatting import today_in_india
 
 CONSOLE_PORT = 8001
 
@@ -56,7 +56,8 @@ def transaction_values(cif: str | None) -> dict[str, str]:
     """The 10th newest savings transaction up to today, for cases that ask for one by number."""
     data = generate()
     own = {a.number for c in data.customers if c.cif_id == cif for a in c.accounts}
-    rows = [t for t in data.transactions if t.account_number in own and t.txn_date <= date.today()]
+    today = today_in_india()
+    rows = [t for t in data.transactions if t.account_number in own and t.txn_date <= today]
     rows.sort(key=lambda t: t.txn_date, reverse=True)
     if len(rows) < 10:
         return {}

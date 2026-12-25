@@ -54,6 +54,24 @@ def verify_failed(hindi: bool) -> str:
     return "Those details didn't match. Please try once more."
 
 
+def verify_incomplete(hindi: bool) -> str:
+    if hindi:
+        return (
+            "पूरे अंक नहीं मिले। Date of birth के 8 अंक, या debit card के आख़िरी 4 अंक, फिर से डालिए, "
+            "और hash दबाइए।"
+        )
+    return (
+        "I didn't get all the digits. Please enter the 8 digits of your date of birth, or the "
+        "last 4 of your debit card, once more, then press hash."
+    )
+
+
+def step_up_incomplete(hindi: bool) -> str:
+    if hindi:
+        return "Code के 6 अंक पूरे नहीं मिले। कृपया फिर से keypad पर डालिए।"
+    return "I didn't get all 6 digits of the code. Please type it once more."
+
+
 def verify_locked(hindi: bool) -> str:
     if hindi:
         return "मैं अभी आपकी पहचान नहीं कर पा रही। मैं आपको एक colleague से जोड़ सकती हूँ।"

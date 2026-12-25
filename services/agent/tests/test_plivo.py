@@ -207,3 +207,94 @@ def test_socket_for_a_call_nobody_answered_is_closed():
         with pytest.raises(WebSocketDisconnect) as closed:
             ws.receive_text()
         assert closed.value.code == 1008
+
+
+# --- full lines and broken sockets (review, 26 Dec 2026) --------------------------------
+
+
+def test_a_caller_is_told_when_every_line_is_busy(unsigned_ok, monkeypatch):
+    """The call used to connect, find the socket refused, and end in silence."""
+    monkeypatch.setattr(server, "_phone_calls", server.MAX_PHONE_CALLS)
+    with TestClient(app) as client:
+        r = client.post("/plivo/answer", data={"CallUUID": "one-too-many", "From": "919812345678"})
+    assert "lines are busy" in r.text and "<Hangup/>" in r.text and "<Stream" not in r.text
+    assert registry.pop("one-too-many") is None
+
+
+def test_calls_answered_but_not_yet_connected_hold_a_line(unsigned_ok):
+    with TestClient(app) as client:
+        replies = [
+            client.post("/plivo/answer", data={"CallUUID": f"ring-{i}"}).text
+            for i in range(server.MAX_PHONE_CALLS + 1)
+        ]
+    for i in range(server.MAX_PHONE_CALLS + 1):
+        registry.pop(f"ring-{i}")
+    assert all("<Stream" in r for r in replies[:-1]) and "lines are busy" in replies[-1]
+
+
+def test_a_socket_that_says_nothing_is_closed_and_frees_its_line(monkeypatch):
+    from starlette.websockets import WebSocketDisconnect
+
+    monkeypatch.setattr(server, "HANDSHAKE_SECONDS", 0.05)
+    with TestClient(app) as client, client.websocket_connect("/plivo/ws") as ws:
+        with pytest.raises(WebSocketDisconnect) as closed:
+            ws.receive_text()
+        assert closed.value.code == 1008
+    assert server._phone_calls == 0
+
+
+@pytest.mark.parametrize("path", ["/plivo/hangup", "/plivo/stream-status"])
+def test_unsigned_callbacks_are_refused(path, monkeypatch):
+    monkeypatch.setattr(server, "get_settings", _signed_settings)
+    with TestClient(app) as client:
+        assert client.post(path, data={"CallUUID": "forged"}).status_code == 403
+
+
+async def test_starting_a_call_is_tried_twice():
+    """One lost answer from the bank must not drop a caller."""
+    import httpx
+
+    from aus_agent.bank_client import BankClient
+    from aus_shared.events import CallChannel
+
+    seen = []
+
+    def bank(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.path)
+        return httpx.Response(503)
+
+    client = BankClient("http://bank", "t", transport=httpx.MockTransport(bank))
+    with pytest.raises(httpx.HTTPError):
+        await client.start_session("c-1", None, CallChannel.PHONE)
+    await client.aclose()
+    assert seen == ["/session/start"] * 2
+
+
+@pytest.mark.parametrize(("lost", "asked", "sure"), [(1, 2, True), (2, 2, False)])
+async def test_a_lost_confirm_is_asked_for_again(lost, asked, sure):
+    """The bank may have blocked the card and only its answer was lost. "Nothing was changed"
+    was then false (review, 26 Dec 2026)."""
+    import httpx
+
+    from aus_agent.bank_client import BankClient
+    from aus_shared.api import TurnEvidence
+    from aus_shared.envelope import ResultStatus, ToolResult
+    from aus_shared.tools import ToolName
+
+    seen = []
+
+    def bank(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.path)
+        if len(seen) <= lost:
+            raise httpx.ReadTimeout("lost")
+        return httpx.Response(200, json=ToolResult.ok({"done": True}).model_dump(mode="json"))
+
+    client = BankClient("http://bank", "t", transport=httpx.MockTransport(bank))
+    result = await client.call_tool("c1", ToolName.CONFIRM_CARD_ACTION, {}, TurnEvidence())
+    await client.aclose()
+    assert len(seen) == asked
+    if sure:
+        assert result.status is ResultStatus.OK
+    else:
+        assert "do not say nothing changed" in result.data["note"]
+        assert "no_answer" not in result.data

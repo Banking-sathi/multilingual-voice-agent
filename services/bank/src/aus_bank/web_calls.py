@@ -18,9 +18,9 @@ import time
 import uuid
 from dataclasses import dataclass, field
 
-MAX_LIVE = 2
+MAX_LIVE = 5
 MAX_SECONDS = 300
-PER_IP_PER_HOUR = 8
+PER_IP_PER_HOUR = 60  # everyone at a venue shares one address (26 Dec 2026; it was 8)
 CLAIM_WITHIN = 60.0  # seconds to open the audio socket after the ticket is issued
 KEEP_FOR = 3600.0  # a finished call's page can still read its record for this long
 
@@ -71,7 +71,7 @@ class WebCallDesk:
     def get(self, call_id: str, token: str) -> Ticket | None:
         """The ticket, if `token` is its secret."""
         t = self._tickets.get(call_id)
-        if t is None or not hmac.compare_digest(t.token, token):
+        if t is None or not hmac.compare_digest(t.token.encode(), token.encode()):
             return None
         return t
 

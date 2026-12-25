@@ -77,6 +77,106 @@ def test_keypad_press_wins_over_speech():
     assert classify_reply(TurnEvidence(last_user_transcript="haan", keypad_digit="2")) is Reply.NO
 
 
+# --- consent to a card action -----------------------------------------------------------------
+
+
+def _reply(text, action=CardAction.BLOCK_TEMPORARY, kind=CardKind.DEBIT, channel=None):
+    said = TurnEvidence(last_user_transcript=text)
+    return classify_reply(said, action=action, kind=kind, channel=channel, last4="0018")
+
+
+# Review, 26 Dec 2026: each of these ran the action, because it holds a "yes" word and none of
+# the words then on the block list.
+@pytest.mark.parametrize(
+    "text",
+    ["haan boliye", "ji boliye", "haan hello", "haan sun raha hoon", "okay let me think",
+     "ok let me check", "okay bye", "okay thank you", "ठीक है, धन्यवाद, bye.", "haan ek minute",
+     "yes I have a question", "yes I heard you", "right I understand", "yes can you repeat",
+     "okay so you will block it permanently", "yes speak in English", "haan phir se boliye",
+     "okay how much does it cost", "yes he said block it", "she said yes", "is that ok",
+     "ok who are you", "okay when will it be unblocked", "haan main soch raha hoon",
+     "haan address change kar do", "yes, transfer it to a person", "हाँ बोलिए", "हाँ एक मिनट",
+     "हाँ सुन रहा हूँ", "haan dusra wala card", "yes the other one",
+     # Second review of the same day: a named action let any unknown word through.
+     "haan meri wife ka card block kar do", "yes block my UPI", "yes block it on Monday",
+     "yes block it only after you tell me the charges", "haan block hone se bachao",
+     "yes block my account", "yes I want to do payment", "yes this is me", "nahi, block kar do",
+     "haan card mil gaya", "haan ho gaya", "haan phir se", "block kyun nahi hua"],
+)  # fmt: skip
+def test_a_yes_word_inside_another_sentence_runs_nothing(text):
+    assert _reply(text) is Reply.UNCLEAR
+
+
+# Replies from our own calls, and the ways people agree on a phone.
+@pytest.mark.parametrize(
+    "text",
+    ["yes", "Yes, yes.", "yes please", "yes sir", "okay", "ji", "ठीक है।", "हां हां।", "जी yes sir.",
+     "जी हाँ आप आगे बढ़िए आप block कर दीजिए।", "जी हाँ आप please block कर दीजिए अभी।",
+     "करवाना है।", "haan kar do", "haan bhai kar do", "yes, please proceed", "go ahead",
+     "yes block the debit card", "haan mera card kho gaya hai block kar do", "I confirm",
+     "yes card ending 0 0 1 8", "no problem go ahead", "yes thank you", "yes block both cards",
+     "haan aur mera credit card bhi block kar do", "definitely", "of course", "karo", "ब्लॉक करो",
+     "kyun nahi, kar do", "why not, go ahead", "yes block it, it was stolen", "yes for now"],
+)  # fmt: skip
+def test_ordinary_agreement_still_works(text):
+    assert _reply(text) is Reply.YES
+
+
+@pytest.mark.parametrize("text", ["ஆமாம்", "ஆமா", "అవును", "ಹೌದು", "হ্যাঁ", "હા", "ਹਾਂ", "होय"])
+def test_a_yes_in_a_preview_language_is_asked_again(text):
+    """Decision 85: the read-back is in English there, so the caller says yes or presses 1."""
+    assert _reply(text) is Reply.UNCLEAR
+
+
+@pytest.mark.parametrize(
+    ("text", "held"),
+    [("yes, credit card", {}), ("haan credit card wala", {}), ("हाँ क्रेडिट कार्ड वाला", {}),
+     ("yes block my debit card", {"kind": CardKind.CREDIT}), ("yes card ending 4821", {}),
+     ("Yes, block it permanently.", {}), ("yes unblock it", {}), ("haan on kar do", {}),
+     ("yes temporarily block it", {"action": CardAction.BLOCK_PERMANENT}),
+     ("haan block kar do", {"action": CardAction.UNBLOCK}), ("haan block hatao", {}),
+     ("yes for now", {"action": CardAction.BLOCK_PERMANENT}),
+     ("yes turn it off", {"action": CardAction.CHANNEL_ON, "channel": CardChannel.ECOM}),
+     ("yes, the ATM one", {"action": CardAction.CHANNEL_OFF, "channel": CardChannel.ECOM})],
+)  # fmt: skip
+def test_naming_another_card_or_action_never_runs_the_one_on_hold(text, held):
+    assert _reply(text, **held) is Reply.OTHER
+
+
+@pytest.mark.parametrize(
+    ("text", "held", "reply"),
+    [("हाँ आप चालू कर दीजिए और साथ ही साथ e-commerce service भी on कर दीजिए।",
+      {"action": CardAction.CHANNEL_ON, "channel": CardChannel.ATM}, Reply.YES),
+     ("ATM service भी on करवानी है।",
+      {"action": CardAction.CHANNEL_ON, "channel": CardChannel.ECOM}, Reply.UNCLEAR),
+     ("करवाना है बंद। OK.",
+      {"action": CardAction.CHANNEL_OFF, "channel": CardChannel.ECOM}, Reply.YES),
+     ("Yes, block it permanently.", {"action": CardAction.BLOCK_PERMANENT}, Reply.YES),
+     ("haan phir se chalu kar do", {"action": CardAction.UNBLOCK}, Reply.YES),
+     ("haan block hata do", {"action": CardAction.UNBLOCK}, Reply.YES),
+     ("yes remove the block", {"action": CardAction.UNBLOCK}, Reply.YES),
+     ("haan chalu kar do, officer keh rahe hain",
+      {"action": CardAction.CHANNEL_ON, "channel": CardChannel.ECOM}, Reply.UNCLEAR),
+     ("haan online payment karna hai",
+      {"action": CardAction.CHANNEL_OFF, "channel": CardChannel.ECOM}, Reply.UNCLEAR)],
+)  # fmt: skip
+def test_replies_that_name_the_action_on_hold(text, held, reply):
+    """The first three are from a live call, 25 Dec 2026."""
+    assert _reply(text, **held) is reply
+
+
+@pytest.mark.parametrize(
+    "text", ["nahi karna hai", "block nahi karna hai", "chhod do", "जाने दो", "bilkul nahi",
+             "decline", "no don't do it", "no, leave it"],
+)  # fmt: skip
+def test_ways_to_turn_it_down(text):
+    assert _reply(text) is Reply.NO
+
+
+def test_a_no_beside_another_card_is_still_a_no():
+    assert _reply("No, not that one. Block my credit card instead.") is Reply.NO
+
+
 # --- audit chain ------------------------------------------------------------------
 
 
@@ -284,7 +384,65 @@ def test_spoken_periods_become_dates_on_the_server():
     assert _window("last_7_days", thu) == (date(2026, 12, 18), thu)
     assert _window("this_week", thu) == (date(2026, 12, 21), thu)  # from Monday
     assert _window("this_month", thu) == (date(2026, 12, 1), thu)
+    assert _window("last_week", thu) == (date(2026, 12, 14), date(2026, 12, 20))
+    assert _window("last_month", thu) == (date(2026, 11, 1), date(2026, 11, 30))
+    assert _window("last_month", date(2026, 1, 5)) == (date(2025, 12, 1), date(2025, 12, 31))
     assert _window(None, thu) == (None, None)
+
+
+def test_a_named_month_or_range():
+    """Review, 26 Dec 2026: "November mein kitna kharcha" had no filter that fits."""
+    from aus_bank.control.handlers.data import _named_dates
+
+    assert _named_dates("2026-11", None) == (date(2026, 11, 1), date(2026, 11, 30))
+    assert _named_dates("2026-12", None) == (date(2026, 12, 1), date(2026, 12, 31))
+    assert _named_dates("2026-12-10", None) == (date(2026, 12, 10), date(2026, 12, 10))
+    assert _named_dates("2026-11-10", "2026-11-20") == (date(2026, 11, 10), date(2026, 11, 20))
+    assert _named_dates("2026-10", "2026-11") == (date(2026, 10, 1), date(2026, 11, 30))
+    assert _named_dates("2026-11-10", "2026-11-01") == (date(2026, 11, 10), date(2026, 11, 10))
+    for nonsense in ("", None, "November", "2026-13", "2026-02-31"):
+        assert _named_dates(nonsense, None) == (None, None)
+
+
+def test_a_card_the_caller_ruled_out_is_not_picked():
+    from aus_bank.control.resolve import Candidate, resolve
+
+    cards = [Candidate("debit", "d", "4861", "RuPay"), Candidate("credit", "c", "6093", "Zenith")]
+    for hint in ("not the debit card", "debit card nahi", "my debit card is fine, the other"):
+        assert [c.kind for c in resolve(cards, hint)] == ["credit"], hint
+    assert [c.kind for c in resolve(cards, "debit card")] == ["debit"]
+
+
+@pytest.mark.parametrize(
+    ("said", "done"),
+    [("stop my card", False), ("mera debit card band kar do", False), ("thank you, bye", True),
+     ("thanks, and what is my EMI date", False), ("that's all about my card, thank you", True),
+     ("bas, dhanyavaad", True), ("nahi, aur kuch nahi", True), ("no", True)],
+)  # fmt: skip
+def test_only_a_goodbye_ends_the_call(said, done):
+    from aus_bank.control.closing import caller_is_done
+
+    assert caller_is_done(said) is done
+
+
+async def test_an_entry_of_the_wrong_length_uses_no_attempt():
+    """Review, 26 Dec 2026: a pause while typing a birth date sent "230419", then "87", and each
+    was a failed attempt; three of them lock the customer for half an hour."""
+    from types import SimpleNamespace
+
+    from aus_bank.control.verification import keypad
+
+    for awaiting, digits in (("verification", "230419"), ("verification", "12"), ("otp", "4829")):
+        ctx = SimpleNamespace(session=SimpleNamespace(awaiting=awaiting), hindi=False)
+        result = await keypad(ctx, digits)  # no database here: nothing is looked up or counted
+        assert result.status is ResultStatus.DENIED and "all" in result.say
+
+
+def test_how_do_i_pay_is_not_a_question_about_the_dues():
+    from aus_bank.control.answers import asks_only
+
+    assert not asks_only("card_dues", "How do I do credit card payment")
+    assert asks_only("card_dues", "How much is my credit card due")
 
 
 def test_amount_filters():
@@ -341,7 +499,8 @@ def test_zenith_plus_is_found_however_it_is_said():
         ("I lost my credit card", "credit"),
         ("मेरा क्रेडिट कार्ड खो गया", "credit"),
         ("My card is missing. Please block it.", None),  # two cards: ask
-        ("Block my debit card, not the credit card", None),  # names both: ask
+        ("Block my debit card, not the credit card", "debit"),
+        ("credit card nahi, dusra wala", None),  # says only which one it is not: ask
         ("", None),
     ],
 )
@@ -376,9 +535,71 @@ def test_second_account_is_found_by_position():
         ("मुझे किसी executive से connect कर दीजिए", "hi-IN", True),
         ("ஆமாம்", "ta-IN", True),  # a preview language: we cannot judge, so never held back
         (None, None, True),
+        # Review, 26 Dec 2026: money being transferred, and "ok" with something else after it.
+        ("I want to transfer 5000 rupees to Rahul", "en-IN", False),
+        ("Rahul ko 5,000 rupaye transfer kar do", "hi-IN", False),
+        ("ok I will check", "en-IN", False),
+        ("okay tell me my balance", "en-IN", False),
+        ("transfer me to an agent", "en-IN", True),
+        ("connect me, the money transfer failed", "en-IN", True),
     ],
 )
 def test_out_of_scope_transfer_needs_the_callers_agreement(said, language, goes):
     from aus_bank.control.transferring import caller_wants_a_person
 
     assert caller_wants_a_person(said, language) is goes
+
+
+# --- review, 26 Dec 2026 ----------------------------------------------------------------
+
+
+def test_today_is_the_date_in_india(monkeypatch):
+    """The server's clock is UTC: until 05:30 in India its date is still yesterday's."""
+    from datetime import UTC, datetime
+
+    from aus_shared import formatting
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 25, 20, 0, tzinfo=UTC).astimezone(tz)
+
+    monkeypatch.setattr(formatting, "datetime", Clock)
+    assert formatting.today_in_india() == date(2026, 12, 26)
+
+
+async def test_one_lost_audit_event_does_not_hold_up_the_rest():
+    import asyncio
+
+    from aus_bank.audit.writer import PostgresAuditWriter
+
+    written = []
+
+    async def lost():
+        raise ConnectionError
+
+    async def kept():
+        await asyncio.sleep(0)
+        written.append(1)
+
+    writer = PostgresAuditWriter.__new__(PostgresAuditWriter)
+    writer._pending = {"AU-1": {asyncio.create_task(lost()), asyncio.create_task(kept())}}
+    await writer.drain("AU-1")
+    assert written == [1]
+
+
+@pytest.mark.parametrize(
+    ("said", "action", "reply"),
+    [
+        ("On कर दो।", CardAction.BLOCK_TEMPORARY, Reply.UNCLEAR),
+        ("On कर दीजिए", CardAction.CHANNEL_OFF, Reply.UNCLEAR),
+        ("On कर दो।", CardAction.CHANNEL_ON, Reply.YES),
+        ("Unblock कर दो।", CardAction.BLOCK_TEMPORARY, Reply.OTHER),
+        ("हाँ, कर दो।", CardAction.BLOCK_TEMPORARY, Reply.YES),
+    ],
+)
+def test_haan_heard_as_on_is_asked_again(said, action, reply):
+    """Simulated call AU-20261226-004972: "Haan, kar do" came out as "On कर दो", the block was
+    dropped and an unblock begun."""
+    evidence = TurnEvidence(last_user_transcript=said, readback_completed=True)
+    assert classify_reply(evidence, action=action) is reply

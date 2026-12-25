@@ -1,0 +1,28 @@
+"""What the agent says it is doing, code makes sure is done.
+
+Evals, 26 Dec 2026: about one time in seven the LLM said "I'll start verification now" or "please
+type your details on the keypad" without calling `start_verification`. The caller was told
+to type something, but never what, and then sat in silence. When a reply promises that and
+nothing is awaited, code starts the verification and the bank's own instructions are played.
+"""
+
+import re
+
+_STARTS_VERIFICATION = re.compile(
+    r"\b(?:I'll|I will|I'm|I am|let me|let's)\b[^.?!।]{0,30}\b(?:start|begin|do|run)\w*\b"
+    r"[^.?!।]{0,20}\bverif"
+    r"|\b(?:need|have) to verify you\b"
+    r"|\b(?:I'll|I will|let me) (?:first |quickly |just )?verify you\b"
+    r"|\b(?:type|enter|key in)\b[^.?!।]{0,40}\b(?:details|digits|date of birth)\b[^.?!।]{0,30}"
+    r"\bkeypad"
+    r"|\bverification\s+(?:अभी\s+|abhi\s+)?(?:शुरू|शुरु|shuru|start)\s+(?:कर|kar)\s?"
+    r"(?:रही|ती|देती|rahi|ti|deti)"
+    r"|\bkeypad\s+(?:पर|par|pe)\b[^.?!।]{0,40}(?:डालिए|डालें|टाइप|दर्ज|type|enter|daliye|dalein)",
+    re.IGNORECASE,
+)
+
+
+def promises_verification(reply: str) -> bool:
+    """Does the reply say verification is starting, or ask for keypad details? A question
+    ("shall I start?") and "I can tell you after verification" leave it to the caller."""
+    return bool(_STARTS_VERIFICATION.search(reply.replace("\u2019", "'")))

@@ -450,6 +450,40 @@ def test_from_one_preview_language_to_another():
     assert t.observe("తమిళంలో మాట్లాడండి") and t.current is R.TAMIL
 
 
+@pytest.mark.parametrize(
+    "said",
+    ["No Hindi please.", "I can't speak Hindi", "Hindi mat bolo", "हिंदी मत बोलो",
+     "Why are you speaking Hindi?", "I don't know Hindi"],
+)  # fmt: skip
+def test_turning_hindi_down_moves_the_call_to_english(said):
+    """Review, 26 Dec 2026: "No Hindi please" moved the call to Hindi."""
+    for start in (R.HINDI, R.HINGLISH, R.ENGLISH):
+        t = LanguageTracker(start)
+        t.observe(said)
+        assert t.current is R.ENGLISH
+
+
+@pytest.mark.parametrize(
+    "said", ["Punjabi Bagh mein branch hai kya?", "Bengali Market mein ATM hai?",
+             "पंजाबी बाग में branch है?", "My wife speaks Tamil"]
+)  # fmt: skip
+def test_a_place_or_another_person_is_not_a_language_request(said):
+    assert requested(said) is None
+
+
+@pytest.mark.parametrize(
+    "said", ["last five transactions", "senior citizen FD rate", "credit card statement"]
+)
+def test_banking_words_in_english_do_not_move_a_hindi_call(said):
+    """Review, 26 Dec 2026: a Hindi speaker's short answer flipped the call to English."""
+    t = LanguageTracker()
+    t.observe("मेरा balance बताओ")
+    t.observe(said)
+    assert t.current is R.HINDI
+    t.observe("please tell me my account balance")
+    assert t.current is R.ENGLISH
+
+
 def test_can_you_not_speak_tamil_is_a_request():
     assert requested("Kya aap Tamil nahi bolte?") is R.TAMIL
     assert requested("मुझे English में बात नहीं करनी") is None

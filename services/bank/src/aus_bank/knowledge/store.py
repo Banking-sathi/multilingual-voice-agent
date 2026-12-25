@@ -13,6 +13,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from aus_bank.config import REPO_ROOT
+from aus_shared.formatting import ascii_digits
 
 KB_BUILT = REPO_ROOT / "kb" / "built"
 
@@ -72,7 +73,9 @@ PRODUCT_ALIASES: dict[str, tuple[str, ...]] = {
 # wrong thing. No match means the agent answers from the documents or says it does not know.
 NOT_IN_SHEET = re.compile(
     r"tax[\s-]*sav|80\s*c\b|recurring|\brd\b|आवर्ती|foreclos|pre[\s-]?pay|pre[\s-]?clos|part[\s-]pay"
-    r"|premature|break(ing)? (the |my )?(fd|deposit)",
+    r"|premature|break(ing)? (the |my )?(fd|deposit)"
+    # Review, 26 Dec 2026: "car insurance" got the car loan rate, "NRE FD" the resident rate.
+    r"|insurance|bima\b|बीमा|इंश्योरेंस|इन्शुरन्स|\bnr[eoi]\b|\bfcnr\b|एनआर[ईओआ]",
     re.IGNORECASE,
 )
 SHEET_PRE_CLOSURE = re.compile(r"xpress loan|smart\s?loan", re.IGNORECASE)  # the one it does give
@@ -128,20 +131,60 @@ def _int(v: str) -> int | None:
     return int(v) if v.strip() else None
 
 
+# Numbers people say in words with a tenure, English and Hindi (either script).
+_NUMBER_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+    "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "eighteen": 18,
+    "twenty four": 24, "twenty-four": 24, "thirty six": 36, "thirty-six": 36,
+    "ek": 1, "do": 2, "teen": 3, "tin": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5,
+    "chhe": 6, "chhah": 6, "cheh": 6, "chhai": 6, "saat": 7, "sat": 7, "aath": 8, "nau": 9,
+    "das": 10, "dus": 10, "gyarah": 11, "barah": 12, "baarah": 12, "pandrah": 15,
+    "atharah": 18, "athara": 18, "chaubis": 24, "chhattis": 36,
+    "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "छः": 6, "छे": 6,
+    "सात": 7, "आठ": 8, "नौ": 9, "दस": 10, "ग्यारह": 11, "बारह": 12, "पंद्रह": 15, "अठारह": 18,
+    "चौबीस": 24, "छत्तीस": 36,
+    "dedh": 1.5, "derh": 1.5, "ded": 1.5, "डेढ़": 1.5, "डेढ": 1.5, "dhai": 2.5, "dhaai": 2.5,
+    "adhai": 2.5, "ढाई": 2.5, "ढाइ": 2.5, "sava": 1.25, "सवा": 1.25,
+    "half": 0.5, "half a": 0.5, "aadha": 0.5, "adha": 0.5, "आधा": 0.5, "आधे": 0.5,
+}  # fmt: skip
+_TENURE_PART = re.compile(
+    r"(?<![\w.\u0900-\u097f])(?:(?P<half>saadhe|sadhe|साढ़े|साढे)\s+)?"
+    r"(?P<n>\d+(?:\.\d+)?|"
+    + "|".join(re.escape(w) for w in sorted(_NUMBER_WORDS, key=len, reverse=True))
+    + r")(?P<and_half>\s+and\s+a\s+half)?[\s-]*"
+    r"(?:(?P<day>days?|din|दिन)|(?P<month>months?|mahin[ae]|maheen[ae]|maah|mah|महीन|माह)"
+    r"|(?P<year>years?|yrs?|saal|sal|साल|varsh|वर्ष))(?P<half_after>\s+and\s+a\s+half)?"
+)
+
+
+def _months_to_days(months: float) -> int:
+    """The bank's sheet is written in months ("6 Months 1 Day to 12 Months") and stored in days:
+    a whole year is 365, every other month 30. So 6 months is 180 and 15 months is 455."""
+    whole = int(months)
+    return whole // 12 * 365 + round((whole % 12 + months - whole) * 30)
+
+
 def parse_tenure_days(text: str) -> int | None:
-    """'1 year' -> 365, '18 months' -> 547, '444 days', '2 saal' -> 730."""
-    m = re.search(
-        r"(\d+(?:\.\d+)?)\s*(day|din|दिन|month|mahine|mahina|महीन|year|yr|saal|sal|साल|varsh|वर्ष)",
-        text.lower(),
-    )
-    if not m:
+    """'1 year' -> 365, '1 year 6 months' -> 545, '444 days', 'dhai saal' -> 910.
+
+    Review of 26 Dec 2026: "1 year 6 months" gave the 1-year rate, and "6 months", counted as
+    182 days, gave the rate for over 6 months."""
+    t = ascii_digits(text).lower().replace(",", "")
+    parts: dict[str, float] = {}
+    for m in _TENURE_PART.finditer(t):
+        unit = next(u for u in ("day", "month", "year") if m.group(u))
+        if unit in parts:  # "1 year or 2 years": two tenures, not one; the first is used
+            break
+        word = m.group("n")
+        n = _NUMBER_WORDS[word] if word in _NUMBER_WORDS else float(word)
+        if unit == "year" and n > 20:  # "Papa 68 saal ke hain": an age
+            continue
+        half = m.group("half") or m.group("and_half") or m.group("half_after")
+        parts[unit] = n + (0.5 if half else 0)
+    if not parts:
         return None
-    n, unit = float(m.group(1)), m.group(2)
-    if unit in ("day", "din", "दिन"):
-        return round(n)
-    if unit in ("month", "mahine", "mahina", "महीन"):
-        return round(n * 365 / 12)
-    return round(n * 365)
+    months = parts.get("year", 0) * 12 + parts.get("month", 0)
+    return _months_to_days(months) + round(parts.get("day", 0))
 
 
 def parse_amount(text: str) -> int | None:
@@ -158,15 +201,26 @@ def parse_amount(text: str) -> int | None:
     return round(n * mult.get(m.group(2) or "", 1))
 
 
-def tenure_label(r: RateRow) -> str:
-    def one(d: int) -> str:
-        return f"{d // 365} year{'s' if d >= 730 else ''}" if d % 365 == 0 else f"{d} days"
+def _months(days: int) -> int | None:
+    """365 -> 12, 455 -> 15; None when the band edge is not a whole month."""
+    years, rest = divmod(days, 365)
+    return years * 12 + rest // 30 if days >= 90 and rest % 30 == 0 else None
 
-    if r.tenure_min_days is None:
+
+def tenure_label(r: RateRow) -> str:
+    """The band as the sheet words it: "over 12 months, up to 15 months"."""
+    low, high = r.tenure_min_days, r.tenure_max_days
+    if low is None or high is None:
         return ""
-    if r.tenure_min_days == r.tenure_max_days:
-        return one(r.tenure_min_days)
-    return f"{one(r.tenure_min_days)} to {one(r.tenure_max_days)}"
+    top, over = _months(high), _months(low - 1)
+    if low == high:
+        return f"{top} months" if top else f"{low} days"
+    if over and top:
+        return f"over {over} months, up to {top} months"
+    if over:  # "45 months 1 day to less than 60 months"
+        return f"over {over} months, under {_months(high + 1)} months"
+    start = f"{_months(low)} months" if _months(low) else f"{low} days"
+    return f"{start} to {top} months" if top else f"{start} to {high} days"
 
 
 class KnowledgeStore:

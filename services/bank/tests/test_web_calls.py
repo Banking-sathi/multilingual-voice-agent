@@ -13,10 +13,10 @@ from aus_bank.main import create_app
 from aus_bank.web_calls import Busy, WebCallDesk
 
 
-def test_at_most_two_calls_at_once():
+def test_calls_at_once_are_limited():
     desk = WebCallDesk()
-    desk.issue(None, "1.1.1.1")
-    desk.issue(None, "2.2.2.2")
+    for n in range(web_calls.MAX_LIVE):
+        desk.issue(None, f"1.1.1.{n}")
     with pytest.raises(Busy, match="in progress"):
         desk.issue(None, "3.3.3.3")
 

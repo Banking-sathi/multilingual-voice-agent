@@ -36,6 +36,25 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text.lower().replace("+", " plus ")).strip()
 
 
+_CARD = r"(debit|credit|डेबिट|क्रेडिट)"
+_NOT_THIS = re.compile(
+    rf"\b(?:not|except|other than|instead of)\s+(?:the |my |mera |meri )?{_CARD}"
+    rf"|{_CARD}(?:\s*(?:card|कार्ड|wala|wali|वाला))*\s+(?:nahi|nahin|नहीं|नही|is fine|is ok|theek hai"
+    r"|ठीक है)"
+)
+
+
+def _turned_down(h: str) -> tuple[set[str], str]:
+    """Card kinds the caller ruled out ("not the debit card"), and the rest of the words."""
+    ruled_out = {
+        kind
+        for m in _NOT_THIS.finditer(h)
+        for kind in ("debit", "credit")
+        if (m.group(1) or m.group(2)) in KIND_WORDS[kind]
+    }
+    return ruled_out, _NOT_THIS.sub(" ", h)
+
+
 def resolve(candidates: list[Candidate], hint: str | None) -> list[Candidate]:
     """Return the matching candidates.
 
@@ -46,7 +65,10 @@ def resolve(candidates: list[Candidate], hint: str | None) -> list[Candidate]:
     """
     if not hint or not candidates:
         return candidates
-    h = _norm(hint)
+    ruled_out, h = _turned_down(_norm(hint))
+    if ruled_out:
+        cards = [c for c in candidates if c.kind in ("debit", "credit")]
+        candidates = [c for c in cards or candidates if c.kind not in ruled_out]
     digits = "".join(re.findall(r"\d", h))
     if len(digits) >= 4:
         return [c for c in candidates if c.last4 == digits[-4:]]
@@ -77,7 +99,7 @@ def by_position(candidates: list[Candidate], hint: str | None) -> list[Candidate
 def card_kind_said(transcript: str | None) -> str | None:
     """'debit' or 'credit' when the caller's own last words name exactly one of them. Fills in
     a hint the LLM left out, so a caller who said "my debit card" is not asked which card."""
-    h = _norm(transcript or "")
+    _, h = _turned_down(_norm(transcript or ""))
     said = [k for k in ("debit", "credit") if any(w in h for w in KIND_WORDS[k])]
     return said[0] if len(said) == 1 else None
 

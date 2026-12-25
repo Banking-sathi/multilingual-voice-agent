@@ -55,6 +55,18 @@ def transfer_xml(
     )
 
 
+LINES_BUSY = (
+    "Thank you for calling AU Small Finance Bank. All our lines are busy at the moment. "
+    "Please call again in a few minutes."
+)
+
+
+def busy_xml() -> str:
+    """Every line is taken: say so, instead of a call that connects to silence."""
+    speak = f"  <Speak>{escape(LINES_BUSY)}</Speak>\n"
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<Response>\n{speak}  <Hangup/>\n</Response>'
+
+
 def after_dial_xml(answered: bool) -> str:
     """Run when the desk call ends: hang up, or apologise first if nobody picked up."""
     speak = "" if answered else f"  <Speak>{escape(DESK_MISSED)}</Speak>\n"

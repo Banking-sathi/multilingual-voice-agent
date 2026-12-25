@@ -87,6 +87,8 @@ def asks_only(topic: str, said: str | None) -> bool:
     words = set(_WORD.findall((said or "").lower()))
     if not words or len(words) > 14:
         return False
+    if "how" in words and "much" not in words:
+        return False  # "how do I do my credit card payment" asks for the way, not the dues
     needed, allowed = _TOPICS[topic]
     if not words & needed or not words <= needed | allowed | _COMMON:
         return False

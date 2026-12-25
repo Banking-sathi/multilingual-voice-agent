@@ -20,6 +20,7 @@ _SLOW = re.compile(
     r"|धीरे|धीमे|आहिस्ता|आराम से|स्लो",
     re.I,
 )
+_SLOW_DOWN = re.compile(r"\bslow(?:er)? down\b|\btoo fast\b", re.I)
 _FAST = re.compile(r"\b(fast|faster|tez|tej|jaldi|normal speed|normally)\b|तेज़|तेज|जल्दी", re.I)
 _NOT = re.compile(r"\b(mat|na|nahi|nahin|not|dont|don't|too|bahut|zyada|itna|itni|so)\b"
                   r"|मत|नहीं|बहुत|ज़्यादा|ज्यादा|इतना|इतनी", re.I)  # fmt: skip
@@ -36,13 +37,14 @@ NOTES = {
 
 def pace_request(text: str) -> str | None:
     """'slow', 'normal', or None when the caller said nothing about how fast to speak."""
-    if not _SPEAK.search(text) or _OTHER.search(text):
+    short = len(text.split()) <= 3 and _SLOW.search(text)  # "slow please", "dheere"
+    if _OTHER.search(text) or not (short or _SPEAK.search(text) or _SLOW_DOWN.search(text)):
         return None
     slow, fast, negated = _SLOW.search(text), _FAST.search(text), _NOT.search(text)
     if slow:
         # "Itna dheere mat boliye" wants the opposite; "bahut dheere boliye" does not.
         against = re.search(r"\b(mat|not|dont|don't|nahi|nahin|too)\b|मत|नहीं", text, re.I)
         return NORMAL if against else SLOW
-    if fast and _VOICE.search(text):
+    if fast and (_VOICE.search(text) or _SLOW_DOWN.search(text)):
         return SLOW if negated else NORMAL
     return None
