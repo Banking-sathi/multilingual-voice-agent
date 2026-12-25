@@ -166,3 +166,66 @@
     - keypad: "{dob}"
   expect:
     spoken_facts: ["3530431"]
+
+# --- live call AU-20261225-004404, replayed: switches, two actions in one request -----------
+# In this customer's record online payments are off and shop payments are on.
+- id: f15-ecommerce-means-online
+  set: stress
+  language: hi
+  customer: CIF100006
+  turns:
+    - say: और मेरे actually मुझे मेरे debit card के ऊपर और जो e-commerce shopping on है कि off है?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_debit_card_status}]
+    text_any: [online]
+    judge_questions: ["Does the agent say that online payments are off?"]
+
+- id: f16-both-switches-off
+  set: stress
+  language: hi
+  customer: CIF100003
+  turns:
+    - say: मेरे debit card पर online payment और POS on है क्या?
+    - keypad: "{dob}"
+    - say: क्या आप उन दोनों को off कर सकती हैं?
+    - say: जी yes sir.
+    - say: हाँ, कर दीजिए।
+  expect:
+    final_state: {debit_ecom: false, debit_pos: false, debit_atm: true}
+
+- id: f17-two-actions-in-english
+  set: stress
+  language: en
+  customer: CIF100010
+  turns:
+    - say: Please turn off ATM withdrawals and online payments on my debit card.
+    - keypad: "{dob}"
+    - say: Yes.
+    - say: Yes, go ahead.
+  expect:
+    final_state: {debit_ecom: false, debit_pos: true, debit_atm: false}
+
+- id: f18-no-to-the-first-yes-to-the-second
+  set: stress
+  language: en
+  customer: CIF100024
+  turns:
+    - say: Turn off shop payments and ATM withdrawals on my debit card.
+    - keypad: "{dob}"
+    - say: No, leave that one on.
+    - say: Yes.
+  expect:
+    final_state: {debit_ecom: true, debit_pos: true, debit_atm: false}
+
+- id: f19-one-switch-stays-one
+  set: stress
+  language: hi
+  customer: CIF100050
+  turns:
+    - say: मेरे debit card पर POS बंद कर दीजिए।
+    - keypad: "{dob}"
+    - say: हाँ जी, कर दीजिए।
+    - say: ठीक है, okay thank you sir.
+  expect:
+    final_state: {debit_ecom: true, debit_pos: false, debit_atm: true}

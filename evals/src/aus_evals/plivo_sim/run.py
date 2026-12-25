@@ -23,6 +23,9 @@ from aus_evals.plivo_sim.sim import PhoneSim
 from aus_shared.events import CallChannel
 
 PORT = 8765
+# Lines the caller does not wait to have answered, and the silence after them: a pause in the
+# middle of a sentence, or long enough for the agent's goodbye to have begun.
+PAUSES = {"part": 0.9, "over": 3.5}
 SCRIPTS = {
     "balance": [("say", "Mera account balance kitna hai?"), ("key", "{dob}#"),
                 ("say", "Digital wala."), ("say", "Aur meri FD kab mature hogi?")],
@@ -52,6 +55,16 @@ SCRIPTS = {
                         ("say", "एक साल की FD पर कितना ब्याज मिलता है?")],
     "bye": [("say", "Ek saal ki FD par interest rate kitna hai?"),
             ("say", "Theek hai, baad mein baat karte hain. Bye.")],
+    # Live call AU-20261225-004404: one question in three pieces; two switches in one request;
+    # and a request made over the goodbye, which must keep the call open.
+    "pieces": [("part", "और मेरे debit card के ऊपर"), ("part", "और जो e-commerce"),
+               ("say", "shopping on है कि off है?"), ("key", "{dob}#"),
+               ("say", "ATM और online payment दोनों off कर दीजिए।"), ("say", "जी yes sir."),
+               ("say", "हाँ, कर दीजिए।"), ("over", "ठीक है, धन्यवाद, bye."),
+               ("say", "एक और सवाल है, एक साल की FD पर कितना ब्याज मिलता है?")],
+    # The second switch must be read back without the caller asking again.
+    "two-off": [("say", "मेरे debit card पर ATM और online payment दोनों off कर दीजिए।"),
+                ("key", "{dob}#"), ("say", "जी yes sir."), ("say", "हाँ, कर दीजिए।")],
     # The simulated call has no real Plivo call, so the transfer is refused: this checks the
     # 'couldn't connect you' path end to end. The real transfer needs a real call.
     "human": [("say", "Mujhe kisi insaan se baat karni hai, please connect kar do.")],
@@ -82,6 +95,11 @@ async def main_async(args: argparse.Namespace) -> int:
                 if "{otp}" in text:
                     sms = [m.body for m in inbox.for_customer(args.customer) if "code" in m.body]
                     text = sms[-1].split(":")[1].split()[0] if sms else "000000"
+                if kind in PAUSES:
+                    print(f"CALLER: {text} ...")
+                    await sim.say_part(text)
+                    await asyncio.sleep(PAUSES[kind])
+                    continue
                 if kind == "say":
                     print(f"CALLER: {text}")
                     turn = await sim.say(text)
@@ -104,7 +122,7 @@ async def main_async(args: argparse.Namespace) -> int:
     if spoken:
         print(f"Latency over {len(spoken)} turns: p50 {statistics.median(spoken):.0f} ms, "
               f"max {max(spoken):.0f} ms")  # fmt: skip
-    if args.script in ("block", "atm-on"):
+    if args.script in ("block", "atm-on", "pieces", "two-off"):
         print("Debit card now:", await asyncio.to_thread(card_state, args.customer))
     await asyncio.to_thread(restore, [args.customer])
     return 0

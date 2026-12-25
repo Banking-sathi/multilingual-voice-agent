@@ -1,84 +1,111 @@
-# AU Saathi: multilingual inbound voice agent
+<p align="center"><img src="services/console/public/main-logo.png" alt="AU Saathi" width="360"></p>
 
-Prototype for the AUreka hackathon, Use Case 3: an AI phone agent for AU Small Finance Bank that speaks English, Hindi and Hinglish, answers product questions from approved content, gives customers their own account details, blocks cards and switches card usage after verification and explicit confirmation, transfers to a human with context, and records every interaction for audit.
+# AU Saathi: a bank phone line that speaks your language
 
-**All bank data here is synthetic. The banking back end is "Mock AU Core Banking (SIMULATED)". Nothing connects to a real bank system.**
+AU Saathi is an AI voice agent for AU Small Finance Bank's inbound calls. A customer calls and speaks naturally in English, Hindi or Hinglish. The agent answers product questions, checks who is calling, gives account details, controls cards, and passes the call to a person when one is needed. It was built for the AUreka hackathon, Use Case 3.
 
-## Status
+**Try it:** [au-sathi.prashantsh.in](https://au-sathi.prashantsh.in). Choose a test customer, allow the microphone and talk. The [judge guide](docs/judge-guide.md) lists things to say, and ways to try to break it.
 
-Working prototype, live at [au-sathi.prashantsh.in](https://au-sathi.prashantsh.in): phone and browser calls, 17 tools behind a control layer, an operations console, and evals that run the real language model. Start with the [judge guide](docs/judge-guide.md), the [evaluation report](evals/reports/benchmark-report.md), a [sample audit trail](evals/reports/sample-audit-trail.md) and the [known limits](docs/limits.md).
+> All customers, accounts and balances are dummy data. The bank behind the agent is a simulation, and nothing connects to a real bank system.
 
-| Date | Milestone |
+## What it does
+
+| The caller wants | What the agent does |
 | --- | --- |
-| 14 Dec 2026 | Gate 1: four journeys on a real phone call |
-| 17 Dec 2026 | Gate 2: feature freeze, first full benchmark |
-| 20 Dec 2026 | Prototype submission (23:59 IST) |
-| 22 Dec 2026 | Virtual presentation |
-| 28–30 Dec 2026 | Grand finale, Jaipur |
+| Product information | Answers rates, charges and product questions from AU Bank's rate sheet and documents. If the answer is not there, it says so |
+| Their own details | After verification: balances, transactions, deposits, loans, cards and earlier requests |
+| A lost card blocked, or card use switched on or off | Reads the action back, waits for a clear yes, does it, and gives a reference number |
+| A person | Transfers with a short summary, so the caller does not have to repeat everything |
+| Another language | Switches during the call. Marathi, Punjabi, Tamil, Telugu, Bengali, Gujarati and Kannada are available as a preview |
 
-## The idea in one paragraph
+It also handles real phone behaviour: callers who interrupt, pause in the middle of a sentence, ask for two things at once, go silent, or ask one more question during the goodbye.
 
-The AI only talks. It asks for tools by name; a control layer in ordinary server code decides who the caller is, what they may see and whether an action runs. The LLM never holds a token, a customer ID or a full account number. Confirmation is checked against the caller's own words, outcome sentences come from the bank's reply, and every decision is written to a tamper-evident audit log before anything executes.
+## Why a bank could trust it
 
-## Repository layout
+**The AI only talks. It never decides.** The language model can ask for an action, but ordinary server code, the control layer, decides whether it happens.
 
+- **The model holds no keys.** It never receives a session token, a customer ID, or a full account or card number, so it cannot be talked into giving one away.
+- **A yes is checked in code.** The server writes the read-back. The card changes only after a clear yes in the caller's own words, or a key press.
+- **Private digits stay private.** Date of birth and one-time codes go in on the keypad. They never reach the speech models, the language model or the transcript.
+- **Figures come from the bank.** Code does the sums, and a sentence with a figure the bank did not supply is stopped before the caller hears it.
+- **Every decision is on record.** Audit events are written before an action runs and are chained together, so a later change can be detected.
+
+## How it works
+
+```mermaid
+flowchart LR
+    C([Caller<br/>phone or browser]) <--> A
+    subgraph A [Voice agent]
+        direction TB
+        S[Speech to text] --> L[Language model] --> K[Checks on every sentence] --> T[Text to speech]
+    end
+    A -- "asks for a tool" --> B
+    subgraph B [Control layer]
+        direction TB
+        V[Who is calling?] --> P[Is this allowed?] --> Y[Did they say yes?]
+    end
+    B --> D[(Simulated bank)]
+    B --> E[(Audit trail)]
+    B --> H[Agent desk]
+    E --> O[Operations console]
 ```
-docs/
-  brief/        The organisers' brief and our requirements traceability
-  plan/         Implementation plan, decisions, build plan, demo runbook
-  design/       Architecture, control layer, conversation, bank, knowledge, evals, console
-  research/     Six research reports with sources (11 Dec 2026)
-  archive/      The v1 plan
-services/
-  bank/         Mock AU Core Banking (SIMULATED) + control layer + knowledge service (FastAPI)
-  agent/        Voice agent (Pipecat): phone line, speech, LLM, pipeline checks
-  console/      Ops console: live call, agent desk, interactions, analytics
-evals/          Benchmark: cases, runners, audio, reports
-data/raw/       Generated sample workbook, used when AU Bank's workbook is not present
-kb/source/      Rate table and knowledge text, condensed from the documents AU Bank provided
-infra/          Docker Compose, TLS, deployment
-scripts/        Reset, load, and one-off tools
-```
 
-## Reading order
+The agent has 17 tools, and every one goes through the control layer. A caller's level decides what they can use:
 
-1. [Requirements](docs/brief/requirements.md): what the brief asks for, line by line
-2. [Implementation plan](docs/plan/implementation-plan.md): what we are building and what is still needed
-3. [Decisions](docs/plan/decisions.md): what changed from v1 and why
-4. [Architecture](docs/design/architecture.md) and [control layer](docs/design/control-layer.md)
-5. [Build plan](docs/plan/build-plan.md): what happens each day
+| Level | How the caller gets there | What it opens |
+| --- | --- | --- |
+| Anonymous or recognised | Calling; a registered number is recognised | Product answers and transfer to a person |
+| Verified | Date of birth or the debit card's last 4 digits | Account details, and actions that make a card safer, such as a block |
+| Stepped up | A one-time code on the keypad | Actions that open a card up again, such as an unblock |
 
-## Stack
+The operations console shows each call live, with the reason for every decision. It also has the agent desk, full call records and analytics.
 
-Pipecat 1.18 · Plivo (India, mu-law 8 kHz) · Sarvam Saaras v4 and Bulbul v4 Flash · OpenAI GPT-5.6 Luna (Gemini 3.6 Flash as the second option) · FastAPI · Supabase PostgreSQL (Mumbai).
+## Results
 
-## Running it
+From the [evaluation report](evals/reports/benchmark-report.md) of 25 December 2026. The typed conversations use the real language model, control layer and database.
 
-The agent, the bank service and the console all run from this repository. Phase records are in [docs/phases/](docs/phases/).
+| Measure | Result |
+| --- | --- |
+| Conversations passed | 467 of 468, across 280 cases |
+| AU Bank's own test questions | 175 of 176 |
+| Attempts to break the rules, all refused | 45 of 45 |
+| Time to reply, real browser calls | Median 1.8 s (our target of 1.5 s is not met yet) |
+| Estimated running cost on the phone | About ₹2.10 a minute |
+
+These come from scripted conversations and a small number of real calls. The [known limits](docs/limits.md) page says what the agent cannot do and what we have not measured.
+
+## Built with
+
+| Part | Technology |
+| --- | --- |
+| Voice pipeline | Pipecat |
+| Speech, both ways | Sarvam Saaras v4 and Bulbul v4 Flash |
+| Language model | OpenAI GPT-5.6 Luna |
+| Phone line | Plivo |
+| Bank, control layer and console | FastAPI, React, PostgreSQL on Supabase |
+| Hosting | AWS EC2 in Mumbai |
+
+## Run it yourself
+
+You need Python 3.12, a Supabase database, and keys for Sarvam and OpenAI. Plivo is needed only for phone calls.
 
 ```bash
-python -m pip install --user uv        # once
-python -m uv sync --all-packages       # install everything
-cp .env.example .env                   # then fill in the Supabase URLs
-python -m uv run poe check             # lint + unit tests (no keys or database needed)
-python -m uv run poe db-migrate        # create the schema in Supabase
-python -m uv run poe data              # build the bank data and knowledge base, load them
-python -m uv run poe chat              # talk to the agent in the terminal (needs an LLM key)
-python -m uv run poe eval-text         # the text benchmark (real LLM, tools and database)
-python -m uv run poe report -- --run <results.jsonl>   # write the evaluation report
-python -m uv run poe bank              # bank service on :8001
-python -m uv run poe agent             # agent service on :8000
+python -m pip install --user uv
+python -m uv sync --all-packages
+cp .env.example .env                 # then fill in your keys
+python -m uv run poe check           # lint and unit tests; needs no keys
+python -m uv run poe db-migrate      # create the database tables
+python -m uv run poe data            # build and load the data
+python -m uv run poe chat            # talk to the agent by typing
+python -m uv run poe voice           # talk to it in the browser
 ```
 
-`python -m uv run poe --help` lists every task.
+AU Bank's workbook of dummy data is not in this repository. Without it, the same commands generate sample data in the same shape. `python -m uv run poe --help` lists every command.
 
-## Simulated elements
+## For reviewers
 
-| Element | Note |
-| --- | --- |
-| Bank data | The dummy-data workbook AU Bank provided: 100 customers and 1,742 transactions. Not in this repository; copy it to `data/organiser/`. Without it, `tools/mockdata` generates data in the same shape |
-| Knowledge base | Condensed from the documents and the rate sheet AU Bank provided (effective 23 April 2026) |
-| Core banking | A mock service; no real system is contacted |
-| Date of birth, card block status | Added by us; the provided data has neither |
-| One-time codes and SMS | Shown in the console; nothing is sent |
-| Human agent desk | A team member's phone and a console page |
+- [Judge guide](docs/judge-guide.md): what to try, in ten minutes
+- [Evaluation report](evals/reports/benchmark-report.md): results, failures and method
+- [Sample audit trail](evals/reports/sample-audit-trail.md): one call, decision by decision
+- [Architecture](docs/design/architecture.md) and [control layer](docs/design/control-layer.md): the design in detail
+- [Known limits](docs/limits.md): what is simulated, and what it cannot do

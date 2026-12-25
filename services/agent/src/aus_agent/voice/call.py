@@ -40,7 +40,6 @@ from pipecat.services.settings import ServiceSettings
 from pipecat.transports.base_transport import BaseTransport
 from pipecat.turns.user_mute import FunctionCallUserMuteStrategy
 from pipecat.turns.user_start import VADUserTurnStartStrategy
-from pipecat.turns.user_stop import ExternalUserTurnStopStrategy, SpeechTimeoutUserTurnStopStrategy
 from pipecat.turns.user_turn_strategies import (
     StrategyMode,
     UserTurnStrategies,
@@ -51,6 +50,7 @@ from aus_agent.bank_client import BankClient
 from aus_agent.brain.agent import (
     GREETING,
     KEYPAD_OVER,
+    ONE_AT_A_TIME,
     STEP_UP_NOTE,
     STRAY_KEYS_NOTE,
     VERIFIED_NOTE,
@@ -64,6 +64,7 @@ from aus_agent.language import (
     LanguageTracker,
     ReplyLanguage,
     from_preference,
+    has_more_to_say,
     is_preview,
     speech_code,
 )
@@ -93,7 +94,12 @@ from aus_agent.voice.processors import (
     SpeechMonitor,
     fallback_sentence,
 )
-from aus_agent.voice.turns import BackchannelAwareStartStrategy
+from aus_agent.voice.turns import (
+    BackchannelAwareStartStrategy,
+    PatientExternalStopStrategy,
+    PatientTimeoutStopStrategy,
+    unfinished,
+)
 from aus_shared.envelope import ResultStatus
 from aus_shared.events import CallChannel, Disposition
 from aus_shared.tools import ToolName, ToolStage
@@ -103,12 +109,18 @@ VOICE_NOTE = (
     "has already been played to the caller: never repeat or rephrase it. After such a result, "
     "say nothing more unless one short follow-up is truly needed."
 )
-# Short acknowledgements while a lookup runs. They never imply success or failure.
+# Short acknowledgements when an answer is slow, used in turn. They never imply success or
+# failure.
+_FILLERS_HI = ("जी, एक second।", "जी, अभी देख रही हूँ।", "बस एक पल।")
 FILLERS = {
-    ReplyLanguage.ENGLISH: "One moment.",
-    ReplyLanguage.HINDI: "जी, एक second।",
-    ReplyLanguage.HINGLISH: "जी, एक second।",
+    ReplyLanguage.ENGLISH: ("One moment.", "Let me check.", "Just a second."),
+    ReplyLanguage.HINDI: _FILLERS_HI,
+    ReplyLanguage.HINGLISH: _FILLERS_HI,
 }
+REOPENED_NOTE = (
+    "The caller spoke during the goodbye and has more to ask, so the call continues. Answer what "
+    "they say now. Do not mention the goodbye."
+)
 # A silent caller (Pipecat's idle event, 15 s after the agent stops speaking). Twice "are you
 # there?", then a polite close. Before, nothing happened: the line stayed open in silence.
 IDLE_PROMPTS = 2
@@ -154,6 +166,7 @@ IDLE_GOODBYE = {
     ReplyLanguage.HINGLISH: "मुझे आपकी आवाज़ नहीं आ रही, इसलिए मैं यह call अभी समाप्त कर रही हूँ। "
     "आप कभी भी दोबारा call कर सकते हैं। आपका दिन शुभ रहे!",
 }
+PIECES_WITHIN = 8.0  # seconds between two pieces of one sentence, at most
 FILLER_TOOLS = {
     ToolName.GET_ACCOUNT_BALANCE,
     ToolName.GET_FIXED_DEPOSIT,
@@ -165,9 +178,10 @@ FILLER_TOOLS = {
     ToolName.GET_RATE,
     ToolName.SEARCH_KNOWLEDGE,
 }
-# A lookup slower than this gets its "one moment" while it runs; a quick one gets it after, and
-# only if the LLM still has to word the answer.
-FILLER_AFTER = 0.4
+# "One moment" is said only when this many seconds after a lookup began the answer has still not
+# started, and never for two lookups in a row. Live call, 25 Dec 2026: it was said on nearly every
+# lookup, nine times in one call and three times in seven seconds.
+FILLER_AFTER = 1.2
 STATE_CHANGING = {ToolName.CONFIRM_CARD_ACTION, ToolName.TRANSFER_TO_HUMAN}
 # Channels with a Plivo line to move on transfer (eval_audio = the Plivo simulator).
 PHONE_LINE = {CallChannel.PHONE, CallChannel.EVAL_AUDIO}
@@ -213,7 +227,10 @@ class VoiceCall:
         self._pace_change: ServiceSettings | None = None  # "please speak slowly", likewise
         self.slow = False
         self._calls_in_reply = 1  # tool calls the LLM made together
-        self._filler_due = False  # one "one moment" per LLM reply that looks something up
+        self._filler_task: asyncio.Task | None = None  # "one moment", if the answer is slow
+        self._fillers_said = 0
+        self._filler_last_time = False  # the lookup before this one had one
+        self._preparing = False  # a card action is being prepared: one read-back at a time
         self.usage = Usage()
         self._started_at: float | None = None
         self._warm_task: asyncio.Task | None = None
@@ -244,7 +261,7 @@ class VoiceCall:
             self.lang = LanguageTracker(preferred)
             self._use_language()
             await self.translator.warm(
-                [GREETING[ReplyLanguage.ENGLISH], FILLERS[ReplyLanguage.ENGLISH], FALLBACK_EN],
+                [GREETING[ReplyLanguage.ENGLISH], *FILLERS[ReplyLanguage.ENGLISH], FALLBACK_EN],
                 preferred,
             )
         logger.info(
@@ -369,14 +386,21 @@ class VoiceCall:
                     start=[
                         VADUserTurnStartStrategy(),
                         # Two real words, or one stop word; 'haan', 'hmm' do not count.
-                        BackchannelAwareStartStrategy(min_words=2, use_interim=True),
+                        BackchannelAwareStartStrategy(
+                            min_words=2,
+                            use_interim=True,
+                            answer_due=lambda: (
+                                self.state.readback_completed and bool(self.state.readback_text)
+                            ),
+                        ),
                     ],
                     stop=[
-                        ExternalUserTurnStopStrategy(timeout=0.3, wait_for_transcript=True),
+                        # Both give an unfinished sentence a little longer.
+                        PatientExternalStopStrategy(timeout=0.3, wait_for_transcript=True),
                         # Fallback: if Sarvam's end-of-speech never arrives, our own VAD and
                         # the transcript end the turn. Observed 14 Dec: a turn stayed open
                         # 15 s, until the caller said "Hello" (AU-20261214-001124).
-                        SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=1.0),
+                        PatientTimeoutStopStrategy(user_speech_timeout=1.0),
                     ],
                 ),
                 # The first stop strategy to decide ends the turn (the default waits for all).
@@ -453,27 +477,45 @@ class VoiceCall:
 
         async def counted(function_calls) -> None:
             self._calls_in_reply = len(function_calls)
-            self._filler_due = True
             await run(function_calls)
 
         service.run_function_calls = counted
 
-    async def _filler(self, llm: LLMService, after: float = 0.0) -> None:
-        """'One moment', once per LLM reply that looks something up. Pushed from the LLM itself:
-        sent through the start of the pipeline it once arrived after the answer (simulated call,
-        25 Dec 2026)."""
-        if after:
-            await asyncio.sleep(after)
-        if not self._filler_due:
+    def answer_is_due(self, llm: LLMService) -> None:
+        """A lookup began: if its answer is slow to start, say "one moment" (once)."""
+        if self._filler_task and not self._filler_task.done():
+            return  # a second lookup for the same answer
+        if self._filler_last_time:
+            self._filler_last_time = False  # not twice in a row
             return
-        self._filler_due = False
-        text = FILLERS.get(self.lang.current)
-        if text is None:  # preview language: only a filler already translated
-            text = self.translator.cached(FILLERS[ReplyLanguage.ENGLISH], self.lang.current)
-        if text:
-            self.guard.add_server_sentence(text)
-            self.note_agent_text(text)
-            await llm.push_frame(TTSSpeakFrame(text, append_to_context=False))
+        self._filler_task = asyncio.create_task(self._filler(llm))
+
+    def answer_begins(self) -> None:
+        """Something is about to be said, or the caller spoke: "one moment" is not needed."""
+        if self._filler_task:
+            self._filler_task.cancel()
+            self._filler_task = None
+
+    async def _filler(self, llm: LLMService) -> None:
+        """Pushed from the LLM itself: sent through the start of the pipeline it once arrived
+        after the answer (simulated call, 25 Dec 2026)."""
+        await asyncio.sleep(FILLER_AFTER)
+        self._filler_task = None  # being said: no longer something to cancel
+        turn = self._fillers_said
+        lines = FILLERS.get(self.lang.current)
+        if lines is None:  # preview language: only a filler already translated
+            cached = (
+                self.translator.cached(line, self.lang.current)
+                for line in FILLERS[ReplyLanguage.ENGLISH]
+            )
+            lines = [line for line in cached if line]
+        if not lines:
+            return
+        text = lines[turn % len(lines)]
+        self._fillers_said, self._filler_last_time = turn + 1, True
+        self.guard.add_server_sentence(text)
+        self.note_agent_text(text)
+        await llm.push_frame(TTSSpeakFrame(text, append_to_context=False))
 
     async def append_system(self, text: str, run_llm: bool = False) -> None:
         await self.worker.queue_frame(
@@ -502,6 +544,7 @@ class VoiceCall:
 
     async def speak(self, text: str) -> None:
         """A server-written sentence, played verbatim by code."""
+        self.answer_begins()
         self.guard.add_server_sentence(text)
         self._spoken_this_turn.append(normalise(text))
         self.note_agent_text(text)
@@ -521,7 +564,7 @@ class VoiceCall:
             return
         logger.info(f"Call {self.call_id}: caller silent; closing the call")
         self._abandoned = True
-        self.state.ended, self.state.closing_phase = True, "queued"
+        self.state.begin_closing()
         self.worker.create_task(self._hang_up_anyway(), name="hang-up-fallback")
         text = IDLE_GOODBYE.get(lang, IDLE_GOODBYE[ReplyLanguage.ENGLISH])
         await self.speak(await self.localise(text))
@@ -535,12 +578,21 @@ class VoiceCall:
                 "secret.redacted",
                 {"count": red.secrets + red.long_numbers, "kinds": red.kinds},
             )
+        notes = []
+        if self._reopens(red.text):
+            logger.info(f"Call {self.call_id}: the caller has more to say; the call goes on")
+            self.state.reopen()
+            self._abandoned = False
+            notes.append(REOPENED_NOTE)
         if self.state.readback_phase is None:
             # Words said while a read-back plays are muted downstream; they are not an answer
             # to it either (security review, 22 Dec 2026).
-            self.state.last_user_transcript = red.text
+            self.state.last_user_transcript = self._whole_sentence(red.text)
             self.state.last_keypad_digit = None
-        self._spoken_this_turn = []
+            # During a read-back the LLM may still repeat it, so what was just played stays
+            # remembered (live call, 25 Dec 2026: a "yes" over the read-back had it play twice).
+            self._spoken_this_turn = []
+        self.answer_begins()
         self._idle_count = 0
         self._recoveries = 0
         self.state.last_words_at = time.monotonic()
@@ -551,7 +603,6 @@ class VoiceCall:
         self.state.detected_language = self.lang.current.value
         self.flush_agent_turn()  # anything the agent said before the caller spoke
         self._post_turn("caller", self.lang.in_reply_script(red.text))
-        notes = []
         if changed:
             await self.bank.event(self.call_id, "language.set", {"language": self.lang.current})
             notes.append(self.lang.note)
@@ -561,6 +612,20 @@ class VoiceCall:
                 self._pace_change = tts_pace(self.settings, self.slow)
             notes.append(PACE_NOTES[pace])
         return "\n".join(notes) or None
+
+    def _reopens(self, said: str) -> bool:
+        """Words during the goodbye or the wait for a rating. Live call, 25 Dec 2026: a caller
+        asking for Tamil over the goodbye was cut off."""
+        if not self.state.ended or self.state.closing_phase is None:
+            return False
+        return bool(said.strip()) if self._abandoned else has_more_to_say(said)
+
+    def _whole_sentence(self, said: str) -> str:
+        """The bank decides from the caller's last words, so a sentence that came in pieces is
+        put together again. A read-back clears the earlier words: only what follows it counts."""
+        before = self.state.last_user_transcript
+        recent = time.monotonic() - self.state.last_words_at < PIECES_WITHIN
+        return f"{before} {said}" if before and recent and unfinished(before) else said
 
     def _language_moved(self, before: ReplyLanguage) -> None:
         """The checks and the speech services follow the call to its new language."""
@@ -576,7 +641,7 @@ class VoiceCall:
             logger.info(f"Call {self.call_id}: speech moves to {now.value}")
         if is_preview(now):  # ready before they are needed
             self._warm_task = asyncio.create_task(
-                self.translator.warm([FILLERS[ReplyLanguage.ENGLISH], FALLBACK_EN], now)
+                self.translator.warm([*FILLERS[ReplyLanguage.ENGLISH], FALLBACK_EN], now)
             )
 
     async def in_call_language(self, sentence: str) -> str:
@@ -703,22 +768,28 @@ class VoiceCall:
             return
         args: dict[str, Any] = dict(params.arguments)
         if tool is ToolName.PREPARE_CARD_ACTION:
+            if self._preparing or self.state.readback_phase:
+                await params.result_callback(
+                    ONE_AT_A_TIME, properties=FunctionCallResultProperties(run_llm=False)
+                )
+                return
+            self._preparing = True
+            self.state.note_card_request()
             self.state.readback_text, self.state.readback_completed = None, False
         if tool is ToolName.CONFIRM_CARD_ACTION and self.state.pending_id:
             args["pending_id"] = self.state.pending_id
 
-        waiting = None
         if tool in FILLER_TOOLS:
-            waiting = asyncio.create_task(self._filler(params.llm, FILLER_AFTER))
+            self.answer_is_due(params.llm)
         try:
             result = await self.bank.call_tool(self.call_id, tool, args, self.state.evidence())
-        finally:
-            if waiting:
-                waiting.cancel()
+        except BaseException:  # cut off by the caller, or failed
+            self._preparing = False
+            raise
+        if tool is ToolName.CONFIRM_CARD_ACTION:
+            result = self.state.request_reminder(result)
         alone = self._calls_in_reply == 1
         result, answered = bank_answer(tool, result, alone, self.lang.current)
-        if tool in FILLER_TOOLS and not answered:
-            await self._filler(params.llm)
         if result.say and not _is_readback(tool, result):  # read-backs stay as the bank wrote
             result = result.model_copy(update={"say": await self.localise(result.say)})
         self.guard.add_facts(result.facts)
@@ -727,7 +798,9 @@ class VoiceCall:
 
         view = result.model_dump(mode="json", exclude_none=True, exclude={"facts", "simulated"})
         to_speak = result.say
-        if tool is ToolName.PREPARE_CARD_ACTION and result.status is ResultStatus.OK:
+        self._preparing = False
+        reading_back = _is_readback(tool, result)
+        if reading_back:
             self.state.readback_text = result.say
             self.state.pending_id = result.data.get("pending_id")
             self.state.readback_phase = "queued"
@@ -771,10 +844,8 @@ class VoiceCall:
         closing = tool is ToolName.END_CALL and result.status is ResultStatus.OK
         if closing:
             # The server's goodbye is the last thing said; the line drops once it has played.
-            self.state.ended, self.state.closing_phase = True, "queued"
             rating = bool((result.data or {}).get("ask_rating"))
-            if rating:
-                self.state.rating_phase = "queued"
+            self.state.begin_closing(rating)
             self.worker.create_task(
                 self._hang_up_anyway(40.0 if rating else 15.0), name="hang-up-fallback"
             )
@@ -787,9 +858,9 @@ class VoiceCall:
             f"tool {tool.value} -> {result.status.value} "
             f"in {(time.perf_counter() - started) * 1000:.0f} ms"
         )
-        # Nothing more from the LLM after the goodbye or handover, or when the bank's own
-        # sentence was the whole answer.
-        if closing or moving or answered:
+        # Nothing more from the LLM after the goodbye or handover, when the bank's own sentence
+        # was the whole answer, or after a read-back: the next words are the caller's.
+        if closing or moving or answered or reading_back:
             await params.result_callback(
                 view, properties=FunctionCallResultProperties(run_llm=False)
             )
@@ -815,7 +886,7 @@ class VoiceCall:
         else:
             logger.warning(f"Call {self.call_id}: transfer failed; telling the caller")
         self.state.transfer_phase, self.state.transfer_requested = None, False
-        self.state.ended, self.state.closing_phase = True, "queued"
+        self.state.begin_closing()
         self.worker.create_task(self._hang_up_anyway(), name="hang-up-fallback")
         if reply.say:
             await self.speak(await self.localise(reply.say))
@@ -831,7 +902,10 @@ class VoiceCall:
 
     async def _hang_up_anyway(self, after: float = 15.0) -> None:
         """If the goodbye never reports finishing (lost frame, no audio), end the call anyway."""
+        closing = self.state.closings
         await asyncio.sleep(after)
+        if not self.state.still_closing(closing):
+            return  # the caller had more to say after that goodbye
         if self.worker and not self.worker.has_finished():
             logger.info(f"Call {self.call_id}: closing line did not finish; hanging up")
             await self.worker.queue_frame(EndFrame())

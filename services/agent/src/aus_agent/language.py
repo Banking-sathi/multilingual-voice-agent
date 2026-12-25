@@ -2,8 +2,9 @@
 
 Core languages (scored): English, Hindi and Hinglish. The tracker follows the caller, but
 switches only on an explicit request ("English please", "Hindi mein") or a substantive
-utterance (3 or more words) in another core language, never on one borrowed word. Hinglish gets
-Hinglish. Server-written sentences use Hindi for Hindi and Hinglish callers.
+utterance (3 or more words, at least two of them more than "yes", "sir" or "thank you") in
+another core language, never on one borrowed word. Hinglish gets Hinglish. Server-written
+sentences use Hindi for Hindi and Hinglish callers.
 
 Preview languages: Marathi, Punjabi, Tamil, Telugu, Bengali, Gujarati and Kannada (decision 85).
 The call moves to one only when the caller asks for it by name ("Tamil mein baat karo") or the
@@ -130,6 +131,7 @@ _ASKS_US = re.compile(r"\b(?:aap|you|tum)\b|आप|तुम", re.I)
 _CLAUSE_END = re.compile(r"[,.!?;।|]")
 _WORD = re.compile(r"[A-Za-z']+|[ऀ-ॿ]+")
 _ANY_WORD = re.compile(r"\S+")
+_TOKEN = re.compile(r"[\w'\u0900-\u0963\u0966-\u0dff]+")  # Indian vowel signs are not \w
 
 _PREVIEW_NOTE = (
     "The caller asked for {name}, which you speak. Reply in {name}, written in {script} "
@@ -193,6 +195,45 @@ def _sound(word: str) -> str:
 
 
 _HINDI_SOUNDS = frozenset(_sound(w) for w in _HINDI_ONLY)
+
+
+def _word_set(text: str) -> frozenset[str]:
+    return frozenset(text.split())
+
+
+# Words of a short reply. Speech-to-text writes them in either script whatever the caller speaks,
+# so they say nothing about the language of the call (live call, 25 Dec 2026: "जी yes sir" to a
+# Hindi read-back moved the call to English).
+_REPLY_WORDS = _word_set(
+    "yes yeah yep yup no nope ok okay okey sir madam mam maam ma'am thank thanks thankyou you so "
+    "much very please sure right correct fine good great alright hello hi hey bye goodbye sorry "
+    "welcome go ahead ji jee haan han haa ha hmm hm nahi nahin achha accha acha theek thik hai "
+    "shukriya dhanyavaad dhanyavad bas a um uh "
+    "जी हाँ हां हा ना नहीं नही अच्छा ठीक है हम्म ओके सही बस धन्यवाद शुक्रिया सर मैडम यस नो थैंक यू "
+    "थैंक्स प्लीज हेलो हैलो बाय"
+)
+# Words of a goodbye, on top of those: they never mean the caller has more to ask.
+_GOODBYE_WORDS = _REPLY_WORDS | _word_set(
+    "that's thats that all it is nothing else more have a nice day too take care see same to i "
+    "am i'm done enough later now for the your kuch aur nahi itna hi tha aapka aapko aap bhi "
+    "din shubh rahe rahiye phir milte hain alvida tata namaste namaskar "
+    "कुछ और नहीं इतना ही था आपका आपको आप भी दिन शुभ रहे हो के लिए फिर मिलते हैं अलविदा टाटा नमस्ते "
+    "नमस्कार बहुत अब रखता रखती हूँ हूं फ़ोन फोन बाद में बात करते"
+)
+_NOTHING_MORE = _word_set("no not nothing nahi nahin नहीं नही")
+
+
+def content_words(transcript: str, ignore: frozenset[str] = _REPLY_WORDS) -> list[str]:
+    return [w for w in _TOKEN.findall(transcript.lower()) if w.strip("'") not in ignore]
+
+
+def has_more_to_say(transcript: str) -> bool:
+    """Said during the goodbye: is it a new request, and not "okay, thank you, bye" or "I don't
+    need anything else"?"""
+    if _mentions(transcript):
+        return True
+    enough = 3 if _NOTHING_MORE & set(_TOKEN.findall(transcript.lower())) else 2
+    return len(content_words(transcript, _GOODBYE_WORDS)) >= enough
 
 
 def sounds_hindi(transcript: str) -> bool:
@@ -301,7 +342,9 @@ class LanguageTracker:
             new = ReplyLanguage.HINDI
         else:
             detected = detect(transcript)
-            substantive = len(_WORD.findall(transcript)) >= 3
+            substantive = (
+                len(_WORD.findall(transcript)) >= 3 and len(content_words(transcript)) >= 2
+            )
             if detected is None or not substantive:
                 return False
             new = detected

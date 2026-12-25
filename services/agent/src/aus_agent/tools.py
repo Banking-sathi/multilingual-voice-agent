@@ -102,7 +102,9 @@ SPECS: dict[ToolName, ToolSpec] = {
         ToolSpec(ToolName.GET_CREDIT_CARD, "The caller's credit card: dues, limit, due date."),
         ToolSpec(
             ToolName.GET_DEBIT_CARD_STATUS,
-            "Status of the caller's debit card and its e-commerce, POS and ATM switches.",
+            "Status of the caller's debit card and its three switches: online_payments "
+            "(e-commerce, online shopping, internet), shop_payments (POS, card machines in "
+            "shops) and atm_withdrawals.",
             {"card_hint": _str(HINT)},
         ),
         ToolSpec(
@@ -176,12 +178,17 @@ SPECS: dict[ToolName, ToolSpec] = {
         ),
         ToolSpec(
             ToolName.PREPARE_CARD_ACTION,
-            "Prepare a card action. Returns a read-back sentence to speak exactly, then wait for "
-            "the caller's answer.",
+            "Prepare one card action. Returns a read-back sentence to speak exactly, then wait "
+            "for the caller's answer. For two actions, prepare the second after the first is "
+            "answered.",
             {
                 "card_hint": _str(HINT),
                 "action": _str("Action.", [a.value for a in CardAction]),
-                "channel": _str("For channel actions only.", [c.value for c in CardChannel]),
+                "channel": _str(
+                    "For channel actions only. ecom: e-commerce, online. pos: shops, card "
+                    "machines. atm: cash withdrawal.",
+                    [c.value for c in CardChannel],
+                ),
             },
             ("action",),
         ),

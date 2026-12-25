@@ -48,6 +48,17 @@ def test_mixed_or_hedged_replies_are_unclear(text):
     assert classify_text(text) is Reply.UNCLEAR
 
 
+@pytest.mark.parametrize(
+    ("text", "reply"),
+    [("हाँ।", Reply.YES), ("जी हाँ।", Reply.YES), ("जी yes sir.", Reply.YES), ("नहीं।", Reply.NO),
+     ("रुको।", Reply.NO), ("शायद।", Reply.UNCLEAR), ("ठीक है, नहीं।", Reply.UNCLEAR)],
+)  # fmt: skip
+def test_a_hindi_full_stop_does_not_hide_the_word(text, reply):
+    """Speech-to-text ends Hindi with a danda. It was read as part of the word, so a plain "हाँ।"
+    was unclear, and "ठीक है, नहीं।" lost its no (found 25 Dec 2026)."""
+    assert classify_text(text) is reply
+
+
 # Security review, 22 Dec 2026: each of these used to count as YES and would have run the
 # action. A negated or postponed yes must never be a yes; asking again is always safe.
 @pytest.mark.parametrize(

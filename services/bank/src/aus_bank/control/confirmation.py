@@ -48,7 +48,7 @@ YES_PHRASES = ("go ahead", "do it", "kar do", "kar dijiye", "kar dena", "kar dij
 NO_PHRASES = ("do not", "don't", "mat karo", "mat kijiye", "rehne do", "rahne do",
               "मत करो", "रहने दो", "nahi karna", "नहीं करना")  # fmt: skip
 
-_TOKEN = re.compile(r"[\w'ऀ-ॿ]+")
+_TOKEN = re.compile(r"[\w'ऀ-ॣ०-ॿ]+")  # not the danda, ।
 
 
 def classify_text(text: str) -> Reply:

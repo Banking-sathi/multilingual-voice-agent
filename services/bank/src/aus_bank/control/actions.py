@@ -240,8 +240,9 @@ async def confirm(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
                 ReasonCode.CALLER_DECLINED,
                 say=phrases.declined(ctx.hindi),
                 data={
-                    "next": "Nothing was changed. If the caller asked for something else in the "
-                    "same words (another card, another action), do that now."
+                    "next": "Nothing was changed. Do not offer this action again. If the caller "
+                    "also asked for another one (another switch, another card), now or in the "
+                    "request before, call prepare_card_action for that one now."
                 },
             )
             await _close(conn, pending_id, result)
@@ -282,6 +283,9 @@ async def confirm(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
                 "action": action.value,
                 "card": f"{kind.value} card ending {' '.join(card['last4'])}",
                 "reference": reference,
+                "next": "Check the caller's request: if it named another card action that is not "
+                "done yet (another switch, another card), call prepare_card_action for it now, "
+                "before they speak again. If it did not, add nothing.",
             },
             facts=[card["last4"], reference],
             say=phrases.outcome(ctx.hindi, action, kind, card["last4"], channel, reference),
