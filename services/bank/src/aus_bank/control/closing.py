@@ -42,6 +42,21 @@ _PHRASES = (
     "इतना ही", "कुछ नहीं", "और कुछ नहीं", "बंद कर",
 )  # fmt: skip
 
+# "Stop my card", "thanks, and what is my EMI date": banking words mean there is more to do,
+# unless the goodbye itself is said too.
+_BUSINESS = re.compile(
+    r"\b(?:cards?|debit|credit|loan|emi|accounts?|balance|fd|deposit|payments?|transactions?"
+    r"|statement|rate|interest|khata|paise|paisa|limit)\b"
+    r"|कार्ड|डेबिट|क्रेडिट|लोन|ईएमआई|अकाउंट|खात|बैलेंस|एफडी|पेमेंट|पैसे",
+    re.IGNORECASE,
+)
+_GOODBYE = re.compile(
+    r"\bbye|\bgoodbye|that'?s (?:all|it)|that is all|no more|nothing|alvida|itna hi|kuch nah"
+    r"|call cut|cut (?:kar|the call)|hang up|end the call"
+    r"|बाय|अलविदा|इतना ही|कुछ नहीं|कॉल कट",
+    re.IGNORECASE,
+)
+
 _TOKEN = re.compile(r"[\w'\u0900-\u0963\u0966-\u0dff]+")  # Indic vowel signs are not \w
 
 
@@ -50,6 +65,8 @@ def caller_is_done(text: str | None) -> bool:
     if text is None or not text.strip():
         return True  # nothing said: no question is cut off
     lowered = text.lower()
+    if _BUSINESS.search(lowered) and not _GOODBYE.search(lowered):
+        return False
     if any(p in lowered for p in _PHRASES):
         return True
     if any(t.strip("'") in _WORDS for t in _TOKEN.findall(lowered)):

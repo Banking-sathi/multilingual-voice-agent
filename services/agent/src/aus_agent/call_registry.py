@@ -26,6 +26,11 @@ class CallRegistry:
         self._evict()
         self._calls[info.call_uuid] = info
 
+    def waiting(self, seconds: float = 15.0) -> int:
+        """Calls answered a moment ago whose audio has not reached us yet."""
+        cutoff = time.monotonic() - seconds
+        return sum(1 for c in self._calls.values() if c.created_at >= cutoff)
+
     def pop(self, call_uuid: str) -> CallInfo | None:
         self._evict()
         return self._calls.pop(call_uuid, None)

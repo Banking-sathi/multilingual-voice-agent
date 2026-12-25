@@ -60,7 +60,11 @@ export function describe(e: AuditEvent): Described {
       const reply = str(r.reply);
       const how = r.method === "keypad" ? "keypad" : "spoken";
       return {
-        title: reply === "yes" ? "Caller said yes" : reply === "no" ? "Caller said no" : "Answer unclear, asked again",
+        title:
+          reply === "yes" ? "Caller said yes"
+          : reply === "no" ? "Caller said no"
+          : reply === "other" ? "Caller named another card or action, nothing done"
+          : "Answer unclear, asked again",
         detail: `Checked by code, ${how}`,
         verdict: reply === "yes" ? "allow" : reply === "no" ? "deny" : "verify",
       };
@@ -147,7 +151,7 @@ export function callState(events: AuditEvent[]): CallState {
     if (e.type === "language.set") s.language = str(r.language) || s.language;
     if (e.type === "action.prepared") s.pending = `${actionName(r.action)}, ${str(r.card_kind)} card ending ${str(r.last4)}`;
     if (e.type === "action.executed" || e.type === "action.failed") s.pending = null;
-    if (e.type === "confirmation.received" && r.reply === "no") s.pending = null;
+    if (e.type === "confirmation.received" && (r.reply === "no" || r.reply === "other")) s.pending = null;
     if (e.type === "escalation.triggered" || e.type === "transfer.started")
       s.transfer = str(r.department) ? department(str(r.department)) : s.transfer ?? "Requested";
     if (e.type === "guard.blocked") s.blocked += Number(r.count ?? 1);

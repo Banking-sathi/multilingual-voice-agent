@@ -60,7 +60,7 @@ Why this shape:
 | Route | Flow | Who sees the digits |
 | --- | --- | --- |
 | **Keypad (preferred)** | Agent asks; caller keys digits ending with `#`; telephony code sends them straight to the control layer | Control layer only. Not the speech model, the LLM, the transcript or the logs |
-| **Spoken (fallback)** | Caller says the date or digits; LLM passes them to `submit_verification` | LLM sees the caller's claim. Stored transcripts have it redacted |
+| **Spoken** | Not accepted since 22 Dec 2026. The digits are hidden before the LLM sees them, and the agent asks the caller to type them | The speech model only |
 | **One-time code (L3)** | Keypad only. A spoken code is refused and redacted | Control layer only |
 
 Rules:

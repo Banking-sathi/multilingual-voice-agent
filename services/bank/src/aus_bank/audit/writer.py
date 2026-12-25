@@ -7,6 +7,7 @@ tool call costs two audit round trips, not four (decision 44).
 
 import asyncio
 import json
+import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import Enum
@@ -16,6 +17,7 @@ from aus_bank.audit.chain import link_hash
 from aus_bank.live import LiveBus, event_view
 from aus_shared.events import Actor, EventType
 
+log = logging.getLogger(__name__)
 EventFields = dict[str, Any]
 
 
@@ -119,7 +121,10 @@ class PostgresAuditWriter:
         ids = [interaction_id] if interaction_id else list(self._pending)
         tasks = [t for i in ids for t in self._pending.get(i, set())]
         if tasks:
-            await asyncio.gather(*tasks)
+            done = await asyncio.gather(*tasks, return_exceptions=True)
+            for problem in done:
+                if isinstance(problem, BaseException):  # one lost event must not keep a call open
+                    log.error("a queued audit event was not written: %s", type(problem).__name__)
 
     def forget(self, interaction_id: str) -> None:
         """Drop the cached tail when a call ends (after `drain`)."""

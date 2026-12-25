@@ -7,6 +7,7 @@ The LLM can neither read nor write this object.
 
 from dataclasses import dataclass
 
+from aus_agent.promises import promises_verification
 from aus_shared.api import TurnEvidence
 from aus_shared.envelope import ToolResult
 from aus_shared.tools import ToolStage
@@ -33,9 +34,13 @@ class TurnState:
     last_sound_at: float = 0.0  # voice: when it last started or stopped
     # voice: 'queued' with the goodbye, 'asked' while one 1-5 key is awaited, 'given' after
     rating_phase: str | None = None
+    agent_speaking: bool = False  # voice: our audio is playing on the line right now
+    agent_sound_at: float = 0.0  # voice: when it last started or stopped
+    repeat_asked: bool = False  # our last reply asked the caller to say it again
     transfer_requested: bool = False
     ended: bool = False
     closing_phase: str | None = None  # voice: "queued" -> "speaking" while the goodbye plays
+    said_bye: bool = False  # voice: the caller said goodbye after ours: don't wait for a rating
     closings: int = 0  # voice: goodbyes begun; a hang-up timer belongs to one of them
     transfer_phase: str | None = None  # phone: "queued" -> "speaking" -> "moving" to a person
 
@@ -50,14 +55,26 @@ class TurnState:
         """An action was done or declined: the caller's own request goes with the result, so a
         second action in it is not forgotten (about one time in three in evals, 25 Dec 2026)."""
         self.answer_words = self.last_user_transcript
+        if result.data.get("named_another"):  # "yes, credit card": that answer is the request
+            self.card_request = self.last_user_transcript
         if "next" not in result.data or not self.card_request:
             return result
         data = result.data | {"the_caller_asked": self.card_request}
         return result.model_copy(update={"data": data})
 
+    def verification_due(self, reply: str) -> bool:
+        """The agent has said it is verifying the caller, but nothing was started."""
+        idle = not (self.awaiting_keypad or self.transfer_requested or self.ended)
+        return idle and self.stage is ToolStage.PUBLIC and promises_verification(reply)
+
+    def take_repeat_asked(self) -> bool:
+        asked, self.repeat_asked = self.repeat_asked, False
+        return asked
+
     def begin_closing(self, rating: bool = False) -> None:
         self.ended, self.closing_phase = True, "queued"
         self.rating_phase = "queued" if rating else None
+        self.said_bye = False
         self.closings += 1
 
     def reopen(self) -> None:

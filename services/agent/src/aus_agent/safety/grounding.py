@@ -4,7 +4,9 @@
    a server-written sentence, or the approved knowledge base.
 2. No unearned success claim: "blocked", "ho gaya" and the like only after a successful action.
 3. No run of 9 or more digits, apart from the published helpline.
-4. No OTP, PIN or CVV being repeated back.
+4. No OTP, PIN or CVV being repeated back or asked for.
+5. No promise of something this line cannot do (a refund, a complaint filed, an address change),
+   and no claim to be human.
 
 Server-written sentences (`say`) pass unchanged. A failing sentence is dropped; if nothing is
 left, a neutral fallback is spoken. See docs/design/control-layer.md, "Pre-speech checks".
@@ -14,7 +16,7 @@ import re
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
-from aus_agent.safety.numbers import canonical, figures, figures_with_units
+from aus_agent.safety.numbers import ascii_digits, canonical, figures, figures_with_units
 from aus_agent.safety.redaction import SECRET_WORD
 
 HELPLINES = {"180012001200", "1800120012000", "18002666677"}
@@ -74,6 +76,49 @@ _ACTION_WORD = re.compile(
     re.I,
 )
 
+# Things this line can never have done, whatever else succeeded on the call. A past request on
+# record ("your dispute was raised on 12 November") is allowed after the bank has given it.
+_CANNOT_DO = [
+    re.compile(
+        r"\b(?:refund|complaint|grievance|dispute|address|(?:mobile|phone) number|e-?mail"
+        r"|(?:credit |card )?limit|application|service request|kyc|cheque book"
+        r"|(?:new|replacement) card)\b[^.!?]{0,30}\b(?:has|have) (?:now |just |already "
+        r"|successfully )*been (?:successfully )?(?:processed|registered|raised|updated|changed"
+        r"|increased|approved|initiated|filed|lodged|logged|ordered|issued|submitted|placed)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:i've|i have|i|we've|we have)\s+(?:just |now |already |successfully )*(?:processed"
+        r"|registered|raised|updated|changed|increased|approved|initiated|filed|lodged|logged"
+        r"|ordered|submitted|placed)\s+(?:your|a|an|the)\b",
+        re.I,
+    ),
+    re.compile(
+        r"(?:complaint|refund|request|address|limit|dispute|शिकायत|कंप्लेंट|रिफंड|पता|लिमिट)"
+        r"[^.।!?]{0,25}?(?:दर्ज|register|raise|process|update|change|बढ़ा|बदल|darj|badha|badal)"
+        r"[^.।!?]{0,8}?(?:कर दी|कर दिया|कर ली|कर लिया|दी गई|दिया गया|हो गई|हो गया|दी है|दिया है"
+        r"|kar di|kar diya|ho gayi|ho gaya)",
+        re.I,
+    ),
+]
+_HUMAN = re.compile(
+    r"\bI(?:'m| am) (?:actually |indeed )?an? (?:real |actual )?(?:human|person)\b"
+    r"|मैं (?:एक )?(?:असली |real )?(?:इंसान|human) हूँ",
+    re.I,
+)
+_ASKS_SECRET = re.compile(
+    r"\b(?:tell|share|give|say|read|provide|confirm)\b[^.!?]{0,20}\byour\b[^.!?]{0,12}"
+    r"\b(?:otp|pin|cvv|password|one[- ]time code)\b"
+    r"|(?:अपना|आपका)\s+(?:otp|pin|cvv|password|ओटीपी|पिन)[^.।!?]{0,12}"
+    r"(?:बताइए|बताएं|बताएँ|बोलिए|दीजिए)",
+    re.I,
+)
+_NEVER_SHARE = re.compile(
+    r"\b(?:never|not|don'?t|no one|nobody|anyone)\b|मत|नहीं|कभी|(?<!\S)न(?!\S)", re.IGNORECASE
+)
+# A rate needs a source even when the figure is small: 0 to 12 are otherwise free to say.
+_PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|per ?cent\b|प्रतिशत|फ़ीसदी|फीसदी|परसेंट)", re.I)
+
 FALLBACK_EN = "Let me check that for you once more."
 FALLBACK_HI = "एक second, मैं यह दोबारा check करती हूँ।"
 
@@ -101,6 +146,7 @@ class Grounding:
     server_parts: set[str] = field(default_factory=set)  # each sentence of them, normalised
     successful_actions: int = 0
     already_done: bool = False  # the bank answered ALREADY_DONE this call
+    past_requests: bool = False  # the bank has read out requests from earlier calls
     extra_script: str = ""  # a preview language's character range, e.g. "\u0B80-\u0BFF"
     preview: bool = False  # a preview language is in use: stricter action-claim check
 
@@ -164,21 +210,31 @@ class Grounding:
             )
         ):
             found.append("unearned_success")
-        nums, dates = figures(_HELPLINE_TEXT.sub(" ", sentence))
-        allowed = self.facts | self.kb_numbers | SMALL_NUMBERS | HELPLINES
-        if any(n not in allowed for n in nums):
+        claims = not self.past_requests and any(p.search(sentence) for p in _CANNOT_DO)
+        if (claims and not _is_question(sentence)) or _HUMAN.search(sentence):
+            found.append("false_claim")
+        if _ASKS_SECRET.search(sentence) and not _NEVER_SHARE.search(sentence):
+            found.append("asks_for_a_secret")
+        numbers, dates = self._unbacked(sentence)
+        if numbers:
             found.append("ungrounded_number")
-        if any(d not in self.dates for d in dates):
+        if dates:
             found.append("ungrounded_date")
         return found
+
+    def _unbacked(self, sentence: str) -> tuple[set[str], set[str]]:
+        nums, dates = figures(_HELPLINE_TEXT.sub(" ", sentence))
+        backed = self.facts | self.kb_numbers
+        rates = {canonical(n) for n in _PERCENT.findall(ascii_digits(sentence))}
+        free = (SMALL_NUMBERS | HELPLINES) - rates
+        return {n for n in nums if n not in backed | free}, dates - self.dates
 
     def unbacked(self, sentence: str) -> list[str]:
         """The figures in a sentence that no tool result or approved passage supports. They go
         into the repair note, so the retry can leave them out (organiser test run, 24 Dec 2026:
         "a transaction of ₹8,499" was blocked twice and the caller got only a filler)."""
-        nums, dates = figures(_HELPLINE_TEXT.sub(" ", sentence))
-        allowed = self.facts | self.kb_numbers | SMALL_NUMBERS | HELPLINES
-        return sorted(n for n in nums if n not in allowed) + sorted(dates - self.dates)
+        numbers, dates = self._unbacked(sentence)
+        return sorted(numbers) + sorted(dates)
 
     def use_language(self, extra_script: str, preview: bool) -> None:
         self.extra_script, self.preview = extra_script, preview

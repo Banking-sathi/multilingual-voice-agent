@@ -102,7 +102,7 @@ def test_llm_text_is_spoken_in_an_ordinary_turn():
 def _idle_call(**state):
     spoken: list[str] = []
 
-    async def speak(text: str) -> None:
+    async def speak(text: str, mark: str | None = None) -> None:
         spoken.append(text)
 
     async def localise(text: str) -> str:
@@ -112,6 +112,7 @@ def _idle_call(**state):
         call_id="c1", state=TurnState(call_id="c1", **state), worker=_Worker(),
         lang=SimpleNamespace(current=ReplyLanguage.ENGLISH), speak=speak, localise=localise,
         _idle_count=0, _abandoned=False, _hang_up_anyway=lambda: _noop(), last_key_at=0.0,
+        _hold_until=0.0, _idle_later=lambda wait: _noop(),
     )  # fmt: skip
     return call, spoken
 
@@ -150,6 +151,18 @@ def test_no_prompt_while_the_caller_is_typing():
     call.last_key_at = time.monotonic()
     asyncio.run(VoiceCall.on_idle(call))
     assert spoken == [] and call._idle_count == 0
+    # Pipecat raises its idle event once, so the prompt is made up for later.
+    assert call.worker.tasks == ["idle-later"]
+
+
+def test_no_prompt_while_the_caller_asked_us_to_wait():
+    """Review, 26 Dec 2026: "ek minute rukiye" was followed by a hang-up 45 s later."""
+    import time
+
+    call, spoken = _idle_call()
+    call._hold_until = time.monotonic() + 60
+    asyncio.run(VoiceCall.on_idle(call))
+    assert spoken == [] and call.worker.tasks == ["idle-later"]
 
 
 # --- the 1 to 5 rating after the goodbye (the bank's sample calls end on one) -----------
@@ -161,7 +174,7 @@ def _rating_call(**state):
     async def event(call_id, kind, summary):
         events.append((kind, summary))
 
-    async def speak(text):
+    async def speak(text, mark=None):
         spoken.append(text)
 
     async def localise(text):

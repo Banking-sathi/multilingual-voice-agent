@@ -12,6 +12,7 @@ from pathlib import Path
 
 from aus_agent.config import REPO_ROOT
 from aus_agent.safety.numbers import figures_with_units
+from aus_shared.formatting import today_in_india
 
 PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "system.md"
 PASSAGES_PATH = REPO_ROOT / "kb" / "built" / "passages.jsonl"
@@ -50,7 +51,7 @@ def kb_numbers() -> frozenset[str]:
 def today_note(today: date | None = None) -> str:
     """The LLM had no idea of the date: asked on 24 Dec what falls due in the next seven days,
     it listed an EMI dated 15 Dec and left out a bill due on 25 Dec (organiser test run)."""
-    today = today or date.today()
+    today = today or today_in_india()
     return (
         f"Today is {today.strftime('%A')}, {today.day} {today.strftime('%B')} {today.year}. "
         "A date before today is in the past: say it was due, never that it is coming up. For "

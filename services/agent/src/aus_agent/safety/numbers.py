@@ -5,22 +5,10 @@ Canonical numbers drop grouping, currency and trailing zeros: '₹2,05,023.50' -
 """
 
 import re
-import unicodedata
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-# Every Unicode decimal digit (Devanagari, Gurmukhi, Tamil, Bengali and the rest) -> 0-9, so a
-# figure, an OTP or a card number is the same whichever script the speech model wrote it in.
-ASCII_DIGITS = {
-    cp: ord("0") + unicodedata.decimal(chr(cp))
-    for cp in range(0x80, 0x20000)
-    if unicodedata.decimal(chr(cp), None) is not None
-}
-
-
-def ascii_digits(text: str) -> str:
-    return text.translate(ASCII_DIGITS)
-
+from aus_shared.formatting import ascii_digits
 
 MONTHS = {
     "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6, "july": 7,

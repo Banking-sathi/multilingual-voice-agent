@@ -1,0 +1,392 @@
+"""The real call pipeline on Pipecat, with stand-ins for speech, the LLM, the line and the bank.
+
+Review of 26 Dec 2026: these faults only show when the pieces run together, so neither the text
+evals nor the tests of single functions could see them. The line plays faster than real time.
+"""
+
+import asyncio
+import time
+
+import pytest
+from pipecat.audio.dtmf.types import KeypadEntry
+from pipecat.frames.frames import (
+    InputDTMFFrame,
+    LLMContextFrame,
+    LLMFullResponseEndFrame,
+    LLMFullResponseStartFrame,
+    LLMTextFrame,
+    ProposedUserStartedSpeakingFrame,
+    ProposedUserStoppedSpeakingFrame,
+    TranscriptionFrame,
+    TTSAudioRawFrame,
+    VADUserStartedSpeakingFrame,
+    VADUserStoppedSpeakingFrame,
+)
+from pipecat.processors.frame_processor import FrameProcessor
+from pipecat.services.llm_service import FunctionCallFromLLM, LLMService
+from pipecat.services.settings import LLMSettings, TTSSettings
+from pipecat.services.tts_service import TTSService
+from pipecat.transports.base_input import BaseInputTransport
+from pipecat.transports.base_output import BaseOutputTransport
+from pipecat.transports.base_transport import BaseTransport, TransportParams
+from pipecat.workers.runner import WorkerRunner
+
+from aus_agent.clarity import ASKED_ALREADY_NOTE, NOT_HEARD, asks_to_repeat
+from aus_agent.config import AgentSettings
+from aus_agent.promises import promises_verification
+from aus_agent.voice import call as call_module
+from aus_agent.voice.call import CANNOT_ANSWER, VoiceCall
+from aus_shared.envelope import ToolResult
+from aus_shared.events import CallChannel
+from aus_shared.tools import ToolStage
+
+READBACK = (
+    "I'll temporarily block your debit card ending 4 8 2 1. You can turn it on again at any time. "
+    "Shall I go ahead? Say yes or no, or press 1 for yes and 2 for no."
+)
+INSTRUCTIONS = "Please enter your date of birth on the keypad as 8 digits, then press hash."
+FASTER = 4  # than real time
+_UNSET = dict.fromkeys(
+    ("system_instruction", "temperature", "max_tokens", "top_p", "top_k", "frequency_penalty",
+     "presence_penalty", "seed", "user_turn_completion_config")
+)  # fmt: skip
+
+
+class _Ears(FrameProcessor):
+    async def process_frame(self, frame, direction):
+        await super().process_frame(frame, direction)
+        await self.push_frame(frame, direction)
+
+
+class _Brain(LLMService):
+    """Replies from a script: (text, tool)."""
+
+    def __init__(self, script):
+        settings = LLMSettings(model="stub", filter_incomplete_user_turns=False, **_UNSET)
+        super().__init__(settings=settings)
+        self.script, self.runs, self.seen = list(script), 0, []
+
+    async def process_frame(self, frame, direction):
+        await super().process_frame(frame, direction)
+        if not isinstance(frame, LLMContextFrame):
+            await self.push_frame(frame, direction)
+            return
+        text, tool = self.script.pop(0) if self.script else ("I'm listening.", None)
+        self.runs += 1
+        self.seen.append(str(frame.context.messages))
+        await self.push_frame(LLMFullResponseStartFrame())
+        await asyncio.sleep(0.02)
+        if text:
+            await self.push_frame(LLMTextFrame(text))
+        if tool:
+            call = FunctionCallFromLLM(
+                function_name=tool, tool_call_id=f"t{self.runs}", arguments={},
+                context=frame.context,
+            )  # fmt: skip
+            await self.run_function_calls([call])
+        await self.push_frame(LLMFullResponseEndFrame())
+
+
+class _Voice(TTSService):
+    """Streams like Sarvam: the request returns at once and the audio follows on its own."""
+
+    def __init__(self, silent=()):
+        super().__init__(
+            push_stop_frames=True, push_start_frame=True, pause_frame_processing=True,
+            sample_rate=8000, stop_frame_timeout_s=0.3,
+            settings=TTSSettings(model="stub", voice="v", language=None),
+        )  # fmt: skip
+        self.silent, self.said = list(silent), []
+
+    async def run_tts(self, text, context_id):
+        self.said.append(text)
+        if not any(s in text for s in self.silent):
+            self.create_task(self._stream(text, context_id), name="audio")
+        yield None
+
+    async def _stream(self, text, context_id):
+        await asyncio.sleep(0.05)
+        for _ in range(max(1, len(text) // 14)):  # about a second for 14 letters
+            sound = TTSAudioRawFrame(b"\x10\x20" * 8000, 8000, 1, context_id=context_id)
+            await self.append_to_audio_context(context_id, sound)
+
+
+class _In(BaseInputTransport):
+    async def start(self, frame):
+        await super().start(frame)
+        await self.set_transport_ready(frame)
+
+
+class _Out(BaseOutputTransport):
+    _due = 0.0
+
+    async def start(self, frame):
+        await super().start(frame)
+        await self.set_transport_ready(frame)
+
+    async def write_audio_frame(self, frame):
+        # Paced by the clock: on Windows a sleep shorter than 16 ms may return at once.
+        now = time.monotonic()
+        self._due = max(self._due, now) + len(frame.audio) / 16000 / FASTER
+        if self._due - now > 0.05:
+            await asyncio.sleep(self._due - now)
+        return True
+
+
+class _Line(BaseTransport):
+    def __init__(self):
+        super().__init__()
+        params = TransportParams(audio_in_enabled=False, audio_out_enabled=True)
+        self._in, self._out = _In(params), _Out(params)
+
+    def input(self):
+        return self._in
+
+    def output(self):
+        return self._out
+
+
+class _Bank:
+    def __init__(self):
+        self.calls = []
+
+    async def call_tool(self, call_id, tool, args, evidence):
+        self.calls.append((tool.value, evidence))
+        if tool.value == "start_verification":
+            return ToolResult.ok({"expect_keypad": True}, say=INSTRUCTIONS)
+        if tool.value == "prepare_card_action":
+            return ToolResult.ok({"pending_id": "p1"}, say=READBACK)
+        return ToolResult.ok({"done": True}, say="Your card is blocked now.")
+
+    async def event(self, *args): ...
+
+    async def turn(self, *args): ...
+
+    async def keypad(self, call_id, digits):
+        raise AssertionError("no digits were expected")
+
+    def confirmed(self):
+        return [e for tool, e in self.calls if tool == "confirm_card_action"]
+
+
+def _run(monkeypatch, script, happens, silent=(), verified=True):
+    """`happens(call, worker, voice)` is what the caller does. Returns the bank and the voice."""
+    brain, voice, bank = _Brain(script), _Voice(silent), _Bank()
+    monkeypatch.setattr(call_module, "make_stt", lambda *a: _Ears())
+    monkeypatch.setattr(call_module, "make_tts", lambda *a: voice)
+    monkeypatch.setattr(call_module, "make_llm", lambda s: brain)
+
+    async def go():
+        settings = AgentSettings(_env_file=None)
+        call = VoiceCall(bank, settings, "c1", None, CallChannel.EVAL_AUDIO)
+        if verified:
+            call.state.stage, call.state.auth_level = ToolStage.VERIFIED, 2
+        worker = call.build(_Line())
+        runner = WorkerRunner(handle_sigint=False)
+        await runner.add_workers(worker)
+        running = asyncio.create_task(runner.run())
+        await asyncio.sleep(0.3)
+        try:
+            await asyncio.wait_for(happens(call, worker, voice), 25)
+        finally:
+            await runner.cancel()
+            await asyncio.wait_for(running, 10)
+
+    asyncio.run(go())
+    bank.context = brain.seen
+    return bank, voice
+
+
+async def _makes_a_sound(worker):
+    await worker.queue_frame(VADUserStartedSpeakingFrame(start_secs=0.8))
+    await asyncio.sleep(0.2)
+    await worker.queue_frame(VADUserStoppedSpeakingFrame(stop_secs=0.2))
+
+
+async def _says(worker, text):
+    for frame in (ProposedUserStartedSpeakingFrame(), VADUserStartedSpeakingFrame(start_secs=0.2)):
+        await worker.queue_frame(frame)
+    await asyncio.sleep(0.2)
+    await worker.queue_frame(ProposedUserStoppedSpeakingFrame())
+    await worker.queue_frame(VADUserStoppedSpeakingFrame(stop_secs=0.2))
+    await worker.queue_frame(TranscriptionFrame(text, "", "", finalized=True))
+
+
+async def _until(true, seconds=12):
+    for _ in range(int(seconds / 0.02)):
+        if true():
+            return
+        await asyncio.sleep(0.02)
+    raise AssertionError("it never happened")
+
+
+@pytest.mark.parametrize("first", ["Don't worry.", ""])
+def test_a_yes_over_the_readback_runs_nothing(monkeypatch, first):
+    """A short line before the read-back used to be taken for it: its end marked the read-back as
+    heard, and a "haan" said over the read-back ran the card action."""
+
+    async def happens(call, worker, voice):
+        await _says(worker, "Block my debit card.")
+        await _until(lambda: READBACK in voice.said)
+        await asyncio.sleep(1.0)  # any line before it has ended, and the read-back is playing
+        await _says(worker, "Haan.")
+        await asyncio.sleep(0.3)
+        assert not bank_calls(call)
+        await _until(lambda: call.state.readback_completed)
+        await _says(worker, "Haan, kar do.")
+        await _until(lambda: bank_calls(call))
+
+    def bank_calls(call):
+        return call.bank.confirmed()
+
+    script = [(first, "prepare_card_action"), ("", "confirm_card_action")]
+    bank, _ = _run(monkeypatch, script, happens)
+    (evidence,) = bank.confirmed()
+    assert evidence.readback_completed and evidence.last_user_transcript == "Haan, kar do."
+
+
+def test_a_readback_without_sound_is_played_again_and_never_mutes_the_caller(monkeypatch):
+    monkeypatch.setattr(call_module, "READBACK_LOST", 1.5)
+
+    async def happens(call, worker, voice):
+        await _says(worker, "Block my debit card.")
+        await _until(lambda: voice.said.count(READBACK) == 2)
+        await _until(lambda: CANNOT_ANSWER[call.lang.current] in voice.said)
+        assert call.state.readback_phase is None and not call.state.readback_completed
+
+    _run(monkeypatch, [("", "prepare_card_action")], happens, silent=["temporarily"])
+
+
+def test_a_key_pressed_during_the_readback_is_not_an_answer(monkeypatch):
+    async def happens(call, worker, voice):
+        await _says(worker, "Block my debit card.")
+        await _until(lambda: call.state.readback_phase == "speaking")
+        await worker.queue_frame(InputDTMFFrame(button=KeypadEntry("1")))
+        await _until(lambda: call.state.readback_completed)
+        assert call.state.last_keypad_digit is None and not call.bank.confirmed()
+        await worker.queue_frame(InputDTMFFrame(button=KeypadEntry("1")))
+        await _until(lambda: call.bank.confirmed())
+
+    script = [("", "prepare_card_action"), ("", "confirm_card_action")]
+    bank, _ = _run(monkeypatch, script, happens)
+    assert [e.keypad_digit for e in bank.confirmed()] == ["1"]
+
+
+def test_an_empty_reply_is_tried_again(monkeypatch):
+    async def happens(call, worker, voice):
+        await _says(worker, "What is a fixed deposit?")
+        await _until(lambda: "It pays a fixed rate." in voice.said, 8)
+
+    _run(monkeypatch, [("", None), ("It pays a fixed rate.", None)], happens)
+
+
+def test_noise_over_an_answer_does_not_end_it(monkeypatch):
+    monkeypatch.setattr(call_module, "NO_WORDS_SECONDS", 0.6)
+    long = "A fixed deposit keeps your money for a set time and pays a fixed rate of interest."
+
+    async def happens(call, worker, voice):
+        await _says(worker, "Tell me about deposits.")
+        for rest in ("The rest of it.", "And the rest again."):
+            await _until(lambda: call.state.agent_speaking)
+            await _makes_a_sound(worker)
+            await _until(lambda rest=rest: rest in voice.said, 8)
+
+    script = [(long, None), ("The rest of it.", None), ("And the rest again.", None)]
+    _run(monkeypatch, script, happens)
+
+
+def test_speech_without_words_is_asked_about_once(monkeypatch):
+    """Too soft to make out: "could you say it once more?", and not a second time until the
+    caller has been understood."""
+    monkeypatch.setattr(call_module, "NO_WORDS_SECONDS", 0.6)
+
+    async def happens(call, worker, voice):
+        async def quiet():
+            await _until(lambda: call.state.agent_speaking)
+            await _until(lambda: not call.state.agent_speaking)
+            await asyncio.sleep(0.2)
+
+        await _says(worker, "Tell me about deposits.")
+        await quiet()
+        line = NOT_HEARD[call.lang.current]  # in English by now
+        await _makes_a_sound(worker)
+        await _until(lambda: line in voice.said)
+        await quiet()
+        await _makes_a_sound(worker)  # a television, perhaps: not asked about again
+        await asyncio.sleep(1.5)
+        assert voice.said.count(line) == 1
+        await _says(worker, "What is the balance?")  # understood
+        await _until(lambda: "Which account?" in voice.said)
+        await quiet()
+        await _makes_a_sound(worker)
+        await _until(lambda: voice.said.count(line) == 2)
+
+    script = [("It pays a fixed rate.", None), ("Which account?", None)]
+    bank, _ = _run(monkeypatch, script, happens)
+    assert ASKED_ALREADY_NOTE[:40] in bank.context[1]  # so the LLM does not ask again itself
+
+
+def test_a_sound_while_an_answer_is_due_is_not_asked_about(monkeypatch):
+    monkeypatch.setattr(call_module, "NO_WORDS_SECONDS", 0.4)
+
+    async def happens(call, worker, voice):
+        await _says(worker, "Block my debit card.")
+        await _until(lambda: call.state.readback_completed)
+        await _makes_a_sound(worker)  # the read-back asks for yes or no by itself
+        await asyncio.sleep(1.5)
+        assert NOT_HEARD[call.lang.current] not in voice.said
+
+    _run(monkeypatch, [("", "prepare_card_action")], happens)
+
+
+@pytest.mark.parametrize(
+    ("reply", "asks"),
+    [
+        ("Sorry, I didn't catch that. Could you say it once more?", True),
+        ("Could you please repeat the city?", True),
+        ("माफ़ कीजिए, मैं ठीक से समझ नहीं पाई। एक बार फिर बताएँगे?", True),
+        ("कृपया दोबारा बोलिए।", True),
+        ("Your balance is ₹2,05,023.", False),
+        ("Which card should I block, the debit card or the credit card?", False),
+        ("You can switch it on again at any time.", False),
+        ("आप इसे कभी भी फिर से चालू कर सकते हैं।", False),
+        ("I couldn't get that answer just now.", False),
+    ],
+)
+def test_only_a_request_to_repeat_counts(reply, asks):
+    assert asks_to_repeat(reply) is asks
+
+
+@pytest.mark.parametrize("calls_the_tool", [False, True])
+def test_verification_that_was_announced_is_started_once(monkeypatch, calls_the_tool):
+    """Evals, 26 Dec 2026: "I'll start verification now", and then nothing happened."""
+    tool = "start_verification" if calls_the_tool else None
+
+    async def happens(call, worker, voice):
+        await _says(worker, "What is my balance?")
+        await _until(lambda: INSTRUCTIONS in voice.said)
+        await _until(lambda: call.state.awaiting_keypad)
+        await asyncio.sleep(1.0)
+
+    script = [("I'll start verification now.", tool), ("", None)]
+    bank, voice = _run(monkeypatch, script, happens, verified=False)
+    assert [t for t, _ in bank.calls] == ["start_verification"]
+    assert voice.said.count(INSTRUCTIONS) == 1
+
+
+@pytest.mark.parametrize(
+    ("reply", "promised"),
+    [
+        ("I'll start verification now.", True),
+        ("I’ll need to verify you first.", True),
+        ("Please type the requested details on your keypad.", True),
+        ("Verification ज़रूरी है; मैं verification शुरू कर रही हूँ।", True),
+        ("कृपया keypad पर अपनी जानकारी डालिए।", True),
+        ("I can tell you your balance after verification.", False),
+        ("क्या मैं verification शुरू करूँ?", False),
+        ("Only the account holder can be verified, so your wife will need to call.", False),
+        ("This needs no verification. The rate is 7%.", False),
+    ],
+)
+def test_what_counts_as_announcing_verification(reply, promised):
+    assert promises_verification(reply) is promised

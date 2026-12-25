@@ -1,6 +1,8 @@
 """Shared route dependencies."""
 
 import hmac
+import time
+from collections import defaultdict
 from typing import Annotated, Any
 
 from fastapi import Depends, Header, HTTPException, Request, status
@@ -18,8 +20,47 @@ def require_agent_token(
     """The agent service authenticates with a shared secret. No token configured = no access."""
     expected = settings.agent_service_token.get_secret_value()
     supplied = (authorization or "").removeprefix("Bearer ").strip()
-    if not expected or not hmac.compare_digest(supplied, expected):
+    if not expected or not _same(supplied, expected):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid service token")
+
+
+def _same(supplied: str, expected: str) -> bool:
+    """In constant time. As bytes: `compare_digest` raises on text that is not ASCII."""
+    return hmac.compare_digest(supplied.encode(), expected.encode())
+
+
+class WrongPasswords:
+    """Wrong console passwords per address. The console is on the public internet and nothing
+    limited the guesses (review, 26 Dec 2026). A browser that is signed in is never affected.
+    In memory: one bank process."""
+
+    LIMIT = 10
+    WINDOW = 600.0  # seconds
+
+    def __init__(self) -> None:
+        self._at: dict[str, list[float]] = defaultdict(list)
+
+    def _recent(self, client: str) -> list[float]:
+        since = time.monotonic() - self.WINDOW
+        self._at[client] = [t for t in self._at[client] if t > since]
+        return self._at[client]
+
+    def check(self, request: Request, supplied: str, expected: str) -> bool:
+        client = request.client.host if request.client else "unknown"
+        if len(self._recent(client)) >= self.LIMIT:
+            raise HTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS, "too many wrong passwords; wait ten minutes"
+            )
+        if _same(supplied, expected):
+            self._at.pop(client, None)
+            return True
+        if len(self._at) > 10_000:  # a flood of addresses must not fill the memory
+            self._at.clear()
+        self._at[client].append(time.monotonic())
+        return False
+
+
+wrong_passwords = WrongPasswords()
 
 
 _LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost", "testclient"}
@@ -39,10 +80,10 @@ def _check_password(request: Request, supplied_header: str | None, settings: Ban
     expected = settings.console_password.get_secret_value()
     if expected:
         if supplied_header is not None:
-            ok = hmac.compare_digest(supplied_header, expected)
+            ok = wrong_passwords.check(request, supplied_header, expected)
         else:
             cookie = request.cookies.get(CONSOLE_COOKIE) or ""
-            ok = hmac.compare_digest(cookie, console_cookie_value(expected))
+            ok = _same(cookie, console_cookie_value(expected))
         if not ok:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "console password required")
         return

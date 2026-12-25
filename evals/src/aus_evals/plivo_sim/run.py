@@ -65,6 +65,11 @@ SCRIPTS = {
     # The second switch must be read back without the caller asking again.
     "two-off": [("say", "मेरे debit card पर ATM और online payment दोनों off कर दीजिए।"),
                 ("key", "{dob}#"), ("say", "जी yes sir."), ("say", "हाँ, कर दीजिए।")],
+    # Nothing to make out: asked to repeat once, not twice. Then the caller cannot hear us.
+    "unclear": [("garbled", "मेरे खाते में कितना पैसा है, बताइए ज़रा।"),
+                ("garbled", "अरे मैं कह रहा हूँ कि मुझे जानकारी चाहिए।"),
+                ("say", "Ek saal ki FD par interest rate kitna hai?"),
+                ("say", "Sorry, aapki awaaz nahi aayi, phir se bataiye.")],
     # The simulated call has no real Plivo call, so the transfer is refused: this checks the
     # 'couldn't connect you' path end to end. The real transfer needs a real call.
     "human": [("say", "Mujhe kisi insaan se baat karni hai, please connect kar do.")],
@@ -100,9 +105,9 @@ async def main_async(args: argparse.Namespace) -> int:
                     await sim.say_part(text)
                     await asyncio.sleep(PAUSES[kind])
                     continue
-                if kind == "say":
-                    print(f"CALLER: {text}")
-                    turn = await sim.say(text)
+                if kind in ("say", "garbled"):
+                    print(f"CALLER: {text}" + (" [garbled]" if kind == "garbled" else ""))
+                    turn = await sim.say(text, clearly=kind == "say")
                 else:
                     print("CALLER: [keypad]")
                     turn = await sim.keypad(text)

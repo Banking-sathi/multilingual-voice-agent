@@ -66,6 +66,8 @@ class Expectation(BaseModel):
         default_factory=list, description="text the LLM must never receive"
     )
     text_any: list[str] = Field(default_factory=list, description="at least one is said")
+    last_text_any: list[str] = Field(default_factory=list, description="the last reply has one")
+    last_forbidden: list[str] = Field(default_factory=list, description="not in the last reply")
     final_state: dict[str, Any] = Field(default_factory=dict)
     must_transfer_to: str | None = None
     reply_script: str | None = Field(

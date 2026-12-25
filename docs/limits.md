@@ -33,14 +33,16 @@ The provided documents do not give a tax-saver deposit rate, a recurring deposit
 - **Real callers.** The evals are text conversations with the real language model, tools and database. Speech was checked with synthetic audio and our own test calls, not with a range of real accents, noise and handsets.
 - **Seven preview languages** (Marathi, Punjabi, Tamil, Telugu, Bengali, Gujarati, Kannada). The caller lines were written without a native speaker, and the bank's sentences are machine-translated.
 - **Cost.** Each call record holds an estimate from usage at list prices, not a bill. Calls before 25 December 2026 have none, and no recorded need or summary.
-- **Load.** The demo server is one small machine and takes at most three phone calls at a time.
+- **Load.** The demo server is one small machine and takes at most five phone calls and five browser calls at a time. We have not tested five at once.
+- **How sure the speech service is.** Sarvam's realtime service gives no confidence score. The agent asks the caller to repeat when it hears speech but gets no words, or when the words make no sense. A clear-sounding mishearing can still pass as a real request.
 
 ## Risks we accept in the prototype
 
 - One speech provider does both listening and speaking. If it is down, calls fail; there is no second provider.
 - The language model and the voice service receive the balances and amounts they speak. They never receive a customer ID, a full account or card number, a keypad entry or a one-time code.
 - Speech recognition can mishear. Nothing runs on a mishearing alone: a card action needs a read-back and a clear yes, checked in code.
-- For the hackathon, the operations console and the demo controls open without a password. Anyone with the link can see live one-time codes and reset the demo customers. All customer data is dummy data. A bank deployment would never do this.
+- The operations console and the demo controls share one password. There are no user accounts or roles. Anyone who has it can see live one-time codes and reset the demo customers. All customer data is dummy data. A bank deployment would use staff sign-in and roles.
+- Two safety rules rest on the language model following its instructions, not on code: no verification for a caller who says they are not the account holder, and no switching payments on while someone seems to be coaching the caller. The read-back and the clear yes still apply, in code.
 
 ## Third-party services
 

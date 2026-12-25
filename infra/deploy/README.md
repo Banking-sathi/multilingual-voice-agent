@@ -21,7 +21,7 @@ One AWS EC2 instance in Mumbai runs both services. GitHub Actions deploys it. De
 | `/web/ws` | agent | The demo page's call audio. Needs a ticket from `/try/call` |
 | `/try/*` | bank | The demo page: tickets, and its own call's record, feed and SMS. No password; limits in `aus_bank/web_calls.py` |
 | `/app/` | bank | Home page (`/app/`), call page (`/app/#/try`) and the ops console (`/app/#/live` and on) |
-| `/console/*`, `/demo/*` | bank | Need `CONSOLE_PASSWORD`, unless `CONSOLE_OPEN` (console) or `DEMO_OPEN` (demo controls) is true. Both are true on the hackathon site |
+| `/console/*`, `/demo/*` | bank | Need `CONSOLE_PASSWORD`, unless `CONSOLE_OPEN` (console) or `DEMO_OPEN` (demo controls) is true. Both are false on the hackathon site since 25 December 2026 |
 | `/health`, `/ready` | bank | `/ready` checks the database |
 | `/session/*`, `/tools/*`, `/docs` | nothing (404) | Agent-to-bank API stays on localhost |
 

@@ -279,6 +279,56 @@ def test_the_line_drops_only_for_the_goodbye_that_still_stands():
     assert _hang_up(still_talking) == [EndWorkerFrame], "a noisy line still ends"
 
 
+# --- "bye" after our goodbye (live call AU-20261226-004708: 3.3 s until the line dropped) ---
+
+
+def _after_goodbye(said: str, phase: str) -> tuple[TurnState, list]:
+    call = _caller()
+    call.state.begin_closing(rating=True)
+    call.state.closing_phase = phase
+    if phase == "done":
+        call.state.rating_phase = "asked"
+    tasks = []
+
+    def create_task(coro, name=None):
+        tasks.append(name)
+        coro.close()
+
+    call.worker = SimpleNamespace(create_task=create_task)
+    call._hang_up_after_bye = lambda: VoiceCall._hang_up_after_bye(call)
+    call.hears(said)
+    return call.state, tasks
+
+
+@pytest.mark.parametrize(
+    "said", ["Thank you. Bye.", "Bye.", "धन्यवाद।", "Okay, thank you, bye bye."]
+)
+def test_a_bye_ends_the_wait_for_a_rating(said):
+    state, tasks = _after_goodbye(said, "done")
+    assert tasks == ["hang-up-after-bye"] and state.said_bye
+    state, tasks = _after_goodbye(said, "speaking")  # our own goodbye is finished first
+    assert tasks == [] and state.said_bye
+
+
+@pytest.mark.parametrize("said", ["जी।", "Okay.", "Five.", "Wait, what about my EMI?"])
+def test_anything_else_does_not(said):
+    state, tasks = _after_goodbye(said, "done")
+    assert tasks == [] and not state.said_bye
+
+
+def test_our_goodbye_is_never_said_twice():
+    seen = []
+
+    async def callback(view, properties=None):
+        seen.append(properties.run_llm)
+
+    state = TurnState(call_id="c1")
+    state.begin_closing()
+    params = SimpleNamespace(function_name="end_call", arguments={}, result_callback=callback)
+    asyncio.run(VoiceCall._handler(SimpleNamespace(state=state), params))  # no bank to ask
+    assert seen == [False] and state.closings == 1
+
+
 # --- 6. "one moment" ----------------------------------------------------------------------
 
 

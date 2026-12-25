@@ -19,6 +19,7 @@ from aus_agent.language import (
     requested,
     sounds_hindi,
     speech_code,
+    voice_code,
 )
 from aus_agent.safety.grounding import FALLBACK_EN, Grounding, normalise
 from aus_agent.safety.numbers import ascii_digits, figures
@@ -96,6 +97,13 @@ def test_preferred_language_from_the_bank_record():
 def test_speech_code_keeps_core_languages_on_the_hindi_model():
     assert speech_code(R.ENGLISH) == speech_code(R.HINGLISH) == "hi-IN"
     assert speech_code(R.TELUGU) == "te-IN"
+
+
+def test_numbers_are_spoken_in_the_language_of_the_call():
+    """Live call, 26 Dec 2026: "₹20,000" in an English reply was read "bees hazaar"."""
+    assert voice_code(R.ENGLISH) == "en-IN"
+    assert voice_code(R.HINDI) == voice_code(R.HINGLISH) == "hi-IN"
+    assert voice_code(R.TAMIL) == "ta-IN"
 
 
 # --- digits in any script --------------------------------------------------------------
@@ -231,9 +239,10 @@ async def test_a_language_request_moves_speech_settings():
     stt, tts = call.take_speech_switch()
     assert str(stt.language) == "hi-IN" and tts.voice == settings.sarvam_voice
     assert not call.guard.preview
-    # English after Hindi stays on the same model and voice: nothing to send.
+    # English after Hindi: heard by the same model, so only the voice is told (for numbers).
     await call.on_caller_words(redact("English please"))
-    assert call.take_speech_switch() is None
+    stt, tts = call.take_speech_switch()
+    assert stt is None and str(tts.language) == "en-IN" and tts.voice == settings.sarvam_voice
     await call._close_transcript()
 
 
@@ -441,6 +450,57 @@ def test_from_one_preview_language_to_another():
     assert t.observe("తమిళంలో మాట్లాడండి") and t.current is R.TAMIL
 
 
+@pytest.mark.parametrize(
+    "said",
+    ["No Hindi please.", "I can't speak Hindi", "Hindi mat bolo", "हिंदी मत बोलो",
+     "Why are you speaking Hindi?", "I don't know Hindi"],
+)  # fmt: skip
+def test_turning_hindi_down_moves_the_call_to_english(said):
+    """Review, 26 Dec 2026: "No Hindi please" moved the call to Hindi."""
+    for start in (R.HINDI, R.HINGLISH, R.ENGLISH):
+        t = LanguageTracker(start)
+        t.observe(said)
+        assert t.current is R.ENGLISH
+
+
+@pytest.mark.parametrize(
+    "said", ["Punjabi Bagh mein branch hai kya?", "Bengali Market mein ATM hai?",
+             "पंजाबी बाग में branch है?", "My wife speaks Tamil"]
+)  # fmt: skip
+def test_a_place_or_another_person_is_not_a_language_request(said):
+    assert requested(said) is None
+
+
+@pytest.mark.parametrize(
+    "said", ["last five transactions", "senior citizen FD rate", "credit card statement"]
+)
+def test_banking_words_in_english_do_not_move_a_hindi_call(said):
+    """Review, 26 Dec 2026: a Hindi speaker's short answer flipped the call to English."""
+    t = LanguageTracker()
+    t.observe("मेरा balance बताओ")
+    t.observe(said)
+    assert t.current is R.HINDI
+    t.observe("please tell me my account balance")
+    assert t.current is R.ENGLISH
+
+
+def test_the_voice_follows_the_caller_line_by_line():
+    """Live call AU-20261226-005037: asked for in English, "₹199" was still read in Hindi."""
+    call = LanguageTracker()
+    spoken = []
+    for said in (
+        "क्या आप धीरे बोल सकते हैं?",
+        "अ क्या आप मुझे Altura के बारे में बताएंगे?",
+        "Can you tell in English?",
+        "Okay, thank you.",
+        "Can you tell me क्या आप मुझे Vetta एवं Finance के बारे में बताएंगे?",
+        "अह जीत, bye bye, thank you.",  # a Hindi goodbye, half misheard: still a Hindi call
+    ):
+        call.observe(said)
+        spoken.append(voice_code(call.current))
+    assert spoken == ["hi-IN", "hi-IN", "en-IN", "en-IN", "hi-IN", "hi-IN"]
+
+
 def test_can_you_not_speak_tamil_is_a_request():
     assert requested("Kya aap Tamil nahi bolte?") is R.TAMIL
     assert requested("मुझे English में बात नहीं करनी") is None
@@ -488,7 +548,8 @@ async def test_the_voice_call_keeps_to_one_language(monkeypatch):
     said = "Yes, I can continue in English."
     assert await call.in_call_language(said) == said
     stt, tts = call.take_speech_switch()
-    assert str(stt.language) == str(tts.language) == "hi-IN"  # English runs on the Hindi model
+    # English is heard by the Hindi model, and spoken with English numbers.
+    assert (str(stt.language), str(tts.language)) == ("hi-IN", "en-IN")
     assert notes == [call.lang.note] and call.state.detected_language == "en-IN"
     assert not call.guard.preview
     assert await call.in_call_language(stray) == stray

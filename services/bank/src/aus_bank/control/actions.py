@@ -218,7 +218,14 @@ async def confirm(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
                 ReasonCode.READBACK_INCOMPLETE,
                 say=phrases.readback_incomplete(ctx.hindi),
             )
-        reply = classify_reply(ctx.evidence)
+        held = await repo.lock_card(conn, s.cif_id, kind.value, p["card_id"])
+        reply = classify_reply(
+            ctx.evidence,
+            action=action,
+            kind=kind,
+            channel=channel,
+            last4=held and held["last4"],
+        )
         method = "keypad" if ctx.evidence.keypad_digit in ("1", "2") else "spoken"
         await ctx.audit.write(
             s.interaction_id,
@@ -234,6 +241,20 @@ async def confirm(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
                 ReasonCode.UNCLEAR_REPLY,
                 say=phrases.unclear_reply(ctx.hindi),
             )
+        if reply is Reply.OTHER:
+            # "Yes, credit card" to a debit card's read-back: this one is dropped, and the one
+            # they named gets its own read-back (review, 26 Dec 2026: it used to run this one).
+            result = ToolResult.refused(
+                ResultStatus.NOT_CONFIRMED,
+                ReasonCode.CALLER_DECLINED,
+                data={
+                    "named_another": True,
+                    "next": "Nothing was changed. The caller named a different card or action "
+                    "from the one read back. Call prepare_card_action now for what they said.",
+                },
+            )
+            await _close(conn, pending_id, result)
+            return result
         if reply is Reply.NO:
             result = ToolResult.refused(
                 ResultStatus.NOT_CONFIRMED,
@@ -248,8 +269,8 @@ async def confirm(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
             await _close(conn, pending_id, result)
             return result
 
-        # Clear yes: re-check the card under a row lock, then change it.
-        card = await repo.lock_card(conn, s.cif_id, kind.value, p["card_id"])
+        # Clear yes: re-check the card (locked above), then change it.
+        card = held
         if card is None:
             return ToolResult.refused(ResultStatus.DENIED, ReasonCode.PENDING_UNKNOWN)
         refusal = check_state(action, kind, card, channel)
@@ -293,20 +314,26 @@ async def confirm(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         )
         await _close(conn, pending_id, result)
 
-    await ctx.audit.write(
-        s.interaction_id,
-        actor=Actor.BANK,
-        type=EventType.ACTION_EXECUTED,
-        tool=ToolName.CONFIRM_CARD_ACTION,
-        auth_level=int(s.auth_level),
-        result_summary={
+    # The change is committed. Nothing is awaited from here on: a slow audit write used to run
+    # into the tool's time limit, and a card that was blocked was reported as "nothing changed"
+    # (review, 26 Dec 2026). The request, the decision and the caller's yes were written before.
+    executed = {
+        "actor": Actor.BANK,
+        "type": EventType.ACTION_EXECUTED,
+        "tool": ToolName.CONFIRM_CARD_ACTION,
+        "auth_level": int(s.auth_level),
+        "result_summary": {
             "action": action.value,
             "card_kind": kind.value,
             "last4": card["last4"],
             "channel": channel and channel.value,
             "reference": reference,
         },
-    )
+    }
+    if write_later := getattr(ctx.audit, "write_later", None):
+        write_later(s.interaction_id, **executed)
+    else:
+        await ctx.audit.write(s.interaction_id, **executed)
     return result
 
 

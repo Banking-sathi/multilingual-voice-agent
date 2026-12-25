@@ -218,3 +218,92 @@ def test_a_hindi_word_in_a_neighbouring_script_does_not_lose_the_answer():
     assert guard.problems(line) == ["wrong_script"]
     fixed = LanguageTracker(ReplyLanguage.HINDI).in_reply_script(line)
     assert "बेलेन्स" in fixed and guard.problems(fixed) == []
+
+
+# --- review, 26 Dec 2026 ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("keys", "sent"),
+    [
+        ("12*4821#", ["4821"]),  # '*' clears a part of an entry
+        ("4821*", ["4821"]),  # and sends a whole one: some callers end with it
+        ("##", []),
+        ("1" * 30 + "#", ["1" * 16]),  # a key held down is cut, never logged whole
+    ],
+)
+def test_star_and_too_many_keys(keys, sent):
+    call, log = _call(KeypadResponse(accepted=False, status=None, say="x", auth_level=1))
+    _press(call, keys)
+    assert log.sent == sent
+
+
+def test_a_double_tap_is_one_answer():
+    call, log = _call(readback_text="Shall I?", readback_completed=True, **VERIFIED)
+    _press(call, "11")
+    assert call.state.last_keypad_digit == "1" and len(log.notes) == 1 and not log.sent
+
+
+def test_a_one_is_not_a_yes_while_a_code_is_awaited():
+    call, log = _call(
+        KeypadResponse(accepted=False, status=None, say="x", auth_level=2),
+        readback_text="Shall I?", readback_completed=True, awaiting_keypad=True, keypad_length=6,
+        **VERIFIED,
+    )  # fmt: skip
+    _press(call, "148291")
+    assert call.state.last_keypad_digit is None and log.sent == ["148291"]
+
+
+def test_an_entry_the_bank_never_got_is_asked_for_again(caplog):
+    call, log = _call()
+
+    async def down(call_id, digits):
+        raise ConnectionError(f"could not send {digits}")
+
+    call.bank.keypad = down
+    asyncio.run(call.on_keypad("482913"))
+    assert log.spoken == [call_module.KEYPAD_LOST[ReplyLanguage.HINDI]]
+    assert "482913" not in caplog.text
+
+
+def _failing_call(fallback=None):
+    call, log = _call()
+    call.settings = SimpleNamespace(llm_fallback=fallback)
+    call._line_failed = call._abandoned = False
+    ended = []
+
+    async def queue_frame(frame):
+        ended.append(type(frame).__name__)
+
+    async def speak(text, mark=None):
+        log.spoken.append(text)
+
+    async def nothing():
+        return None
+
+    call.speak = speak
+    call._hang_up_anyway = nothing
+    call.worker = SimpleNamespace(
+        queue_frame=queue_frame, create_task=lambda coro, name=None: coro.close()
+    )
+    return call, log, ended
+
+
+def test_the_caller_is_told_before_a_dead_line_closes():
+    class Ears(call_module.STTService):
+        def __init__(self): ...
+
+        async def run_stt(self, audio):
+            yield None
+
+    call, log, ended = _failing_call()
+    for _ in range(2):  # reported twice, said once
+        asyncio.run(VoiceCall._service_gone(call, Ears()))
+    assert log.spoken == [call_module.LINE_FAILED[ReplyLanguage.HINDI]]
+    assert call.state.ended and not ended
+
+
+def test_with_no_voice_left_the_line_just_closes():
+    call, log, ended = _failing_call()
+    asyncio.run(VoiceCall._service_gone(call, object()))
+    assert ended == ["EndFrame"] and not log.spoken

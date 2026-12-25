@@ -44,6 +44,7 @@ def _facts(rows: list[RateRow]) -> list[str]:
             for v in (r.tenure_min_days, r.tenure_max_days, r.amount_min, r.amount_max)
             if v is not None
         }
+        out |= set(re.findall(r"\d+", tenure_label(r)))  # "up to 15 months" may be said
     return sorted(out)
 
 
@@ -160,7 +161,16 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
             for r in rows
             if (r.amount_min or 0) <= amount and (r.amount_max is None or amount <= r.amount_max)
         ]
-        rows = in_band or rows
+        if not in_band:  # a 5 crore FD got the rate for below 3 crore (review, 26 Dec 2026)
+            return ToolResult.refused(
+                ResultStatus.NOT_FOUND,
+                ReasonCode.NO_APPROVED_CONTENT,
+                data={
+                    "product": product,
+                    "note": f"The sheet has no rate for this amount. It covers: {rows[0].note}.",
+                },
+            )
+        rows = in_band
     return _answer(rows)
 
 

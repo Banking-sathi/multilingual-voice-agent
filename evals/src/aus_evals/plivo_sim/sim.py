@@ -64,6 +64,12 @@ async def caller_audio(text: str, api_key: str, voice: str = "shubh_enhi_banking
     return ulaw
 
 
+def garbled(ulaw: bytes) -> bytes:
+    """The same speech played backwards: the sound of a voice, with no words in it. (A low-pass
+    filter was not enough: Sarvam still understood it.)"""
+    return ulaw[::-1]
+
+
 async def transcribe(ulaw: bytes, api_key: str) -> str:
     if len(ulaw) < SAMPLE_RATE // 4:
         return ""
@@ -118,13 +124,15 @@ class PhoneSim:
         ]
         return await self._agent_turn(time.monotonic())
 
-    async def say(self, text: str) -> AgentTurn:
-        await self.say_part(text)
+    async def say(self, text: str, clearly: bool = True) -> AgentTurn:
+        await self.say_part(text, clearly)
         return await self._agent_turn(time.monotonic())
 
-    async def say_part(self, text: str) -> None:
+    async def say_part(self, text: str, clearly: bool = True) -> None:
         """The caller speaks and does not wait for a reply."""
         audio = await caller_audio(text, self.key)
+        if not clearly:
+            audio = garbled(audio)
         for i in range(0, len(audio), FRAME_BYTES):
             await self._outgoing.put(audio[i : i + FRAME_BYTES].ljust(FRAME_BYTES, b"\xff"))
         await self._outgoing.join()  # wait until the last frame has gone out
@@ -156,7 +164,8 @@ class PhoneSim:
         first: float | None = None
         while time.monotonic() - start < max_wait:
             await asyncio.sleep(0.1)
-            later = [t for t, _ in self._incoming if t >= since]
+            # An empty chunk only says that the agent dropped what it had queued.
+            later = [t for t, audio in self._incoming if t >= since and audio]
             if later:
                 first = first or later[0]
                 if time.monotonic() - later[-1] >= quiet:
