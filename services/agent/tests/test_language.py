@@ -484,6 +484,23 @@ def test_banking_words_in_english_do_not_move_a_hindi_call(said):
     assert t.current is R.ENGLISH
 
 
+def test_the_voice_follows_the_caller_line_by_line():
+    """Live call AU-20261226-005037: asked for in English, "₹199" was still read in Hindi."""
+    call = LanguageTracker()
+    spoken = []
+    for said in (
+        "क्या आप धीरे बोल सकते हैं?",
+        "अ क्या आप मुझे Altura के बारे में बताएंगे?",
+        "Can you tell in English?",
+        "Okay, thank you.",
+        "Can you tell me क्या आप मुझे Vetta एवं Finance के बारे में बताएंगे?",
+        "अह जीत, bye bye, thank you.",  # a Hindi goodbye, half misheard: still a Hindi call
+    ):
+        call.observe(said)
+        spoken.append(voice_code(call.current))
+    assert spoken == ["hi-IN", "hi-IN", "en-IN", "en-IN", "hi-IN", "hi-IN"]
+
+
 def test_can_you_not_speak_tamil_is_a_request():
     assert requested("Kya aap Tamil nahi bolte?") is R.TAMIL
     assert requested("मुझे English में बात नहीं करनी") is None

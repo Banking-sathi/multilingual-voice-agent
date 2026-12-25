@@ -418,9 +418,11 @@ class LanguageTracker:
                 spoken = set(re.findall(r"[a-z']+", transcript.lower()))
                 if not spoken & _ENGLISH_GRAMMAR:
                     return False
-            substantive = (
-                len(_WORD.findall(transcript)) >= 3 and len(content_words(transcript)) >= 2
-            )
+            said = content_words(transcript)
+            if detected is ReplyLanguage.ENGLISH:
+                # "अह जीत, bye bye, thank you": no English in it but a goodbye (26 Dec 2026).
+                said = [w for w in said if w.isascii()]
+            substantive = len(_WORD.findall(transcript)) >= 3 and len(said) >= 2
             if detected is None or not substantive:
                 return False
             new = detected
