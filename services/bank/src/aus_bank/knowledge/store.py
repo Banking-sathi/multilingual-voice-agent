@@ -69,6 +69,20 @@ PRODUCT_ALIASES: dict[str, tuple[str, ...]] = {
 }  # fmt: skip
 
 CARD_FEE = "Credit card annual fee"
+DEBIT_FEE = "Debit card annual fee"
+# What else the sheet says about one card, the most useful first. For a general question.
+MORE_ON_A_CARD = {
+    CARD_FEE: (
+        "Credit card foreign currency markup",
+        "Credit card finance charge",
+        "Credit card late payment fee",
+        "Credit card cash advance charge",
+        "Credit card overlimit charge",
+        "Credit card payment return charge",
+        "Credit card reward redemption fee",
+    ),
+    DEBIT_FEE: ("Debit card cross-currency markup", "Debit card replacement"),
+}
 
 # Asked for by name, but not in the bank's rate sheet. Without this, "tax saver fd" matched
 # "fd" and "home loan foreclosure" matched "home loan", so the caller got a real figure for the
@@ -285,6 +299,35 @@ class KnowledgeStore:
         """ "Vetta", "the Zenith one": a card known by its own name, without the word "credit"."""
         said = plain_name(text)
         return any(is_named(r.variant, said) for r in self.rows_for(CARD_FEE))
+
+    def card_named(self, text: str) -> str | None:
+        """The card named in the text. "Zenith+" and "Xcite Ace" are not "Zenith" and "Xcite"."""
+        said = plain_name(text)
+        names = {r.variant for p in MORE_ON_A_CARD for r in self.rows_for(p)}
+        return max((n for n in names if is_named(n, said)), key=len, default=None)
+
+    def one_credit_card(self, text: str) -> str | None:
+        """The credit card a text is about, when it names just one."""
+        said = plain_name(text)
+        named = {r.variant for r in self.rows_for(CARD_FEE) if is_named(r.variant, said)}
+        named = {
+            n for n in named if not any(n != o and plain_name(n) in plain_name(o) for o in named)
+        }
+        return named.pop() if len(named) == 1 else None
+
+    def more_on_a_card(self, product: str, variant: str) -> list[RateRow]:
+        """The card's other charges: its own row, else the "other cards" row, else the one for
+        all cards. A charge the sheet does not give for this card is left out."""
+        out = []
+        short = variant.removesuffix(" Debit Card")  # as the markup rows name it
+        for charge in MORE_ON_A_CARD[product]:
+            rows = self.rows_for(charge)
+            out += (
+                [r for r in rows if r.variant in (variant, short)]
+                or [r for r in rows if r.variant.startswith("Other ")]
+                or [r for r in rows if r.variant == "all"]
+            )[:1]
+        return out
 
     def rows_for(self, product: str) -> list[RateRow]:
         return [r for r in self.rates if r.product == product]

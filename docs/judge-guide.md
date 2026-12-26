@@ -15,6 +15,7 @@ To use your own phone, call **022 6998 1236**. Ask us to link your number to a t
 | Say | What to look for |
 | --- | --- |
 | "Ek saal ki FD par kitna byaj milta hai?" | The rate from AU Bank's sheet, for regular and senior customers |
+| "Tell me about the Vetta credit card." Then: "Yes, tell me more." | A short overview from AU Bank's sheet, then the next charges. Ask only for the annual fee and you get only that |
 | "Tell me the balance in both my accounts." | Verification first, then every account and the total |
 | "Was my salary credited? How much did I spend through UPI?" | A search across all savings accounts, with totals worked out by the bank |
 | "I lost my debit card." | A temporary block offered, a read-back, and nothing done until a clear yes |

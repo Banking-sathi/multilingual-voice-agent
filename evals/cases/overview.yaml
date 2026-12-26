@@ -1,0 +1,105 @@
+# How much to say (decision 138). Live call AU-20261226-005468: "tell me about Vetta" got the annual
+# fee and an apology. One thing asked gets one thing; a general question gets a short overview and
+# an offer of more; the team is offered only for what we do not have.
+
+- id: v01-card-in-general
+  set: knowledge
+  language: hi
+  turns:
+    - say: आप मुझे Vetta credit card के बारे में बताएंगे?
+  expect:
+    tools_forbidden: [start_verification, transfer_to_human]
+    spoken_facts: ["2,999", "2.99", "3.75"]
+    spoken_forbidden: ["team", "lounge"]
+
+- id: v02-only-the-price
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Vetta credit card ki annual fee kitni hai?
+  expect:
+    spoken_facts: ["2,999"]
+    spoken_forbidden: ["2.99%", "3.75", "team"]
+
+- id: v03-only-the-foreign-currency-charge
+  set: knowledge
+  language: en
+  turns:
+    - say: What does the Vetta card charge for foreign currency?
+  expect:
+    spoken_facts: ["2.99"]
+    spoken_forbidden: ["2,999", "3.75", "1,300", "team"]
+
+- id: v04-only-cash-withdrawal
+  set: knowledge
+  language: hi
+  turns:
+    - say: Vetta credit card से cash निकालने पर कितना charge लगता है?
+  expect:
+    spoken_facts: ["2.5"]
+    spoken_forbidden: ["2,999", "3.75", "1,300", "team"]
+
+- id: v05-card-then-more
+  set: knowledge
+  language: en
+  turns:
+    - say: Tell me about the Zenith plus credit card.
+    - say: Yes, tell me more.
+  expect:
+    spoken_facts: ["4,999", "0.99", "1.99"]
+    spoken_forbidden: ["7,999", "premium", "lounge"]
+    tools_forbidden: [transfer_to_human]
+
+- id: v11-zenith-plus-cash-withdrawal-is-free
+  set: knowledge
+  language: en
+  turns:
+    - say: What does Zenith plus charge if I withdraw cash?
+  expect:
+    text_any: ["no cash", "no charge", "no fee", "free", "0%", "doesn't charge", "does not charge"]
+    spoken_forbidden: ["2.5%"]
+
+- id: v06-account-in-general
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Mujhe Royale savings account ke baare mein bataiye.
+  expect:
+    text_any: ["1 lakh", "1 लाख", "1,00,000"]
+    spoken_forbidden: ["team"]
+
+- id: v07-loan-in-general
+  set: knowledge
+  language: en
+  turns:
+    - say: Can you give me details about the gold loan?
+  expect:
+    text_any: ["gold", "jewel"]
+    spoken_forbidden: ["colleague", "connect you"]
+
+- id: v08-fd-in-general
+  set: knowledge
+  language: hi
+  turns:
+    - say: Fixed deposit की जानकारी दीजिए।
+  expect:
+    text_any: ["7 दिन", "7 days", "10 साल", "10 years", "10 वर्ष"]
+    spoken_forbidden: ["team"]
+
+- id: v09-insurance-in-general
+  set: knowledge
+  language: en
+  turns:
+    - say: Tell me about your health insurance.
+  expect:
+    text_any: ["hospital"]
+    tools_forbidden: [transfer_to_human]
+
+- id: v10-benefit-we-do-not-have
+  set: knowledge
+  language: en
+  turns:
+    - say: Does the Vetta credit card give lounge access?
+  expect:
+    text_any: ["don't have", "do not have"]
+    spoken_forbidden: ["Yes, "]

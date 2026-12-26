@@ -126,6 +126,8 @@ Effective 2026-04-23. Every figure the phone agent quotes comes from this sheet.
 | Credit card foreign currency markup | ixigo AU | 0 % of the transaction | No markup |
 | Credit card late payment fee | all | 15 % of the total amount due | Minimum 10 rupees, maximum 1,300 rupees |
 | Credit card cash advance charge | all | 2.5 % of the cash withdrawn | Or 500 rupees, whichever is higher. No cash withdrawal fee on Zenith+ and Traverse |
+| Credit card cash advance charge | Zenith+ | 0 % of the cash withdrawn | No cash withdrawal fee on this card |
+| Credit card cash advance charge | AU Traverse | 0 % of the cash withdrawn | No cash withdrawal fee on this card |
 | Credit card overlimit charge | all | 2.5 % of the overlimit amount | Minimum 500 rupees |
 | Credit card payment return charge | all | 2 % of the total amount due | Or 500 rupees, whichever is higher; for a failed cheque, ECS, NACH or autopay |
 | Credit card EMI conversion | Xpress EMI | 1 % of the amount | Minimum 99 rupees plus GST |
