@@ -11,7 +11,7 @@ from pipecat.frames.frames import EndWorkerFrame, TTSSpeakFrame, VADUserStartedS
 
 from aus_agent.brain.agent import ONE_AT_A_TIME, is_readback
 from aus_agent.language import LanguageTracker, ReplyLanguage, has_more_to_say
-from aus_agent.safety.grounding import normalise
+from aus_agent.safety.grounding import Grounding, normalise
 from aus_agent.safety.redaction import redact
 from aus_agent.turn_state import TurnState
 from aus_agent.voice import call as call_module
@@ -100,6 +100,7 @@ def _caller(**state):
     call = SimpleNamespace(
         call_id="c1", state=TurnState(call_id="c1", **state), lang=LanguageTracker(HINDI),
         bank=SimpleNamespace(event=event), settings=None, slow=False, _abandoned=False,
+        guard=Grounding(),
         _spoken_this_turn=[normalise("The read-back")], _idle_count=0,
         _recoveries=0, _first_words=False,
         _language_moved=lambda before: None, flush_agent_turn=lambda: None,

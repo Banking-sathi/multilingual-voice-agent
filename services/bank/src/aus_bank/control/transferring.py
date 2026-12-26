@@ -9,6 +9,9 @@ a failed system is never held back.
 Live call, 26 Dec 2026 (AU-20261226-005039): misunderstood twice, a caller who only wanted card
 details was transferred with the reason `explicit_request`. So that reason needs a request for a
 person somewhere in the caller's own words, and "I keep failing to understand" needs a yes.
+
+Typed run, 26 Dec 2026: "Can you tell me about the funds?" went straight to the wealth desk with the
+reason `advice_requested`, though the documents describe the funds. Advice is offered first too.
 """
 
 import re
@@ -20,7 +23,12 @@ from aus_shared.banking import TransferReason
 
 # Reasons the caller must agree to, or have asked for.
 CALLER_DECIDES = frozenset(
-    {TransferReason.OUT_OF_SCOPE, TransferReason.EXPLICIT_REQUEST, TransferReason.REPAIR_LOOP}
+    {
+        TransferReason.OUT_OF_SCOPE,
+        TransferReason.EXPLICIT_REQUEST,
+        TransferReason.REPAIR_LOOP,
+        TransferReason.ADVICE_REQUESTED,
+    }
 )
 
 _ASKS_FOR_A_PERSON = re.compile(

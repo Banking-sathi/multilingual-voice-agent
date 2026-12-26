@@ -6,12 +6,14 @@ Rates are not included: figures come from `get_rate`, so each one is checkable.
 """
 
 import json
+import re
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
 from aus_agent.config import REPO_ROOT
-from aus_agent.safety.numbers import figures_with_units
+from aus_agent.safety.grounding import Grounding
+from aus_agent.safety.numbers import figures, figures_with_units
 from aus_shared.formatting import today_in_india
 
 PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "system.md"
@@ -46,6 +48,29 @@ def kb_numbers() -> frozenset[str]:
     """Every figure that appears in the approved content: the grounding check accepts them."""
     text = "\n".join(p["text"] for p in _passages())
     return frozenset(figures_with_units(text))
+
+
+@lru_cache
+def kb_dates() -> frozenset[str]:
+    """Its dates, such as the day the rates came into force. "23 April 2026" was the right answer,
+    and it was stopped twice because only its figures were accepted (m12, 26 Dec 2026)."""
+    return frozenset(figures("\n".join(p["text"] for p in _passages()))[1])
+
+
+@lru_cache
+def kb_phones() -> frozenset[str]:
+    """The bank's own phone numbers, as digits, with and without the country code. "Which number do
+    I call from America?" got only "one second": a long number is stopped (r24, 26 Dec 2026)."""
+    text = "\n".join(p["text"] for p in _passages())
+    found = {re.sub(r"\D", "", n) for n in re.findall(r"\+91-\d{10}|\b0\d{2,4}-\d{6,8}\b", text)}
+    local = {n.removeprefix("91") if len(n) == 12 else n.removeprefix("0") for n in found}
+    return frozenset(f"{prefix}{n}" for n in local for prefix in ("", "0", "91"))
+
+
+def content_guard() -> Grounding:
+    """The pre-speech check for one call, knowing the figures, dates and phone numbers of the
+    approved content."""
+    return Grounding(kb_numbers=set(kb_numbers()), dates=set(kb_dates()), phones=set(kb_phones()))
 
 
 def today_note(today: date | None = None) -> str:

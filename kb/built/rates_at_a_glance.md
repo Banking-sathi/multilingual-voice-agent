@@ -129,7 +129,7 @@ Effective 2026-04-23. Every figure the phone agent quotes comes from this sheet.
 | --- | --- | --- | --- |
 | Home loan | all | 22 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile. Loan amount 2 lakh to 500 lakh |
 | Loan against property | all | 22 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile. Loan amount 2 lakh to 100 lakh |
-| Personal loan | all | 30 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile |
+| Personal loan | all | 30 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile. The loans knowledge base says rates start from about 11% |
 | Consumer durable loan | all | 40 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile |
 | Two-wheeler loan | all | 28 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile. Same ceiling for new and used |
 | Three-wheeler loan | New | 25 % p.a. at most | The sheet gives the highest rate; the actual rate depends on the customer's profile |
@@ -211,15 +211,19 @@ Effective 2026-04-23. Every figure the phone agent quotes comes from this sheet.
 | Credit card duplicate statement | all | 100 INR per physical statement |  |
 | Credit card transfer charge | all | 199 INR | Plus GST |
 | Outstation cheque charge | Credit card payment | 25 INR per cheque |  |
-| Debit card annual fee | RuPay Classic | 349 INR per year | Plus 18% GST. The sheet also lists 200 rupees a year for Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan and Digital savings accounts, and free for Royale Savings, Ivy and BSBDA; it gives both |
-| Debit card annual fee | RuPay Platinum | 499 INR per year | Plus 18% GST. The sheet also lists 200 rupees a year for Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan and Digital savings accounts, and free for Royale Savings, Ivy and BSBDA; it gives both |
-| Debit card annual fee | Visa Gold | 349 INR per year | Plus 18% GST. Listed as AU Gold Debit Card. The sheet also lists 200 rupees a year for Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan and Digital savings accounts, and free for Royale Savings, Ivy and BSBDA; it gives both |
+| Debit card annual fee | RuPay Classic | 349 INR per year | Plus 18% GST. With a savings account the fee goes by the account |
+| Debit card annual fee | RuPay Platinum | 499 INR per year | Plus 18% GST. With a savings account the fee goes by the account |
+| Debit card annual fee | Visa Gold | 349 INR per year | Plus 18% GST. Listed as AU Gold Debit Card. With a savings account the fee goes by the account |
 | Debit card annual fee | Platinum Debit Card | 499 INR per year | Plus 18% GST. No fee for a Platinum Business Current Account |
-| Debit card annual fee | Royale Debit Card | 1399 INR per year | Plus 18% GST. 499 rupees for Royale Savings; no fee for Royale Chartered Accountant, Company Secretary, NRE, Salary and Current accounts. The sheet also lists 200 rupees a year for Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan and Digital savings accounts, and free for Royale Savings, Ivy and BSBDA; it gives both |
+| Debit card annual fee | Royale Debit Card | 1399 INR per year | Plus 18% GST. 499 rupees for Royale Savings; no fee for Royale Chartered Accountant, Company Secretary, NRE, Salary and Current accounts. Another line of the sheet says free for Royale Savings |
 | Debit card annual fee | Swipe and Save | 349 INR per year | Plus 18% GST. No fee for a Platinum Salary Account; for a Value Salary Account the first year is free |
 | Debit card annual fee | Ivy Debit Card | 0 INR per year |  |
 | Debit card annual fee | Eternity Debit Card | 0 INR per year |  |
 | Debit card replacement | all | 300 INR per card | Plus 18% GST. No fee for an Ivy account; 280 rupees for a Shakti account |
+| Debit card annual fee | with a Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan or Digital savings account | 200 INR per year | Plus 18% GST. The same to replace a lost or stolen card |
+| Debit card annual fee | with an Ivy or BSBDA savings account | 0 INR per year | Also free to replace a lost or stolen card. The sheet also says free for Royale Savings, and 499 rupees for the Royale Debit Card with it |
+| Debit card replacement | with a Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan or Digital savings account | 200 INR per card | Plus 18% GST |
+| Debit card replacement | with an Ivy or BSBDA savings account | 0 INR per card | Free for Royale Savings too |
 | Debit card cross-currency markup | Royale | 2.50 % of the transaction | Plus 18% GST. 1.50% for Royale Chartered Accountant and Royale Company Secretary accounts |
 | Debit card cross-currency markup | Eternity | 0.90 % of the transaction | Plus 18% GST |
 | Debit card cross-currency markup | Ivy | 0 % of the transaction |  |

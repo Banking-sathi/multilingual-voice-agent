@@ -577,7 +577,9 @@ def _transfer(reason: str, said: str, earlier: tuple[str, ...] = ()):
     return asyncio.run(transfer_to_human(ctx, args))
 
 
-@pytest.mark.parametrize("reason", ["explicit_request", "repair_loop_exceeded", "out_of_scope"])
+@pytest.mark.parametrize(
+    "reason", ["explicit_request", "repair_loop_exceeded", "out_of_scope", "advice_requested"]
+)
 def test_nobody_is_transferred_who_did_not_ask(reason):
     """Live call AU-20261226-005039: misunderstood twice, then transferred, and the record said
     the caller had asked for it."""
@@ -585,9 +587,16 @@ def test_nobody_is_transferred_who_did_not_ask(reason):
     assert (result.status.value, result.reason.value) == ("denied", "OFFER_FIRST")
 
 
+def test_a_question_about_funds_is_not_a_request_for_the_wealth_desk():
+    """r18, 26 Dec 2026: the caller was transferred, and we have the answer ourselves."""
+    result = _transfer("advice_requested", "Can you tell me about the funds and all?")
+    assert (result.status.value, result.reason.value) == ("denied", "OFFER_FIRST")
+
+
 @pytest.mark.parametrize(
     ("reason", "said", "earlier"),
     [
+        ("advice_requested", "हाँ, जोड़ दीजिए", ()),
         ("explicit_request", "मुझे किसी से बात करनी है", ()),
         ("explicit_request", "I want your supervisor", ()),
         ("explicit_request", "किसी और को बुलाइए", ()),

@@ -9,8 +9,8 @@ An unsecured loan for travel, weddings, education, home expenses, home renovatio
 - Loan amount: up to ₹15 lakh.
 - Tenure: 12 to 60 months (5 years).
 - Interest rate: starts from approximately 11% onwards (as indicated in the EMI calculator).
-- Eligibility: Indian resident; minimum age 21 years at application; maximum age 65 years at loan maturity.
-- The bank advises a good credit score (typically 750+ recommended).
+- Eligibility: Indian resident; at least 21 years old at application, and at most 65 when the loan ends. Add the years of the loan to the caller's age: at 62, the longest is 3 years, so 5 years is a no.
+- Before borrowing, the bank advises: check your repayment capacity, keep a good credit score (typically 750+ recommended), count the processing fee and foreclosure charges as well as the interest rate, and choose a tenure that balances the EMI and the total interest.
 - Disbursal: credited directly to the customer's account.
 - Existing customers may get pre-approved offers with special rates and faster processing.
 - Preferential interest rates for Royale customers; reduced processing fees for AU Royale and IVY customers.
@@ -37,6 +37,8 @@ Products:
 
 Purposes covered also include Loan Against Property and Commercial Property Purchase.
 
+- Loan amount: home loan from ₹2 lakh to ₹5 crore; loan against property from ₹2 lakh to ₹1 crore (as in the bank's rate sheet).
+
 - Tax benefits on eligible home loan repayments, as per applicable tax laws.
 - Loan options with minimal or no income proof for eligible customer segments.
 - A co-applicant can be added where appropriate; women may receive preferential rates in certain cases.
@@ -45,8 +47,10 @@ Purposes covered also include Loan Against Property and Commercial Property Purc
 ## AU Home Loan repayment and how to apply
 
 - Repayment modes: Standing Instructions (SI), NACH, post-dated cheques (PDC), electronic banking remittances and other approved methods.
-- Repayment is primarily by EMI. Customised structures may be considered at the bank's discretion. Balloon repayment and step-up structures are generally not offered.
+- Repayment is primarily by EMI. A customised structure may be considered at the bank's discretion.
+- Can the EMI rise every year (step-up), or the last payment be a large one (balloon)? No, AU Bank does not generally offer either.
 - How to apply: on the AU Bank website or at the nearest AU Bank branch. Submit the application and required documents; after verification and approval the loan is sanctioned and disbursed.
+- Before taking a home loan, the bank advises: check what EMI you can afford before you choose the tenure, read all fees and foreclosure charges, keep a healthy credit history, avoid many loan applications in a short time, avoid major job changes during repayment, consider loan insurance for the family, and add a co-applicant where it helps.
 
 ## AU Vehicle Loan
 
@@ -57,6 +61,7 @@ Products: Car Loan, Two-Wheeler Loan, Commercial Vehicle Loan, Tractor Loan and 
 - Finance is available even with limited or no prior credit history.
 - Existing customers and their referrals may get preferential interest rates, relaxed documentation, better fee structures and, in some cases, higher loan eligibility.
 - Service support till 6 PM. 400+ branches. Online loan management. Multiple payment modes.
+- Before taking a vehicle loan, the bank advises: compare the vehicle's features and resale value, fix the down payment in advance, count fuel and maintenance along with the EMI, check all charges including prepayment and foreclosure, and read the loan agreement.
 - On loan closure: a No Objection Certificate (NOC) addressed to the RTO and an insurance endorsement cancellation letter for the vehicle insurer.
 
 ## AU Loan Against Vehicle
@@ -82,7 +87,7 @@ A secured business loan for growth, expansion, working capital, technology upgra
 - Registered and unregistered businesses and first-time borrowers are eligible.
 - Balance transfer and top-up are available to existing borrowers.
 - Documents: loan application form, KYC documents, income documents, bank statements.
-- Flexible repayment to suit business cash flows.
+- Flexible repayment to suit business cash flows. Loans are assessed and approved locally; present in small towns, villages and semi-urban markets.
 
 ## AU Working Capital Loans: Cash Credit and Overdraft
 
@@ -119,7 +124,7 @@ A loan against pledged gold jewellery, for personal, business or emergency needs
 - Loan amount: from ₹20,000. Up to 84% of the value of eligible gold ornaments (loan-to-value, LTV), subject to product and regulatory guidelines.
 - Tenure: typically 6 to 36 months.
 - Interest rates are generally lower than unsecured loans, as the loan is secured against gold.
-- Eligibility: Resident Indian; age 18 to 70 years; steady source of income; owns the gold jewellery pledged; gold purity 18 to 22 carats.
+- Eligibility: Resident Indian; age 18 to 70 years; steady source of income; owns the gold jewellery pledged; gold purity 18 to 22 carats only, so not 24 carat.
 - For loans up to ₹10 lakh, income proof or bank statements may not be required.
 - The amount depends on gold purity, net weight after removing stones or non-gold material, the valuation method, the LTV ratio, RBI guidelines and bank policy.
 - The document's example uses an LTV of 75%: net weight 100 gm, gold rate ₹10,000 per gm, loan eligibility ₹7,50,000.
@@ -127,7 +132,7 @@ A loan against pledged gold jewellery, for personal, business or emergency needs
 
 ## AU Gold Loan fees, documents and how to apply
 
-- Processing fee: up to ₹750.
+- Processing fee: on the rate sheet (`get_rate`), with a note on this document's other figure.
 - Foreclosure charges (within 90 days): 1.5% of the loan amount.
 - Stamp duty: as per state law. GST and other taxes: applicable.
 - Documents: identity proof (Aadhaar, passport, voter ID, driving licence, etc.), address proof, PAN card and any additional documents the bank requests.

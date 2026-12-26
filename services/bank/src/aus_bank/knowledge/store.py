@@ -8,13 +8,14 @@
 import csv
 import json
 import re
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
 from aus_bank.config import REPO_ROOT
-from aus_shared.formatting import ascii_digits
+from aus_shared.formatting import ascii_digits, format_inr
 
 KB_BUILT = REPO_ROOT / "kb" / "built"
 
@@ -22,7 +23,7 @@ KB_BUILT = REPO_ROOT / "kb" / "built"
 # "tax saver fd" is not read as "fd".
 PRODUCT_ALIASES: dict[str, tuple[str, ...]] = {
     "Fixed deposit": ("fixed deposit", "fd", "term deposit", "सावधि जमा", "एफडी", "sawadhi"),
-    "Non-callable fixed deposit": ("non-callable", "non callable", "non callable fd"),
+    "Non-callable fixed deposit": ("non-callable", "non callable", "noncallable"),
     "NRI fixed deposit": ("nri deposit", "nre deposit", "nro deposit", "nri term deposit"),
     "FCNR deposit": ("fcnr", "foreign currency deposit", "एफसीएनआर"),
     "Savings account": ("savings account", "savings", "saving account", "bachat", "बचत खाता"),
@@ -30,7 +31,7 @@ PRODUCT_ALIASES: dict[str, tuple[str, ...]] = {
                         "monthly balance", "balance maintain", "न्यूनतम"),
     "Home loan": ("home loan", "housing loan", "ghar", "होम लोन"),
     "Loan against property": ("loan against property", "property loan", "lap"),
-    "Car loan": ("car loan", "car"),
+    "Car loan": ("car loan", "car", "auto loan", "four-wheeler", "four wheeler"),
     "Two-wheeler loan": ("two-wheeler", "two wheeler", "bike loan", "scooter"),
     "Three-wheeler loan": ("three-wheeler", "three wheeler", "auto rickshaw"),
     "Tractor loan": ("tractor", "farm equipment"),
@@ -44,7 +45,8 @@ PRODUCT_ALIASES: dict[str, tuple[str, ...]] = {
     "Commercial banking loan": ("commercial banking", "agri banking", "business banking",
                                 "nbfc", "real estate"),
     "Loan processing fee": ("processing fee", "processing fees", "processing charge"),
-    "Xpress Loan or SmartLoan on a credit card": ("xpress loan", "smartloan", "smart loan"),
+    "Xpress Loan or SmartLoan on a credit card": ("xpress loan", "smartloan", "smart loan",
+                                                  "loan on credit card", "credit card loan"),
     "Debit card annual fee": ("debit card annual fee", "debit card fee", "debit card charge",
                               "debit card"),
     "Debit card replacement": ("card replacement", "replacement card", "new card fee"),
@@ -58,26 +60,49 @@ PRODUCT_ALIASES: dict[str, tuple[str, ...]] = {
     "Credit card late payment fee": ("late payment", "late fee"),
     "Credit card cash advance charge": ("cash advance", "cash withdrawal",
                                        "credit card cash withdrawal"),
-    "Credit card overlimit charge": ("overlimit", "over limit"),
+    "Credit card overlimit charge": ("overlimit", "over limit", "over-limit"),
     "Credit card payment return charge": ("payment return", "autopay failure", "nach return"),
     "Credit card EMI conversion": ("emi conversion", "convert to emi", "xpress emi",
                                    "instant emi"),
-    "Credit card reward redemption fee": ("reward redemption", "redemption fee"),
+    "Credit card reward redemption fee": ("reward redemption", "redemption", "redeem", "redeeming"),
     "Credit card duplicate statement": ("duplicate statement", "statement copy"),
     "Credit card transfer charge": ("card transfer",),
-    "Outstation cheque charge": ("outstation cheque", "outstation check"),
+    "Outstation cheque charge": (
+        "outstation cheque", "outstation check", "outstation cheque processing",
+    ),
     "NEFT transfer": ("neft",),
     "RTGS transfer": ("rtgs",),
     "IMPS transfer": ("imps",),
-    "Cheque book": ("cheque book", "check book"),
-    "Cheque return charge": ("cheque return", "cheque bounce", "bounced cheque"),
-    "Duplicate no dues certificate": ("no dues certificate", "noc"),
-    "Demand draft cancellation": ("demand draft", "draft"),
+    "Cheque book": ("cheque book", "check book", "chequebook", "checkbook"),
+    "Cheque return charge": ("cheque return", "cheque bounce", "bounced cheque", "check bounce",
+                             "returned cheque", "dishonour", "dishonoured", "bounce"),
+    "Duplicate no dues certificate": ("no dues certificate", "no dues", "noc"),
+    "Demand draft cancellation": ("demand draft", "draft", "dd"),
     "Locker annual rent": ("locker rent", "locker", "safe deposit"),
 }  # fmt: skip
 
 CARD_FEE = "Credit card annual fee"
 DEBIT_FEE = "Debit card annual fee"
+NEW_DEBIT_CARD = "Debit card replacement"
+LOAN_FEE = "Loan processing fee"
+XPRESS = "Xpress Loan or SmartLoan on a credit card"
+PAYMENT_RETURN = "Credit card payment return charge"
+# Names of the card, not of a charge. A charge beats the card it is on, and a card beats the account
+# or loan beside it. By length alone, "credit card overlimit fee" got the annual fee and "savings
+# account cheque bounce charge" the savings interest (26 Dec 2026).
+_ONLY_THE_CARD = {"credit card", "credit card fee", "debit card", "debit card fee",
+                  "debit card charge"}  # fmt: skip
+# Words that name a debit card's charge only when a debit card is spoken of.
+_OF_A_DEBIT_CARD: dict[str, tuple[str, ...]] = {
+    "Debit card cross-currency markup": ("foreign", "foreign currency", "forex", "markup",
+                                         "international", "abroad", "overseas"),
+    "Debit card replacement": ("replacement", "replace", "new", "duplicate", "reissue", "lost",
+                               "stolen", "नया", "naya"),
+}  # fmt: skip
+_OVER_THE_LIMIT = re.compile(
+    r"\b(?:exceed\w*|cross\w*|beyond|above|over|more than)\b[\w\s-]{0,24}\blimit\b"
+    r"|\blimit\b[\w\s]{0,10}\b(?:exceed\w*|cross\w*)",
+)
 # What else the sheet says about one card, the most useful first. For a general question.
 MORE_ON_A_CARD = {
     CARD_FEE: (
@@ -97,10 +122,59 @@ MORE_ON_A_CARD = {
 # wrong thing. No match means the agent answers from the documents or says it does not know.
 NOT_IN_SHEET = re.compile(
     r"tax[\s-]*sav|80\s*c\b|recurring|\brd\b|आवर्ती|foreclos|pre[\s-]?pay|pre[\s-]?clos|part[\s-]pay"
-    r"|premature|break(ing)? (the |my )?(fd|deposit)"
+    r"|premature|break(ing)? (the |my )?(fd|deposit)|समय से पहले|तोड़"
     # Review, 26 Dec 2026: "car insurance" got the car loan rate.
-    r"|insurance|bima\b|बीमा|इंश्योरेंस|इन्शुरन्स",
+    r"|insurance|bima\b|बीमा|इंश्योरेंस|इन्शुरन्स"
+    # 26 Dec 2026: the loan against a car is not the car loan, an overdraft is not the business
+    # loan, and the sheet's replacement fee is for debit cards.
+    r"|loan against (?:a |an |my |the )?(?:car|vehicle|tractor|commercial|construction)|overdraft"
+    r"|cash credit|working capital|lease rental|\bterm loan"
+    # "TDS on FD interest" was asked for the tenure (l4, 26 Dec 2026).
+    r"|\btds\b|टीडीएस|\btax (?:on|deduct)|interest tax|income[\s-]tax|taxable"
+    r"|minimum (?:deposit|amount|instal+ment|investment)"
+    # Which account gives a discount on the locker rent: the rents were read out (d01).
+    r"|\bdiscounts?\b|\bconcession|डिस्काउंट|छूट"
+    # Charges other banks list and AU Bank's papers do not. "Vetta" + "rent payment fee" got the
+    # annual fee, "home loan legal charges" the interest rate (26 Dec 2026).
+    r"|\bpin\b|hotlist|\b(?:atm|transaction|payment)s? declin|\bfuel\b|railway|\bwallet|utility"
+    r"|\b(?:rent|education|tuition) (?:fee )?pay|add[\s-]?on card|supplementary|\bupgrad"
+    r"|(?<!loan )balance transfer|limit (?:increase|enhance)|valuation|\blegal (?:fee|charge)"
+    r"|stamp duty|loan (?:statement|cancel)|\bkeys? (?:loss|lost|replac|missing)|break[\s-]?open"
+    r"|\b(?:lost|loss of|new|duplicate|replac\w*) (?:the |a |my )?(?:locker )?keys?\b|locker break",
     re.IGNORECASE,
+)
+# A loan paid late: the loans document has its overdue interest. The sheet's late fee and cheque
+# bounce charge are other things.
+_LATE = r"\b(?:late|overdue|penal\w*|bounc\w*|miss\w*|delay\w*|default\w*)\b"
+_LATE_LOAN = re.compile(rf"\b(?:loans?|emi)\b.*{_LATE}|{_LATE}.*\b(?:loans?|emi)\b", re.IGNORECASE)
+# Words of a question about such a term -> words of the line that gives it.
+_IN_THE_DOCUMENTS = (
+    (r"foreclos\w*|pre[\s-]?(?:pay|clos)\w*|part[\s-]pay\w*", r"foreclos|prepay"),
+    (_LATE, r"overdue|penal"),
+    (r"minimum (?:deposit|amount|instal+ment|investment)", r"minimum|\bfrom (?:₹|as low)"),
+)
+_AUTO_DEBIT = re.compile(r"auto[\s-]?debit", re.IGNORECASE)
+_PAYMENT_FAILED = re.compile(
+    r"bounc|dishonou?r|\breturn|\bfail|auto[\s-]?(?:pay|debit)|\bnach\b|\becs\b", re.IGNORECASE
+)
+# The processing fee rows are worded "Car loan (used)", which nobody says.
+_FEE_ROW = {
+    "Business loan": "Unsecured business loan",
+    "Commercial banking loan": "Commercial banking",
+}
+_FEE_WORDS = re.compile(r"\bprocessing\b|\bfees?\b|\bcharges?\b", re.IGNORECASE)
+_USED = re.compile(
+    r"\bused\b|\bold\b|second[\s-]?hand|pre[\s-]?owned|puran[aie]|पुरान", re.IGNORECASE
+)
+_BRAND_NEW = re.compile(r"\bnew\b|\bnay[aie]\b|नई|नए|नया|नयी", re.IGNORECASE)
+_NEW_CARD = re.compile(r"replac|re-?issue|duplicate(?! statement)", re.IGNORECASE)
+_CASH_OUT = re.compile(r"\bcash\b|withdraw|कैश", re.IGNORECASE)
+_FROM_AN_ACCOUNT = re.compile(
+    r"\batm\b|एटीएम|other bank|\bbranch|\bdebit\b|\bsavings?\b", re.IGNORECASE
+)
+_BALANCE_IN_THE_DOCUMENTS = (
+    "Current accounts",
+    "AU Royale Savings Account for Company Secretaries",
 )
 # Said of a non-resident. The sheet has its own deposit rates for them; of the other figures, only
 # these are theirs too. "NRI home loan" must not get the resident rate.
@@ -111,7 +185,7 @@ FOR_NRIS = {
     "Debit card annual fee", "Debit card cross-currency markup", "Debit card replacement",
 }  # fmt: skip
 # {"product": "home loan", "variant": "processing fee"}: the variant is what is being asked.
-ASKED_AS_VARIANT = {"Loan processing fee", "Minimum balance"}
+ASKED_AS_VARIANT = {LOAN_FEE, "Minimum balance"}
 # "All other AU retail cards: 3.75%". These two are for companies, by their names.
 NOT_RETAIL_CARDS = {"Corporate", "AU Purchase"}
 SHEET_PRE_CLOSURE = re.compile(r"xpress loan|smart\s?loan", re.IGNORECASE)  # the one it does give
@@ -127,7 +201,7 @@ MISHEARD = {
     "लिट": "lit", "इक्सिगो": "ixigo", "ixxigo": "ixigo", "magnify": "magnifi",
     "excite": "xcite", "exite": "xcite", "एक्साइट": "xcite", "cosmo": "kosmo", "कॉस्मो": "kosmo",
     "कोस्मो": "kosmo", "travers": "traverse", "instapay": "insta pay",
-    "royal": "royale", "royel": "royale", "रॉयल": "royale",
+    "royal": "royale", "royel": "royale", "रॉयल": "royale", "iv": "ivy",
     # The two card names in the provided customer data.
     "lakshya": "laksya", "laksh": "laksya", "lakshay": "laksya", "लक्ष्य": "laksya",
     "anant": "ananta", "anantha": "ananta", "ananth": "ananta", "अनंत": "ananta",
@@ -155,6 +229,23 @@ SENIOR = re.compile(r"senior|वरिष्ठ|varishth|60\+|buzurg|बुज�
 
 
 _CASHBACK_CARD = re.compile(r"\bbusiness cash\s?back\b", re.IGNORECASE)  # not a business loan
+
+
+# Accounts the rate sheet names and no document describes. Only their minimum balance is known.
+ONLY_ON_THE_SHEET = ("Ivy", "Eternity", "Student", "AU Lite", "Royale World", "Government Banking")
+WITH_AN_ACCOUNT = "with "  # how a debit card row starts whose fee goes by the account
+
+
+def debit_rows_named(variants: Iterable[str], said: str) -> list[str]:
+    """The debit card row a text means when it names no card: "Digital savings account debit card"
+    is on the row for that account, "Royale savings account debit card" is the Royale card."""
+    by_account = {
+        v: re.split(r", | or ", re.sub(r"^with an? | savings account$", "", v))
+        for v in variants
+        if v.startswith(WITH_AN_ACCOUNT)
+    }
+    cards = [v for v in variants if is_named(v.removesuffix(" Debit Card"), said)]
+    return cards or [v for v, names in by_account.items() if any(is_named(n, said) for n in names)]
 
 
 def is_named(variant: str, said: str) -> bool:
@@ -189,6 +280,18 @@ class RateRow:
     unit: str
     effective_date: str
     note: str
+
+    @property
+    def shown(self) -> tuple[str, str]:
+        """The figure ready to be said, and what it is of: ("1%", "of the amount"). Given "1" and
+        "% of the amount", the LLM said "₹1" (e12, 26 Dec 2026)."""
+        if self.value_min == self.value_max == 0:
+            return "no minimum balance" if self.product == "Minimum balance" else "no charge", ""
+        ends = dict.fromkeys((self.value_min, self.value_max))
+        if self.unit.startswith("%"):
+            of = self.unit[1:].strip().replace("p.a.", "per year")
+            return " to ".join(f"{v}%" for v in ends), of
+        return " to ".join(map(format_inr, ends)), self.unit.removeprefix("INR").strip()
 
 
 @dataclass(frozen=True)
@@ -274,18 +377,39 @@ def tenure_words() -> frozenset[str]:
     return frozenset(units.split()) | {w for n in _NUMBER_WORDS for w in re.split(r"[ -]", n)}
 
 
+_TIMES = {"lakh": 1e5, "lac": 1e5, "लाख": 1e5, "crore": 1e7, "cr": 1e7, "करोड": 1e7,
+          "hazaar": 1e3, "hazar": 1e3, "thousand": 1e3, "k": 1e3, "हजार": 1e3}  # fmt: skip
+_AMOUNT = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(lakh|lac|लाख|crore|cr|करोड|hazaar|hazar|thousand|k\b|हजार)?"
+)
+
+
+def _plain_amount(text: str) -> str:
+    """Without commas, the rupee sign and the dot under a letter, which is not always written."""
+    text = unicodedata.normalize("NFC", ascii_digits(text).lower())
+    return re.sub("[,₹\u093c]", "", text)
+
+
 def parse_amount(text: str) -> int | None:
     """'500000', '5 lakh', '2 crore', '50 hazaar', '₹1,50,000' -> rupees."""
-    t = text.lower().replace(",", "").replace("₹", "")
-    m = re.search(
-        r"(\d+(?:\.\d+)?)\s*(lakh|lac|लाख|crore|cr|करोड़|hazaar|hazar|thousand|k\b|हज़ार)?", t
-    )
-    if not m:
-        return None
-    n = float(m.group(1))
-    mult = {"lakh": 1e5, "lac": 1e5, "लाख": 1e5, "crore": 1e7, "cr": 1e7, "करोड़": 1e7,
-            "hazaar": 1e3, "hazar": 1e3, "thousand": 1e3, "k": 1e3, "हज़ार": 1e3}  # fmt: skip
-    return round(n * mult.get(m.group(2) or "", 1))
+    m = _AMOUNT.search(_plain_amount(text))
+    return round(float(m[1]) * _TIMES.get(m[2] or "", 1)) if m else None
+
+
+def amount_asked(passed: str, heard: str | None) -> int | None:
+    """The amount the LLM passed on, with its zeros checked against the caller's own words: for
+    "₹150 crore" it once looked up ₹15 crore (o3, 26 Dec 2026)."""
+    amount = parse_amount(passed)
+    said = {
+        round(float(m[1]) * _TIMES.get(m[2] or "", 1))
+        for m in _AMOUNT.finditer(_plain_amount(heard or ""))
+        if m[2] or float(m[1]) >= 1000
+    }
+    if amount and len(said) == 1:
+        (one,) = said
+        if str(one).rstrip("0") == str(amount).rstrip("0"):
+            return one
+    return amount
 
 
 def _months(days: int) -> int | None:
@@ -312,10 +436,42 @@ def tenure_label(r: RateRow) -> str:
     return f"{start} to {top} months" if top else f"{start} to {high} days"
 
 
+def tenure_ends(labels: list[str]) -> str:
+    """The shortest and the longest of these bands: "from 7 days to 10 years"."""
+    first, last = (re.split(r",? up to | to ", label) for label in (labels[0], labels[-1]))
+
+    def in_years(m: re.Match[str]) -> str:
+        months = int(m[1])
+        return m[0] if months < 24 or months % 12 else f"{months // 12} years"
+
+    return re.sub(r"(\d+) months", in_years, f"from {first[0]} to {last[-1]}")
+
+
+def _subject(section: str) -> str:
+    """What a passage is about: "AU Gold Loan fees, documents and how to apply" -> "gold loan"."""
+    name = section.lower().removeprefix("au ")
+    return re.sub(r"s?(?: (?:fees|documents|repayment|and how)\b.*)?$", "", name)
+
+
+# For a price that only a document states: which passages, and the words that say nothing there.
+_PRODUCT_DOCUMENTS = ("assets", "casa_td", "mf_insurance_3in1")
+_NOT_A_NAME = {"au", "account", "accounts", "savings", "program", "opening", "card"}
+_PRICE_WORDS = {"charge", "charges", "fee", "fees", "cost", "price", "rate", "rates", "interest",
+                "amount", "annual", "minimum", "balance", "debit", "credit"}  # fmt: skip
+_NO_TOPIC = (_NOT_A_NAME | _PRICE_WORDS) - {"opening"}
+_STATES_A_PRICE = re.compile(r"\bfree\b|\bzero\b|\bnil\b|no charge|(?:charge|fee|cost)\D*\d", re.I)
+
+
+def _words(text: str) -> set[str]:
+    text = re.sub(r"\b(?:3|three)[ -]?in[ -]?(?:1|one)\b", "3in1", text.lower())
+    return {w for w in re.findall(r"\w+", text) if w not in STOPWORDS}
+
+
 class KnowledgeStore:
     def __init__(self, built_dir: Path = KB_BUILT) -> None:
         self.built_dir = built_dir
         self.rates: list[RateRow] = []
+        self.things: set[str] = set()  # accounts, deposits and loans: what a charge is on
         self.passages: list[Passage] = []
         self.glossary: dict[str, str] = {}
 
@@ -328,6 +484,7 @@ class KnowledgeStore:
                         Decimal(r["value_max"]), r["unit"], r["effective_date"], r["note"])
                 for r in csv.DictReader(f)
             ]  # fmt: skip
+        self.things = {r.product for r in self.rates if r.category.endswith("_interest")}
         with (self.built_dir / "passages.jsonl").open(encoding="utf-8") as f:
             self.passages = [Passage(**json.loads(line)) for line in f if line.strip()]
         with (self.built_dir / "glossary.csv").open(encoding="utf-8", newline="") as f:
@@ -337,17 +494,122 @@ class KnowledgeStore:
         return self
 
     # --- rates -----------------------------------------------------------------
+    def leaves_out(self, text: str) -> bool:
+        """The sheet does not have it. The loans and accounts documents may."""
+        if SHEET_PRE_CLOSURE.search(text):
+            return False
+        if _LATE_LOAN.search(text) and not self._of_a_credit_card(text):
+            return True
+        return bool(NOT_IN_SHEET.search(text))
+
+    def lines_on(self, text: str) -> list[str]:
+        """The lines of the bank's documents that give a term the sheet leaves out, for the
+        product named: "Foreclosure charges (within 90 days): 1.5% of the loan amount."."""
+        t = re.sub(r"\bfds?\b|एफडी", "fixed deposit", text.lower())
+        t = re.sub(r"\brds?\b", "recurring deposit", t)
+        for asked, words in _IN_THE_DOCUMENTS:
+            if re.search(asked, t, re.IGNORECASE):
+                return [
+                    line.removeprefix("- ")
+                    for p in self.passages
+                    if _subject(p.section) in t
+                    for line in p.text.splitlines()[1:]
+                    if re.search(words, line, re.IGNORECASE)
+                    and re.search(r"\d|\bnil\b|not allowed", line)
+                ]
+        return []
+
+    def prices_in_the_document(self, asked: str) -> list[str]:
+        """What a product's own document says a thing costs, when the sheet is silent: "can be
+        opened free of cost" for the 3-in-1 account. The line must be on what was asked."""
+        words = _words(asked)
+        found = []
+        for p in self.passages:
+            name = _words(_subject(p.section)) - _NOT_A_NAME
+            on = {w[:4] for w in words - name - _NO_TOPIC}
+            if p.document not in _PRODUCT_DOCUMENTS or not name or not name <= words or not on:
+                continue
+            found += [
+                line.removeprefix("- ")
+                for line in p.text.splitlines()[1:]
+                if _STATES_A_PRICE.search(line) and on & {w[:4] for w in _words(line)}
+            ]
+        return found
+
+    def business_balances(self) -> list[str]:
+        """The minimum balances that only the documents give: the current accounts, and Royale for
+        Company Secretaries."""
+        return [
+            f"{p.section}: {line.removeprefix('- ')}"
+            for p in self.passages
+            if p.section in _BALANCE_IN_THE_DOCUMENTS
+            for line in p.text.splitlines()[1:]
+            if re.search(r"\bbalance\b", line, re.IGNORECASE)
+        ]
+
+    def debit_card_of(self, text: str) -> list[str]:
+        """What an account's own document says its debit card costs. The sheet leaves out Vikaas
+        (₹200) and Aarambh (free)."""
+        said = plain_name(text)
+        return [
+            line.removeprefix("- ")
+            for p in self.passages
+            if p.section.endswith("Savings Account")
+            and is_named(_subject(p.section).removesuffix(" savings account"), said)
+            for line in p.text.splitlines()[1:]
+            if re.search(r"debit card", line, re.IGNORECASE)
+            and re.search(r"₹|\bfree\b", line, re.I)
+        ]
+
+    def cash_from_an_account(self, text: str) -> bool:
+        """Cash from an ATM, with no credit card in the question. The sheet has no such charge."""
+        named = self._of_a_credit_card(text) or re.search(r"क्रेडिट", text)
+        return bool(_CASH_OUT.search(text) and _FROM_AN_ACCOUNT.search(text) and not named)
+
+    def _of_a_credit_card(self, text: str) -> bool:
+        return "credit card" in text.lower() or self.names_a_credit_card(text)
+
     def match_product(self, text: str) -> str | None:
-        t = _CASHBACK_CARD.sub(" ", f" {text.lower()} ")
-        if NOT_IN_SHEET.search(t) and not SHEET_PRE_CLOSURE.search(t):
+        t = _OVER_THE_LIMIT.sub(" overlimit ", _CASHBACK_CARD.sub(" ", f" {text.lower()} "))
+        if SHEET_PRE_CLOSURE.search(t):
+            return XPRESS
+        if self.leaves_out(t):
             return None
-        best, best_len = None, 0
+        debit = "debit" in _AUTO_DEBIT.sub(" ", t)
+        credit = self._of_a_credit_card(text)
+        if credit and not debit and _PAYMENT_FAILED.search(t):
+            return PAYMENT_RETURN
+        if self.new_credit_card(t):
+            return None
+        if self.cash_from_an_account(t):
+            return None
+        other = "Credit card" if debit and not credit else "Debit card" if credit else "none"
+        found = []  # (start, end, what it names, product)
         for product, aliases in PRODUCT_ALIASES.items():
-            for alias in (product.lower(), *aliases):
-                pattern = rf"(?<![\w]){re.escape(alias)}(?![\w])"
-                if len(alias) > best_len and re.search(pattern, t):
-                    best, best_len = product, len(alias)
-        return best
+            if product.startswith(other) and not (debit and credit):
+                continue
+            more = _OF_A_DEBIT_CARD.get(product, ()) if debit else ()
+            for alias in (product.lower(), *aliases, *more):
+                names = 1 if alias in _ONLY_THE_CARD else 0 if product in self.things else 2
+                # "credit cards", "lockers", "fixed deposits": the same thing (26 Dec 2026).
+                for m in re.finditer(rf"(?<!\w){re.escape(alias)}(?:e?s)?(?!\w)", t):
+                    found.append((m.start(), m.start() + len(alias), names, product))
+        # "Foreign currency deposit" is not about the foreign currency charge inside it.
+        found = [
+            f
+            for f in found
+            if not any(o[0] <= f[0] and f[1] <= o[1] and o[1] - o[0] > f[1] - f[0] for o in found)
+        ]
+        best = max(found, key=lambda f: (f[2], f[1] - f[0]), default=None)
+        return best[3] if best else None
+
+    def new_credit_card(self, text: str) -> bool:
+        """What it costs to have a credit card made again: the sheet has that for debit cards."""
+        return bool(
+            _NEW_CARD.search(text)
+            and self._of_a_credit_card(text)
+            and not re.search(r"\bdebit\b|statement", _AUTO_DEBIT.sub(" ", text), re.IGNORECASE)
+        )
 
     def names_a_credit_card(self, text: str) -> bool:
         """ "Vetta", "the Zenith one": a card known by its own name, without the word "credit"."""
@@ -401,6 +663,18 @@ class KnowledgeStore:
 
     def rows_for(self, product: str) -> list[RateRow]:
         return [r for r in self.rates if r.product == product]
+
+    def processing_fees(self, text: str) -> list[RateRow] | None:
+        """The processing fee of the loan named in a text; None when it names no loan. "Used car
+        loan" was asked back as "do you mean Car loan (used)?" (o29, 26 Dec 2026)."""
+        if (loan := self.match_product(_FEE_WORDS.sub(" ", text))) is None:
+            return None
+        name = _FEE_ROW.get(loan, loan).lower()
+        rows = [r for r in self.rows_for(LOAN_FEE) if r.variant.lower().startswith(name)]
+        for kind, said in (("(used)", _USED), ("(new)", _BRAND_NEW)):
+            if said.search(text):
+                rows = [r for r in rows if kind in r.variant] or rows
+        return rows
 
     # --- passages --------------------------------------------------------------
     def _terms(self, text: str) -> set[str]:

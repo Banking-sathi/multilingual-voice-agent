@@ -3,10 +3,11 @@
 1. Grounded figures: every amount, rate, count and date comes from this call's tool facts,
    a server-written sentence, or the approved knowledge base.
 2. No unearned success claim: "blocked", "ho gaya" and the like only after a successful action.
-3. No run of 9 or more digits, apart from the published helpline.
+3. No run of 9 or more digits, apart from the bank's published phone numbers.
 4. No OTP, PIN or CVV being repeated back or asked for.
 5. No promise of something this line cannot do (a refund, a complaint filed, an address change),
    and no claim to be human.
+6. No "we do not have that" about a rate or charge before a look-up. Held back once a turn.
 
 Server-written sentences (`say`) pass unchanged. A failing sentence is dropped; if nothing is
 left, a neutral fallback is spoken. See docs/design/control-layer.md, "Pre-speech checks".
@@ -27,6 +28,12 @@ _SENTENCE = re.compile(r"(?<=[.!?।])\s+")
 # Hinglish never need them, and an LLM slipping into one mid-reply is a known glitch. A preview
 # language allows its own script only (Grounding.extra_script).
 _OTHER_SCRIPT = re.compile(r"[ঀ-෿؀-ۿ぀-ヿ一-鿿]")
+# Everyday Gujarati and Marathi words that Hindi does not have, in Devanagari. A Hindi answer ended
+# in "शुं तमने इसकी eligibility के बारे में..." (a17, 26 Dec 2026).
+_NOT_HINDI = re.compile(
+    r"(?<![\u0900-\u0963])(?:शुं|तमने|तमारे|तमारा|तमारी|छे|छो|आहे|आहेत|तुम्ही|तुम्हाला|तुमचा|तुमची|तुमचे"
+    r"|माहिती|पाहिजे|मिळते|मिळेल)(?![\u0900-\u0963])"
+)
 # Indian scripts, Devanagari to Sinhala, vowel signs included: kept whole when normalising.
 _INDIC = "\u0900-\u0dff"
 _LONG_DIGITS = re.compile(r"\d(?:[\s-]?\d){8,}")
@@ -116,6 +123,40 @@ _ASKS_SECRET = re.compile(
 _NEVER_SHARE = re.compile(
     r"\b(?:never|not|don'?t|no one|nobody|anyone)\b|मत|नहीं|कभी|(?<!\S)न(?!\S)", re.IGNORECASE
 )
+# "I do not have the processing fee of a loan against property", and no tool was called: the fee is
+# on the sheet. The prompt forbids it, and 10 of 530 typed answers did it (26 Dec 2026).
+_ASKS_A_CHARGE = re.compile(
+    r"\b(?:fees?|charges?|rates?|interest|penalt(?:y|ies)|rent|minimum balance|byaj)\b"
+    r"|फीस|फ़ीस|चार्ज|शुल्क|ब्याज|रेट|इंटरेस्ट|किराय|पेनल्टी",
+    re.I,
+)
+# "What is an FCNR deposit?" once got the sentence kept for questions about the agent itself: "I
+# don't have information about that" (26 Dec 2026, in a long conversation).
+_A_PRODUCT = (
+    r"deposit|\bFDs?\b|\bFCNR\b|\bNR[EO]\b|loan|\bcards?\b|account|locker|\bfunds?\b|\bSIPs?\b"
+    r"|insurance|demat|overdraft|लोन|कार्ड|अकाउंट|खाता|खाते|लॉकर|एफडी|डिपॉज|डिपॉज़|इंश्योरेंस|फंड"
+)
+_WHAT_IS_IT = re.compile(
+    rf"(?:\bwhat(?:'s| is| are)|\btell me about|\bexplain)\b[^.?!।]{{0,40}}(?:{_A_PRODUCT})"
+    rf"|(?:{_A_PRODUCT})[^.?!।]{{0,25}}(?:के बारे में|की जानकारी|क्या (?:है|हैं|होता|होती|होते)"
+    r"|\bke ba+re me|\bkya (?:hai|hota|hoti))",
+    re.I,
+)
+_OWN_ONE = re.compile(r"\b(?:my|mera|meri|mere|apna|apni|apne)\b|मेर[ाीे]|अपन[ाीे]", re.I)
+_NOT_ON_OUR_SHEET = re.compile(  # another bank's rate, or tax: there is nothing to look up
+    r"\b(?:hdfc|sbi|icici|axis|kotak|pnb|idfc|yes bank|canara|indusind|rbl|bandhan|tds|tax)\b"
+    r"|एचडीएफसी|एसबीआई|आईसीआईसीआई|टीडीएस|टैक्स",
+    re.I,
+)
+_NO_INFO = re.compile(
+    r"जानकारी[^।.?!]{0,30}नहीं|मेरे पास[^।.?!]{0,60}नहीं|उपलब्ध[^।.?!]{0,12}नहीं|नहीं (?:दिख|मिल) रह"
+    r"|\bI (?:don'?t|do not) have\b|\b(?:couldn'?t|could not|can'?t|cannot) find\b"
+    r"|\bnot (?:available|listed)\b",
+    re.I,
+)
+_KNOWS_NOTHING = re.compile(  # "a cheque book is not available" in an overview is an answer
+    r"जानकारी[^।.?!]{0,12}नहीं|\bI (?:don'?t|do not) have\b[^.?!]{0,20}\binformation\b", re.I
+)
 # A rate needs a source even when the figure is small: 0 to 12 are otherwise free to say.
 _PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|per ?cent\b|प्रतिशत|फ़ीसदी|फीसदी|परसेंट)", re.I)
 
@@ -148,7 +189,16 @@ class Grounding:
     already_done: bool = False  # the bank answered ALREADY_DONE this call
     past_requests: bool = False  # the bank has read out requests from earlier calls
     extra_script: str = ""  # a preview language's character range, e.g. "\u0B80-\u0BFF"
+    phones: set[str] = field(default_factory=set)  # the bank's own, from the approved content
     preview: bool = False  # a preview language is in use: stricter action-claim check
+    unlooked: bool = False  # they asked about a charge or a product, and no tool was called yet
+    about_a_charge: bool = False
+
+    def note_caller(self, text: str) -> None:
+        ours = not _NOT_ON_OUR_SHEET.search(text)
+        self.about_a_charge = ours and bool(_ASKS_A_CHARGE.search(text))
+        what_is_it = ours and bool(_WHAT_IS_IT.search(text) and not _OWN_ONE.search(text))
+        self.unlooked = self.about_a_charge or what_is_it
 
     def add_facts(self, facts: list[str]) -> None:
         for f in facts:
@@ -193,12 +243,14 @@ class Grounding:
             return []
         found = []
         others = "".join(_OTHER_SCRIPT.findall(sentence))
-        if others and not (self.extra_script and re.fullmatch(f"[{self.extra_script}]+", others)):
+        stray = not self.preview and _NOT_HINDI.search(sentence)
+        allowed = self.extra_script and re.fullmatch(f"[{self.extra_script}]+", others)
+        if stray or (others and not allowed):
             found.append("wrong_script")
         if _SECRET_ECHO.search(sentence):
             found.append("secret")
         for m in _LONG_DIGITS.finditer(sentence):
-            if re.sub(r"\D", "", m.group()) not in HELPLINES:
+            if not self._our_phone(m):
                 found.append("long_digits")
         already = self.already_done and _ALREADY.search(sentence)
         if (
@@ -215,6 +267,9 @@ class Grounding:
             found.append("false_claim")
         if _ASKS_SECRET.search(sentence) and not _NEVER_SHARE.search(sentence):
             found.append("asks_for_a_secret")
+        no = _NO_INFO if self.about_a_charge else _KNOWS_NOTHING
+        if self.unlooked and no.search(sentence.replace("\u2019", "'")):
+            found.append("not_looked_up")
         numbers, dates = self._unbacked(sentence)
         if numbers:
             found.append("ungrounded_number")
@@ -222,7 +277,11 @@ class Grounding:
             found.append("ungrounded_date")
         return found
 
+    def _our_phone(self, number: re.Match) -> bool:
+        return re.sub(r"\D", "", number.group()) in HELPLINES | self.phones
+
     def _unbacked(self, sentence: str) -> tuple[set[str], set[str]]:
+        sentence = _LONG_DIGITS.sub(lambda m: " " if self._our_phone(m) else m[0], sentence)
         nums, dates = figures(_HELPLINE_TEXT.sub(" ", sentence))
         backed = self.facts | self.kb_numbers
         rates = {canonical(n) for n in _PERCENT.findall(ascii_digits(sentence))}

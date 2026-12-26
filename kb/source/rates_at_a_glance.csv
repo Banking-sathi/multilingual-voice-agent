@@ -105,7 +105,7 @@ F-74,fd_interest,FCNR deposit,CAD,1460,1824,,,3.00,3.00,% p.a.,2026-04-23,
 F-75,fd_interest,FCNR deposit,CAD,1825,1825,,,3.00,3.00,% p.a.,2026-04-23,
 L-01,loan_interest,Home loan,all,,,,,22,22,% p.a. at most,2026-04-23,The sheet gives the highest rate; the actual rate depends on the customer's profile. Loan amount 2 lakh to 500 lakh
 L-02,loan_interest,Loan against property,all,,,,,22,22,% p.a. at most,2026-04-23,The sheet gives the highest rate; the actual rate depends on the customer's profile. Loan amount 2 lakh to 100 lakh
-L-03,loan_interest,Personal loan,all,,,,,30,30,% p.a. at most,2026-04-23,The sheet gives the highest rate; the actual rate depends on the customer's profile
+L-03,loan_interest,Personal loan,all,,,,,30,30,% p.a. at most,2026-04-23,The sheet gives the highest rate; the actual rate depends on the customer's profile. The loans knowledge base says rates start from about 11%
 L-04,loan_interest,Consumer durable loan,all,,,,,40,40,% p.a. at most,2026-04-23,The sheet gives the highest rate; the actual rate depends on the customer's profile
 L-05,loan_interest,Two-wheeler loan,all,,,,,28,28,% p.a. at most,2026-04-23,The sheet gives the highest rate; the actual rate depends on the customer's profile. Same ceiling for new and used
 L-06,loan_interest,Three-wheeler loan,New,,,,,25,25,% p.a. at most,2026-04-23,The sheet gives the highest rate; the actual rate depends on the customer's profile
@@ -202,15 +202,19 @@ C-36,card_fee,Credit card reward redemption fee,all,,,,,99,99,INR per redemption
 C-37,card_fee,Credit card duplicate statement,all,,,,,100,100,INR per physical statement,2026-04-23,
 C-73,card_fee,Credit card transfer charge,all,,,,,199,199,INR,2026-04-23,Plus GST
 C-74,card_fee,Outstation cheque charge,Credit card payment,,,,,25,25,INR per cheque,2026-04-23,
-C-40,card_fee,Debit card annual fee,RuPay Classic,,,,,349,349,INR per year,2026-04-23,"Plus 18% GST. The sheet also lists 200 rupees a year for Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan and Digital savings accounts, and free for Royale Savings, Ivy and BSBDA; it gives both"
-C-41,card_fee,Debit card annual fee,RuPay Platinum,,,,,499,499,INR per year,2026-04-23,"Plus 18% GST. The sheet also lists 200 rupees a year for Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan and Digital savings accounts, and free for Royale Savings, Ivy and BSBDA; it gives both"
-C-42,card_fee,Debit card annual fee,Visa Gold,,,,,349,349,INR per year,2026-04-23,"Plus 18% GST. Listed as AU Gold Debit Card. The sheet also lists 200 rupees a year for Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan and Digital savings accounts, and free for Royale Savings, Ivy and BSBDA; it gives both"
+C-40,card_fee,Debit card annual fee,RuPay Classic,,,,,349,349,INR per year,2026-04-23,Plus 18% GST. With a savings account the fee goes by the account
+C-41,card_fee,Debit card annual fee,RuPay Platinum,,,,,499,499,INR per year,2026-04-23,Plus 18% GST. With a savings account the fee goes by the account
+C-42,card_fee,Debit card annual fee,Visa Gold,,,,,349,349,INR per year,2026-04-23,Plus 18% GST. Listed as AU Gold Debit Card. With a savings account the fee goes by the account
 C-43,card_fee,Debit card annual fee,Platinum Debit Card,,,,,499,499,INR per year,2026-04-23,Plus 18% GST. No fee for a Platinum Business Current Account
-C-44,card_fee,Debit card annual fee,Royale Debit Card,,,,,1399,1399,INR per year,2026-04-23,"Plus 18% GST. 499 rupees for Royale Savings; no fee for Royale Chartered Accountant, Company Secretary, NRE, Salary and Current accounts. The sheet also lists 200 rupees a year for Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan and Digital savings accounts, and free for Royale Savings, Ivy and BSBDA; it gives both"
+C-44,card_fee,Debit card annual fee,Royale Debit Card,,,,,1399,1399,INR per year,2026-04-23,"Plus 18% GST. 499 rupees for Royale Savings; no fee for Royale Chartered Accountant, Company Secretary, NRE, Salary and Current accounts. Another line of the sheet says free for Royale Savings"
 C-45,card_fee,Debit card annual fee,Swipe and Save,,,,,349,349,INR per year,2026-04-23,Plus 18% GST. No fee for a Platinum Salary Account; for a Value Salary Account the first year is free
 C-46,card_fee,Debit card annual fee,Ivy Debit Card,,,,,0,0,INR per year,2026-04-23,
 C-47,card_fee,Debit card annual fee,Eternity Debit Card,,,,,0,0,INR per year,2026-04-23,
 C-48,card_fee,Debit card replacement,all,,,,,300,300,INR per card,2026-04-23,Plus 18% GST. No fee for an Ivy account; 280 rupees for a Shakti account
+C-75,card_fee,Debit card annual fee,"with a Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan or Digital savings account",,,,,200,200,INR per year,2026-04-23,"Plus 18% GST. The same to replace a lost or stolen card"
+C-76,card_fee,Debit card annual fee,with an Ivy or BSBDA savings account,,,,,0,0,INR per year,2026-04-23,"Also free to replace a lost or stolen card. The sheet also says free for Royale Savings, and 499 rupees for the Royale Debit Card with it"
+C-77,card_fee,Debit card replacement,"with a Value, Women, Senior Citizen, Kids, Student, Swadesh, Kisan or Digital savings account",,,,,200,200,INR per card,2026-04-23,Plus 18% GST
+C-78,card_fee,Debit card replacement,with an Ivy or BSBDA savings account,,,,,0,0,INR per card,2026-04-23,Free for Royale Savings too
 C-49,card_fee,Debit card cross-currency markup,Royale,,,,,2.50,2.50,% of the transaction,2026-04-23,Plus 18% GST. 1.50% for Royale Chartered Accountant and Royale Company Secretary accounts
 C-50,card_fee,Debit card cross-currency markup,Eternity,,,,,0.90,0.90,% of the transaction,2026-04-23,Plus 18% GST
 C-51,card_fee,Debit card cross-currency markup,Ivy,,,,,0,0,% of the transaction,2026-04-23,

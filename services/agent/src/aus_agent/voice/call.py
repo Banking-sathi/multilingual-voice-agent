@@ -62,7 +62,7 @@ from aus_agent.brain.agent import (
     repair_note,
 )
 from aus_agent.brain.agent import is_readback as _is_readback
-from aus_agent.brain.prompt import call_note, kb_numbers
+from aus_agent.brain.prompt import call_note, content_guard
 from aus_agent.clarity import ASKED_ALREADY_NOTE, NOT_HEARD
 from aus_agent.config import AgentSettings
 from aus_agent.language import (
@@ -78,7 +78,8 @@ from aus_agent.language import (
 )
 from aus_agent.pace import NOTES as PACE_NOTES
 from aus_agent.pace import SLOW, pace_request
-from aus_agent.safety.grounding import Grounding, normalise
+from aus_agent.promises import PROMISE_NOTE
+from aus_agent.safety.grounding import normalise
 from aus_agent.safety.redaction import Redaction
 from aus_agent.services import (
     PHONE_SAMPLE_RATE,
@@ -273,7 +274,7 @@ class VoiceCall:
         self.sample_rate = sample_rate
         self.state = TurnState(call_id=call_id)
         self.lang = LanguageTracker()
-        self.guard = Grounding(kb_numbers=set(kb_numbers()))
+        self.guard = content_guard()
         self.guard.add_facts([today_in_india().isoformat()])  # the call note gives today's date
         self.translator = translator_for(settings)
         # Speech settings to send after a language switch (taken by InputRedaction).
@@ -799,6 +800,7 @@ class VoiceCall:
             # Words said while a read-back plays are muted downstream; they are not an answer
             # to it either (security review, 22 Dec 2026).
             self.state.last_user_transcript = self._whole_sentence(red.text)
+            self.guard.note_caller(self.state.last_user_transcript)
             self.state.last_keypad_digit = None
             # During a read-back the LLM may still repeat it, so what was just played stays
             # remembered (live call, 25 Dec 2026: a "yes" over the read-back had it play twice).
@@ -981,6 +983,12 @@ class VoiceCall:
         # 26 Dec 2026) sounds lost, and nothing has been said yet that needs explaining.
         await self.recover(EMPTY_REPLY_NOTE, quietly=True)
 
+    async def on_promise_only(self) -> None:
+        """ "I'll check", and no tool was called. The caller is waiting for what was found."""
+        logger.warning(f"Call {self.call_id}: a promise to check, and no look-up; asking for it")
+        self._filler_last_time = True  # "I'll check" was one: no "one moment" on top
+        await self.recover(PROMISE_NOTE, quietly=True)
+
     async def recover(self, note: str | None = None, quietly: bool = False) -> None:
         """The turn produced nothing the caller can hear: a blocked reply or an LLM error. Try
         once more by itself, then say so and offer a colleague. Before 24 Dec the caller heard
@@ -1037,6 +1045,7 @@ class VoiceCall:
         if tool is ToolName.CONFIRM_CARD_ACTION and self.state.pending_id:
             args["pending_id"] = self.state.pending_id
 
+        self.guard.unlooked = False
         if tool in FILLER_TOOLS:
             self.answer_is_due(params.llm)
         try:

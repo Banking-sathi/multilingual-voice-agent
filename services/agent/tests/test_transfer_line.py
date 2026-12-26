@@ -12,7 +12,7 @@ import pytest
 from pipecat.frames.frames import EndFrame, LLMTextFrame
 from pipecat.processors.frame_processor import FrameDirection
 
-from aus_agent.language import ReplyLanguage
+from aus_agent.language import LanguageTracker, ReplyLanguage
 from aus_agent.turn_state import TurnState
 from aus_agent.voice.call import (
     IDLE_GOODBYE,
@@ -67,7 +67,7 @@ def _checks(**phases) -> tuple[PreSpeechChecks, list]:
         already_spoken=lambda s: False,
         answer_begins=lambda: None,
         guard=SimpleNamespace(problems=lambda s: []),
-        lang=SimpleNamespace(in_reply_script=lambda s: s),
+        lang=LanguageTracker(ReplyLanguage.ENGLISH),
         note_agent_text=noted.append,
         in_call_language=_same,
         take_speech_switch=lambda: None,
