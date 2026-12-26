@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, tryApi, type DemoCustomer } from "../api";
 import { CustomerSelect } from "../components/Customers";
 import { VoiceWave } from "../components/VoiceWave";
-import { ASKS, CASES, LANGUAGES, MEASURED } from "../site/content";
+import { ASKS, CASES, COST, LANGUAGES, MEASURED } from "../site/content";
 import { SiteBar, SiteFoot } from "../site/SiteBar";
 
 type Role = "customer" | "team";
@@ -249,6 +249,10 @@ function Proof() {
               {names.after} of {names.of}
             </dd>
             <dt>difficult product names heard correctly. For the last one, the agent asks.</dt>
+          </div>
+          <div>
+            <dd className="num">₹{COST.perMinute.toFixed(2)}</dd>
+            <dt>a minute is what a phone call costs, at standard list prices. <a href="#/built">See the breakdown</a></dt>
           </div>
         </dl>
         <a className="btn primary big" href="#/tests">

@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowRight, Database, MessageCircle, PhoneCall, ShieldCheck } from "lucide-react";
 import { ms } from "../format";
-import { MEASURED, ONE_REPLY } from "../site/content";
+import { COST, MEASURED, ONE_REPLY } from "../site/content";
 import { SiteBar, SiteFoot } from "../site/SiteBar";
 
 const LANES = [
@@ -181,7 +181,74 @@ export function Built() {
           </div>
         </section>
 
-        <section className="band split-band even" aria-label="Tools and limits">
+        <section className="band split-band wide-right" aria-labelledby="cost">
+          <div className="band-head">
+            <h2 id="cost" className="display-2">
+              A 3-minute call costs about ₹{Math.round(COST.perMinute * 3)}
+            </h2>
+            <p>
+              That is the services behind it at their standard prices: ₹{COST.perMinute.toFixed(2)} a minute, the average of{" "}
+              {COST.calls} real phone calls of a minute or longer, on 25 to 27 December 2026. Almost half of it is the agent's own voice, so short
+              answers cost less as well as sounding better.
+            </p>
+            <p>A call from the browser has no phone line to pay for.</p>
+          </div>
+          <div>
+            <div className="table-wrap sheet">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Part</th>
+                    <th>Service and its list price</th>
+                    <th className="num">Per minute</th>
+                    <th className="num">3-minute call</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {COST.parts.map((p) => (
+                    <tr key={p.label}>
+                      <td>
+                        <b>{p.label}</b>
+                      </td>
+                      <td>
+                        {p.who}
+                        <small className="cell-note">{p.price}</small>
+                      </td>
+                      <td className="num nowrap" data-label="Per minute">
+                        ₹{p.value.toFixed(2)}
+                      </td>
+                      <td className="num nowrap" data-label="3-minute call">
+                        ₹{(p.value * 3).toFixed(2)}
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="total">
+                    <td>
+                      <b>Total</b>
+                    </td>
+                    <td />
+                    <td className="num nowrap" data-label="Per minute">
+                      <b>₹{COST.perMinute.toFixed(2)}</b>
+                    </td>
+                    <td className="num nowrap" data-label="3-minute call">
+                      <b>₹{(COST.perMinute * 3).toFixed(2)}</b>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="chart-note">
+              An estimate from measured use at list prices of December 2026, with a dollar taken as ₹88. It is not a bill, and{" "}
+              {COST.minutes} minutes is a small sample. The phone company bills in 30-second steps, and the
+              greeting is always spoken, so a call under a minute costs more a minute and is left out here. This demo runs the language model on OpenAI's
+              Fast tier for quicker replies, which adds ₹{COST.fastTierExtra.toFixed(2)} a minute. Not included: tax, the server, the database, ₹200 a month for the phone number, and the time
+              of a colleague who takes over a call.
+            </p>
+          </div>
+        </section>
+
+        <section className="band-fill canvas" aria-label="Tools and limits">
+        <div className="band split-band even">
           <div>
             <h2 className="display-2">Built with</h2>
             <dl className="stack-list">
@@ -208,6 +275,7 @@ export function Built() {
               Try a call
             </a>
           </div>
+        </div>
         </section>
       </main>
       <SiteFoot />

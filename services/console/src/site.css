@@ -599,6 +599,19 @@ h2 + .plain-list {
   white-space: normal;
 }
 
+.cell-note {
+  display: block;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.sheet tr.total td {
+  background: var(--accent-wash);
+}
+
+.proof a {
+  color: var(--accent);
+}
+
 /* test cases */
 .case-filters {
   display: grid;
@@ -895,6 +908,17 @@ h2 + .plain-list {
     padding: 2px 0;
     border: 0;
     text-align: left;
+  }
+  .sheet td:empty {
+    display: none;
+  }
+  .sheet td[data-label]::before {
+    content: attr(data-label) ": ";
+    font-family: var(--font-sans);
+    color: var(--ink-2);
+  }
+  .sheet tr.total {
+    background: var(--accent-wash);
   }
   .hood {
     padding: var(--s4);
