@@ -16,7 +16,7 @@ AU Saathi is an AI voice agent for AU Small Finance Bank's inbound calls. A cust
 | Their own details | After verification: balances, transactions, deposits, loans, cards and earlier requests |
 | A lost card blocked, or card use switched on or off | Reads the action back, waits for a clear yes, does it, and gives a reference number |
 | A person | Transfers with a short summary, so the caller does not have to repeat everything |
-| Another language | Switches during the call. Marathi, Punjabi, Tamil, Telugu, Bengali, Gujarati and Kannada are available as a preview |
+| Another language | Switches during the call. Marathi, Punjabi, Tamil, Telugu, Bengali, Gujarati and Kannada are available as a preview: just speak, or ask for one by name |
 
 It also handles real phone behaviour: callers who interrupt, pause in the middle of a sentence, ask for two things at once, go silent, or ask one more question during the goodbye.
 

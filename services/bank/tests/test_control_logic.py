@@ -1,5 +1,6 @@
 """Pure control-layer logic: no database."""
 
+import asyncio
 from datetime import date
 from decimal import Decimal
 
@@ -433,7 +434,7 @@ async def test_an_entry_of_the_wrong_length_uses_no_attempt():
     from aus_bank.control.verification import keypad
 
     for awaiting, digits in (("verification", "230419"), ("verification", "12"), ("otp", "4829")):
-        ctx = SimpleNamespace(session=SimpleNamespace(awaiting=awaiting), hindi=False)
+        ctx = SimpleNamespace(session=SimpleNamespace(awaiting=awaiting), lang="en")
         result = await keypad(ctx, digits)  # no database here: nothing is looked up or counted
         assert result.status is ResultStatus.DENIED and "all" in result.say
 
@@ -548,6 +549,57 @@ def test_out_of_scope_transfer_needs_the_callers_agreement(said, language, goes)
     from aus_bank.control.transferring import caller_wants_a_person
 
     assert caller_wants_a_person(said, language) is goes
+
+
+def _transfer(reason: str, said: str, earlier: tuple[str, ...] = ()):
+    """The tool's answer; a transfer that goes ahead stops at the first write."""
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+
+    from aus_bank.control.handlers.session_tools import transfer_to_human
+
+    class Conn:
+        async def fetch(self, sql, *_):
+            if "audit.turns" in sql:
+                return [{"text_redacted": line} for line in (said, *earlier)]
+            raise InterruptedError("goes ahead")
+
+    @asynccontextmanager
+    async def acquire():
+        yield Conn()
+
+    ctx = SimpleNamespace(
+        session=SimpleNamespace(interaction_id="AU-1", call_id="c1"),
+        evidence=TurnEvidence(last_user_transcript=said, detected_language="hi-IN"),
+        db=SimpleNamespace(acquire=acquire),
+    )
+    args = {"department": "cards_and_fraud", "reason_code": reason, "summary": "x"}
+    return asyncio.run(transfer_to_human(ctx, args))
+
+
+@pytest.mark.parametrize("reason", ["explicit_request", "repair_loop_exceeded", "out_of_scope"])
+def test_nobody_is_transferred_who_did_not_ask(reason):
+    """Live call AU-20261226-005039: misunderstood twice, then transferred, and the record said
+    the caller had asked for it."""
+    result = _transfer(reason, "नहीं नहीं, मेरे card की नहीं, ये वाले card की।", ("ये वाला card।",))
+    assert (result.status.value, result.reason.value) == ("denied", "OFFER_FIRST")
+
+
+@pytest.mark.parametrize(
+    ("reason", "said", "earlier"),
+    [
+        ("explicit_request", "मुझे किसी से बात करनी है", ()),
+        ("explicit_request", "I want your supervisor", ()),
+        ("explicit_request", "किसी और को बुलाइए", ()),
+        ("explicit_request", "Credit card के बारे में।", ("किसी insaan से बात कराओ",)),  # asked before
+        ("repair_loop_exceeded", "हाँ, कर दीजिए", ()),
+        ("fraud_reported", "यह transaction मैंने नहीं किया", ()),  # never held back
+        ("complaint", "आपकी service बहुत ख़राब है", ()),
+    ],
+)
+def test_a_caller_who_asked_or_agreed_is_transferred(reason, said, earlier):
+    with pytest.raises(InterruptedError):
+        _transfer(reason, said, earlier)
 
 
 # --- review, 26 Dec 2026 ----------------------------------------------------------------

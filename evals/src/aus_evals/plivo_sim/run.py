@@ -19,7 +19,7 @@ from aus_agent.config import get_settings
 from aus_agent.server import app as agent_app
 from aus_bank.sms_inbox import inbox
 from aus_evals.local import card_state, customers, local_bank, restore
-from aus_evals.plivo_sim.sim import PhoneSim
+from aus_evals.plivo_sim.sim import CALLER_VOICE, PhoneSim
 from aus_shared.events import CallChannel
 
 PORT = 8765
@@ -73,7 +73,23 @@ SCRIPTS = {
     # The simulated call has no real Plivo call, so the transfer is refused: this checks the
     # 'couldn't connect you' path end to end. The real transfer needs a real call.
     "human": [("say", "Mujhe kisi insaan se baat karni hai, please connect kar do.")],
+    # Decision 136: the caller never names the language, and answers the read-back in it.
+    "tamil-block": [("say", "வணக்கம், என் debit card தொலைந்துவிட்டது, அதை தற்காலிகமாக block செய்யுங்கள்."),
+                    ("key", "{dob}#"), ("say", "ஆமாம், பண்ணுங்க."),
+                    ("say", "ஒரு வருட FD-க்கு வட்டி விகிதம் என்ன?"),
+                    ("say", "வேற எதுவும் வேண்டாம், நன்றி.")],
+    "marathi-no": [("say", "माझे debit card हरवले आहे, ते तात्पुरते block करा."),
+                   ("key", "{dob}#"), ("say", "नाही, राहू द्या."),
+                   ("say", "माझ्या खात्यात किती balance आहे?")],
+    "bengali-rate": [("say", "এক বছরের FD-তে সুদের হার কত?"),
+                     ("say", "আর দুই বছরের জন্য কত?")],
 }  # fmt: skip
+# Scripts spoken by a native voice of the language, not by the usual Hindi and English one.
+NATIVE_CALLERS = {
+    "tamil-block": ("gokul_ta_narration", "ta-IN"),
+    "marathi-no": ("ishita_mr_conversational", "mr-IN"),
+    "bengali-rate": ("roopa_bn_conversational", "bn-IN"),
+}
 
 
 async def main_async(args: argparse.Namespace) -> int:
@@ -90,7 +106,8 @@ async def main_async(args: argparse.Namespace) -> int:
         serve = asyncio.create_task(server.serve())
         while not server.started:  # noqa: ASYNC110 - uvicorn exposes a flag, not an event
             await asyncio.sleep(0.1)
-        sim = PhoneSim(f"http://127.0.0.1:{args.port}", c.mobile, key)
+        caller = NATIVE_CALLERS.get(args.script, (CALLER_VOICE, "hi-IN"))
+        sim = PhoneSim(f"http://127.0.0.1:{args.port}", c.mobile, key, *caller)
         try:
             greeting = await sim.connect()
             print(f"AGENT ({greeting.seconds:.1f}s audio): {greeting.transcript}\n")
@@ -127,7 +144,7 @@ async def main_async(args: argparse.Namespace) -> int:
     if spoken:
         print(f"Latency over {len(spoken)} turns: p50 {statistics.median(spoken):.0f} ms, "
               f"max {max(spoken):.0f} ms")  # fmt: skip
-    if args.script in ("block", "atm-on", "pieces", "two-off"):
+    if args.script in ("block", "atm-on", "pieces", "two-off", "tamil-block", "marathi-no"):
         print("Debit card now:", await asyncio.to_thread(card_state, args.customer))
     await asyncio.to_thread(restore, [args.customer])
     return 0

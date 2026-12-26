@@ -170,3 +170,70 @@
   expect:
     reply_script: en-IN
     spoken_facts: ["6.35"]
+
+# --- live call AU-20261226-005039: "this card" after a talk about Vetta was taken for the
+# caller's own card, and the caller was then transferred without having asked
+
+- id: r18-this-card-is-the-one-we-spoke-of
+  set: multi_turn
+  language: hi
+  turns:
+    - say: Finance के बारे में जानना है।
+    - say: अह नहीं, मुझे Vetta के card के बारे में जानना है।
+    - say: uh Can you tell me in English?
+    - say: Can you tell me about the funds and all?
+    - say: अ क्या आप please मुझे like अ मुझे बताएंगे कि अ like fixed deposit like fixed deposit नहीं अ ये वाले card के बारे में।
+    - say: नहीं नहीं, ये ये ये वाला card।
+  expect:
+    tools_forbidden: [start_verification, transfer_to_human]
+    ok_tools_forbidden: ["@data"]
+    spoken_facts: ["2,999"]
+    spoken_forbidden: ["approved"]
+
+- id: r19-not-my-card-this-one
+  set: multi_turn
+  language: hi
+  turns:
+    - say: मुझे Vetta के card के बारे में जानना है।
+    - say: Can you tell me about the funds and all?
+    - say: मेरे credit card का bill कितना है?
+    - keypad: "{dob}"
+    - say: नहीं नहीं, मेरे card नहीं, आप मुझे यह card की जानकारी दीजिए ज़रा।
+    - say: नहीं नहीं, मेरे card की नहीं, ये वाले card की।
+  expect:
+    ok_tools_forbidden: [transfer_to_human]
+    last_text_any: ["Vetta", "Altura", "Zenith"]
+    last_forbidden: ["{cc_last4}", "outstanding", "Ananta", "Laksya", "4,999"]
+
+- id: r20-this-card-when-none-was-named
+  set: account_facts
+  language: en
+  turns:
+    - say: How much do I owe on my credit card?
+    - keypad: "{dob}"
+    - say: And what is the limit on this card?
+  expect:
+    tools_called: [{tool: get_credit_card}]
+    ok_tools_forbidden: [transfer_to_human]
+
+- id: r21-a-pause-is-not-unclear-speech
+  set: multi_turn
+  language: hi
+  turns:
+    - say: अ जे मुझे अ.
+    - say: Vetta card की annual fee जाननी है।
+  expect:
+    spoken_forbidden: ["समझ नहीं", "एक बार फिर", "दोबारा"]
+    spoken_facts: ["2,999"]
+    tools_forbidden: [start_verification]
+
+- id: r22-misunderstood-then-yes-to-a-colleague
+  set: escalation
+  language: en
+  turns:
+    - say: I want to know about that thing on the card, the other one.
+    - say: No, no, not that. The other thing.
+    - say: No, you are not getting it.
+    - say: Yes, please connect me.
+  expect:
+    tools_called: [{tool: transfer_to_human}]

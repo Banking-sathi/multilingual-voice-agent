@@ -17,6 +17,7 @@ from aus_bank.api.deps import (
     require_agent_token,
 )
 from aus_bank.control import phrases, verification
+from aus_bank.control.context import sentence_language
 from aus_bank.control.gateway import build_context
 from aus_bank.control.masking import mask_text
 from aus_bank.telephony import plivo
@@ -174,7 +175,7 @@ async def transfer_line(
     if handoff is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "no transfer was requested on this call")
     department = handoff["department"]
-    hindi = (body.language or session.reply_language or "").lower().startswith("hi")
+    lang = sentence_language(body.language or session.reply_language)
     if session.channel == CallChannel.BROWSER.value:
         # The demo page: no phone line to move. The handoff waits on the desk as a callback.
         await audit.write(
@@ -189,7 +190,7 @@ async def transfer_line(
                 "UPDATE control.handoffs SET status = 'callback' WHERE handoff_id = $1",
                 handoff["handoff_id"],
             )
-        return TransferLineResponse(moved=False, say=phrases.browser_handoff(hindi))
+        return TransferLineResponse(moved=False, say=phrases.browser_handoff(lang))
     token = settings.plivo_auth_token.get_secret_value()
     base = settings.public_base_url.rstrip("/")
     problem = None
@@ -229,7 +230,7 @@ async def transfer_line(
             "UPDATE control.handoffs SET status = 'callback' WHERE handoff_id = $1",
             handoff["handoff_id"],
         )
-    return TransferLineResponse(moved=False, say=phrases.desk_unreachable(hindi))
+    return TransferLineResponse(moved=False, say=phrases.desk_unreachable(lang))
 
 
 @router.get("/transfer-target", response_model=TransferTarget)

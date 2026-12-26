@@ -9,18 +9,26 @@ import pytest
 import yaml
 from pydantic import SecretStr
 
+from aus_agent.clarity import asks_to_repeat
 from aus_agent.config import AgentSettings
 from aus_agent.language import (
+    NOTES,
     PREVIEW,
     LanguageTracker,
     ReplyLanguage,
+    asks_to_wait,
     detect,
     from_preference,
+    has_more_to_say,
+    heard_language,
     requested,
+    says_goodbye,
     sounds_hindi,
     speech_code,
     voice_code,
 )
+from aus_agent.pace import SLOW, pace_request
+from aus_agent.promises import promises_verification
 from aus_agent.safety.grounding import FALLBACK_EN, Grounding, normalise
 from aus_agent.safety.numbers import ascii_digits, figures
 from aus_agent.safety.redaction import redact
@@ -199,8 +207,8 @@ async def test_a_translation_that_changes_a_figure_is_not_spoken():
 
 
 async def test_a_slow_translation_falls_back_to_english():
-    t, _ = _translator("ஒரு நிமிடம்.", delay=0.3, timeout=0.05)
-    assert await t.to("One moment.", R.TAMIL) == "One moment."
+    t, _ = _translator("ஏதோ ஒன்று.", delay=0.3, timeout=0.05)
+    assert await t.to("I can help with that.", R.TAMIL) == "I can help with that."
     assert t.fallbacks == 1
 
 
@@ -248,9 +256,9 @@ async def test_a_language_request_moves_speech_settings():
 
 async def test_keypad_sentences_stay_in_english():
     """Measured 15 Dec: a Punjabi translation said 'press 1' for no. Keys are never translated."""
-    t, seen = _translator("ஒரு நிமிடம்.")
-    out = await t.to("One moment. Say yes or no, or press 1 for yes and 2 for no.", R.TAMIL)
-    assert out == "ஒரு நிமிடம். Say yes or no, or press 1 for yes and 2 for no."
+    t, seen = _translator("சரி, பார்க்கலாம்.")
+    out = await t.to("Let's see. Say yes or no, or press 1 for yes and 2 for no.", R.TAMIL)
+    assert out == "சரி, பார்க்கலாம். Say yes or no, or press 1 for yes and 2 for no."
     assert len(seen) == 1 and "press" not in seen[0]
 
 
@@ -554,3 +562,151 @@ async def test_the_voice_call_keeps_to_one_language(monkeypatch):
     assert not call.guard.preview
     assert await call.in_call_language(stray) == stray
     await call._close_transcript()
+
+
+# --- our own words in the preview languages (decision 135) --------------------------------
+def _fixed_lines() -> list[str]:
+    from aus_agent.brain.agent import GREETING
+    from aus_agent.clarity import NOT_HEARD
+    from aus_agent.voice import call
+
+    tables = [GREETING, NOT_HEARD, call.STILL_THERE, call.STILL_THERE_KEYPAD, call.SAY_YES_OR_NO,
+              call.CANNOT_ANSWER, call.RATING_THANKS, call.IDLE_GOODBYE, call.KEYPAD_LOST,
+              call.LINE_FAILED]  # fmt: skip
+    return [t[R.ENGLISH] for t in tables] + [*call.FILLERS[R.ENGLISH], FALLBACK_EN]
+
+
+@pytest.mark.parametrize("lang", list(PREVIEW))
+async def test_every_fixed_line_is_written_in_every_language(lang):
+    t, seen = _translator("x")
+    for line in _fixed_lines():
+        ours = await t.to(line, lang)
+        assert ours != line and re.search(f"[{PREVIEW[lang].chars or 'ऀ-ॿ'}]", ours), line
+        assert re.findall(r"\d", ours) == re.findall(r"\d", line), line
+        assert await t.to(ours, lang) == ours  # already in it: left alone
+    assert seen == []  # nothing waited for a translation
+
+
+# --- a language heard, not asked for (decision 136) ---------------------------------------
+@pytest.mark.parametrize(
+    ("code", "said", "language"),
+    [
+        ("ta-IN", "என் account balance எவ்வளவு?", R.TAMIL),
+        ("te-IN", "నా balance check చేయండి please.", R.TELUGU),
+        ("kn-IN", "ನನ್ನ balance ಎಷ್ಟು?", R.KANNADA),
+        ("bn-IN", "আমার balance check করুন please.", R.BENGALI),
+        ("gu-IN", "મારું balance check કરો please.", R.GUJARATI),
+        ("mr-IN", "माझा balance check करा please.", R.MARATHI),
+        ("pa-IN", "ਮੈਨੂੰ ਆਪਣਾ balance ਦੱਸੋ।", R.PUNJABI),
+        # One word; Hindi in a neighbour's script; nothing in it that is only Punjabi; no gain.
+        ("ta-IN", "ஆமாம்.", None),
+        ("gu-IN", "મુઝે આપ બતાઇએ balance કિતના હૈ", None),
+        ("pa-IN", "ਮੇਰਾ card block ਕਰੋ।", None),
+        ("mr-IN", "मेरा balance check करो", None),
+        ("hi-IN", "मुझे अपना balance जानना है।", None),
+        ("ml-IN", "എന്റെ balance എത്രയാണ്?", None),
+    ],
+)
+def test_a_preview_language_is_heard_from_a_core_call(code, said, language):
+    assert heard_language(code, 0.97, said, R.HINGLISH) is language
+    assert heard_language(code, 0.85, said, R.HINGLISH) is None  # not sure enough
+
+
+@pytest.mark.parametrize(
+    ("now", "code", "said", "language"),
+    [
+        (R.TAMIL, "en-IN", "I want to know my account balance.", R.ENGLISH),
+        (R.TAMIL, "hi-IN", "मुझे अपना balance जानना है।", R.HINDI),
+        (R.TAMIL, "te-IN", "నా balance ఎంత ఉంది?", R.TELUGU),
+        (R.PUNJABI, "hi-IN", "मुझे आप बताइए balance कितना है", R.HINDI),
+        # A Tamil caller's English, and a Punjabi line that was taken for Hindi (measured).
+        (R.TAMIL, "en-IN", "Debit card block.", None),
+        (R.TAMIL, "en-IN", "Okay, thank you.", None),
+        (R.TAMIL, "ta-IN", "என் balance எவ்வளவு?", None),
+        (R.PUNJABI, "hi-IN", "मेरा debit card गुम हो गया है", None),
+    ],
+)
+def test_a_preview_call_is_left_for_a_whole_sentence_only(now, code, said, language):
+    assert heard_language(code, 0.97, said, now) is language
+
+
+def test_a_heard_language_moves_the_call_and_a_named_one_comes_first():
+    t = LanguageTracker()
+    assert t.observe("என் balance எவ்வளவு?", R.TAMIL) and t.current is R.TAMIL
+    t = LanguageTracker()
+    assert t.observe("Telugu mein baat karo", R.TAMIL) and t.current is R.TELUGU
+
+
+def test_the_note_speaks_as_a_woman_where_the_verb_shows_it():
+    assert "ਸਕਦੀ" in NOTES[R.PUNJABI] and "शकते" in NOTES[R.MARATHI]
+    assert "woman" not in NOTES[R.TAMIL]
+
+
+# --- everyday words in the preview languages ----------------------------------------------
+@pytest.mark.parametrize(
+    "said",
+    ["ஒரு நிமிடம் இருங்க.", "ఒక్క నిమిషం.", "এক মিনিট দাঁড়ান।", "એક મિનિટ.", "ಒಂದು ನಿಮಿಷ.",
+     "ਇੱਕ ਮਿੰਟ ਰੁਕੋ।", "एक मिनिट थांबा."],
+)  # fmt: skip
+def test_wait_a_minute(said):
+    assert asks_to_wait(said)
+
+
+@pytest.mark.parametrize(
+    "said",
+    ["மெதுவாக பேசுங்க.", "నెమ్మదిగా మాట్లాడండి.", "আস্তে বলুন।", "ધીમે બોલો.", "ನಿಧಾನವಾಗಿ ಮಾತಾಡಿ.",
+     "ਹੌਲੀ ਬੋਲੋ।", "हळू बोला."],
+)  # fmt: skip
+def test_speak_slowly(said):
+    assert pace_request(said) == SLOW
+
+
+@pytest.mark.parametrize(
+    "said",
+    ["சரி, ரொம்ப நன்றி, பை.", "సరే, ధన్యవాదాలు, బై.", "ঠিক আছে, অনেক ধন্যবাদ।", "ઠીક છે, આભાર, આવજો.",
+     "ಸರಿ, ತುಂಬಾ ಧನ್ಯವಾದಗಳು.",
+     "ਠੀਕ ਹੈ, ਧੰਨਵਾਦ ਜੀ।", "ठीक आहे, धन्यवाद."],
+)  # fmt: skip
+def test_a_native_goodbye_does_not_reopen_the_call(said):
+    assert says_goodbye(said) and not has_more_to_say(said)
+
+
+def test_a_native_question_over_the_goodbye_does():
+    assert has_more_to_say("இன்னொரு கேள்வி, என் FD எப்போ முடியும்?")
+
+
+def test_the_agent_asking_again_is_noticed():
+    assert asks_to_repeat("மன்னிக்கவும், இன்னொரு முறை சொல்ல முடியுமா?")
+    assert asks_to_repeat("ಕ್ಷಮಿಸಿ, ಮತ್ತೆ ಹೇಳುತ್ತೀರಾ?")
+    assert not asks_to_repeat("உங்கள் balance ₹5,000.")
+
+
+def test_keys_asked_for_in_a_preview_language_start_the_verification():
+    assert promises_verification("உங்கள் பிறந்த தேதியை keypad-ல் அழுத்துங்கள்.")
+    assert not promises_verification("உங்கள் balance சொல்ல முதலில் சரிபார்க்க வேண்டும், சரியா?")
+
+
+@pytest.mark.parametrize(
+    "said",
+    ["என் பிறந்த தேதி 23 ஏப்ரல் 1987", "నా పుట్టిన తేదీ 23 ఏప్రిల్ 1987", "আমার জন্ম তারিখ 23 এপ্রিল 1987",
+     "મારી જન્મ તારીખ 23 એપ્રિલ 1987", "ನನ್ನ ಹುಟ್ಟಿದ ದಿನ 23 ಏಪ್ರಿಲ್ 1987", "ਮੇਰੀ ਜਨਮ ਤਾਰੀਖ 23 ਅਪ੍ਰੈਲ 1987",
+     "माझी जन्मतारीख 23 एप्रिल 1987", "பிறந்த தேதி 1987 ஏப்ரல் 23"],
+)  # fmt: skip
+def test_a_birth_date_is_hidden_in_every_language(said):
+    out = redact(said)
+    assert out.changed and "1987" not in out.text and "23" not in out.text
+
+
+@pytest.mark.parametrize(
+    "said", ["என் OTP நாலு எட்டு இரண்டு ஒன்பது", "నా OTP నాలుగు ఎనిమిది రెండు ఒకటి", "আমার OTP চার আট দুই নয়"]
+)
+def test_a_code_said_in_words_is_hidden_in_every_language(said):
+    assert redact(said).text.endswith("[redacted]")
+
+
+def test_a_date_with_a_native_month_must_match_the_bank():
+    g = Grounding()
+    g.add_facts(["2027-06-14"])
+    g.use_language(TAMIL, True)
+    assert g.problems("உங்கள் FD 14 ஜூன் 2027 அன்று முடியும்.") == []
+    assert g.problems("உங்கள் FD 14 ஜூலை 2027 அன்று முடியும்.") == ["ungrounded_date"]

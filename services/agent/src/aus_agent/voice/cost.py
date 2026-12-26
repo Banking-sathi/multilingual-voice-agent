@@ -28,6 +28,7 @@ class Usage:
     completion_tokens: int = 0
     tts_characters: int = 0
     llm_calls: int = 0
+    language_check_seconds: float = 0.0  # caller speech sent a second time (voice/ear.py)
     _seen: set[int] = field(default_factory=set, repr=False)
 
     def add(self, frame_id: int, data: list[MetricsData]) -> None:
@@ -55,7 +56,7 @@ def cost_parts(usage: Usage, seconds: float, channel: CallChannel, tier: str) ->
     ) / 1_000_000
     minutes = seconds / 60
     parts = {
-        "speech_to_text": minutes * STT_PER_MINUTE,
+        "speech_to_text": (minutes + usage.language_check_seconds / 60) * STT_PER_MINUTE,
         "text_to_speech": usage.tts_characters / 1000 * TTS_PER_1000_CHARS,
         "language_model": usd * RUPEES_PER_USD,
         "phone_line": minutes * PHONE_PER_MINUTE if channel is CallChannel.PHONE else 0.0,

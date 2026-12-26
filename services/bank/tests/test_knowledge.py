@@ -1,9 +1,12 @@
 """Rate lookups and passage search against the built knowledge base (kb/built)."""
 
+from contextlib import asynccontextmanager
+
 import pytest
 
 from aus_bank.audit.writer import InMemoryAuditWriter
 from aus_bank.control.context import Session, ToolContext
+from aus_bank.control.handlers import knowledge
 from aus_bank.control.handlers.knowledge import get_rate, search_knowledge
 from aus_bank.control.policy import load_policy
 from aus_bank.knowledge.store import KnowledgeStore, parse_amount, parse_tenure_days
@@ -135,6 +138,41 @@ async def test_zenith_and_zenith_plus_are_told_apart(said, fee, settings):
     assert [i["value"] for i in r.data["rates"]] == [fee]
 
 
+@pytest.mark.parametrize(
+    ("args", "fee"),
+    [
+        ({"product": "Vetta"}, "2999"),
+        ({"product": "Vetta card"}, "2999"),
+        ({"product": "card", "variant": "Vetta"}, "2999"),
+        ({"product": "Vita card"}, "2999"),  # as speech recognition writes it
+        ({"product": "वेटा"}, "2999"),
+        ({"product": "Altura Plus"}, "499"),
+        ({"product": "Zenith+"}, "4999"),
+        ({"product": "Janith card"}, "7999"),
+        ({"product": "LIT card"}, "0"),
+        ({"product": "ixigo"}, "0"),
+        ({"product": "Kosmo card"}, "0"),
+    ],
+)
+async def test_a_credit_card_is_found_by_its_name_alone(args, fee, settings):
+    """Eval run, 26 Dec 2026: "Vetta" without the word "credit" came back as not found, and the
+    caller was told we do not have the fee."""
+    r = await get_rate(ctx(settings), args)
+    assert r.status is ResultStatus.OK
+    assert [i["value"] for i in r.data["rates"]] == [fee]
+
+
+@pytest.mark.parametrize("product", ["Ananta", "Laksya card", "Vetta insurance", "Royale card"])
+async def test_a_name_without_a_credit_card_fee_gets_no_figure(product, settings):
+    r = await get_rate(ctx(settings), {"product": product})
+    assert r.reason is ReasonCode.NO_APPROVED_CONTENT and not r.facts
+
+
+async def test_a_card_name_inside_another_word_is_not_a_name(settings):
+    r = await get_rate(ctx(settings), {"product": "credit card eligibility"})  # not "LIT"
+    assert r.status is ResultStatus.NEEDS_CLARIFICATION
+
+
 async def test_card_fee_asks_which_card(settings):
     r = await get_rate(ctx(settings), {"product": "debit card annual fee"})
     assert r.status is ResultStatus.NEEDS_CLARIFICATION
@@ -210,3 +248,36 @@ async def test_an_empty_lookup_uses_the_callers_words(heard, figure, settings):
     r = await get_rate(c, {})
     assert r.data["rates"][0]["value"] == figure
     assert (await get_rate(ctx(settings), {})).status is ResultStatus.NOT_FOUND
+
+
+class OneCardDb:
+    @asynccontextmanager
+    async def acquire(self):
+        yield None
+
+
+@pytest.mark.parametrize(
+    ("said", "looked_up", "sent_back"),
+    [
+        ("नहीं नहीं, मेरे card की नहीं, ये वाले card की।", "Ananta", True),
+        ("नहीं नहीं, मेरे card नहीं, आप मुझे यह card की जानकारी दीजिए।", "Ananta", True),
+        ("Mere card ki nahi, ye wala card.", "Ananta card", True),
+        ("Not my card, the other one.", "Ananta", True),
+        ("नहीं, मेरे card की नहीं।", "Vetta", False),  # the right card is looked up
+        ("मेरा card नहीं चल रहा, इसकी fee क्या है?", "Ananta", False),  # it does not work
+        ("मेरे card की fee क्या है?", "Ananta", False),
+        ("Not my card, but tell me about Ananta.", "Ananta", False),  # named by the caller
+    ],
+)
+async def test_a_card_the_caller_turned_down_is_not_looked_up(
+    monkeypatch, settings, said, looked_up, sent_back
+):
+    async def held(_conn, _cif):
+        return [{"card_type": "Ananta"}]
+
+    monkeypatch.setattr(knowledge.repo, "list_credit_cards", held)
+    c = ctx(settings)
+    c.db, c.evidence = OneCardDb(), TurnEvidence(last_user_transcript=said)
+    c.session.auth_level, c.session.cif_id = 2, "CIF1"
+    r = await knowledge.get_rate(c, {"product": looked_up})
+    assert (r.options == ["Altura", "Vetta", "Zenith"]) is sent_back

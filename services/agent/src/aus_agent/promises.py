@@ -20,9 +20,16 @@ _STARTS_VERIFICATION = re.compile(
     r"|\bkeypad\s+(?:पर|par|pe)\b[^.?!।]{0,40}(?:डालिए|डालें|टाइप|दर्ज|type|enter|daliye|dalein)",
     re.IGNORECASE,
 )
+# In a preview language we do not read the verb: a statement that names the keypad, or a
+# verification in English letters, is taken as one.
+_PREVIEW = re.compile(r"[\u0980-\u0dff]")
+_NAMES_THE_KEYPAD = re.compile(r"\bkeypad\b", re.IGNORECASE)
 
 
 def promises_verification(reply: str) -> bool:
     """Does the reply say verification is starting, or ask for keypad details? A question
     ("shall I start?") and "I can tell you after verification" leave it to the caller."""
+    if _PREVIEW.search(reply):
+        said = re.split(r"(?<=[.?!।])\s+", reply)
+        return any(_NAMES_THE_KEYPAD.search(s) and not s.rstrip().endswith("?") for s in said)
     return bool(_STARTS_VERIFICATION.search(reply.replace("\u2019", "'")))

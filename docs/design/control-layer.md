@@ -131,7 +131,7 @@ sequenceDiagram
   L->>U: outcome, then next step
 ```
 
-- **The LLM cannot assert consent.** `confirm_card_action` takes only the pending ID. Pipeline code attaches the caller's last raw transcript and a flag that the read-back finished playing. The server runs a fixed yes/no word list for English, Hindi (both scripts) and Hinglish. Anything unclear returns `not_confirmed`, and the agent asks once more or offers "press 1 to confirm, 2 to cancel".
+- **The LLM cannot assert consent.** `confirm_card_action` takes only the pending ID. Pipeline code attaches the caller's last raw transcript and a flag that the read-back finished playing. The server runs a fixed yes/no word list for English, Hindi (both scripts) and Hinglish. On a call in a preview language it also reads that language's own short list, where every word must be known: one word it does not know makes the answer unclear (decision 135). Anything unclear returns `not_confirmed`, and the agent asks once more or offers "press 1 to confirm, 2 to cancel".
 - **A pending action is narrow.** It is tied to one call, one card and one action, expires in 90 seconds, and works once.
 - **The outcome is read from the bank's reply.** If the bank call fails or times out, the envelope says `unavailable` and the agent says the action did not go through.
 - **Every status change sends a confirmation message** (simulated SMS, shown in the console), as RBI's card-control rules require of real issuers.

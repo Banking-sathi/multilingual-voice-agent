@@ -174,5 +174,5 @@ def test_every_closing_line_wishes_a_good_day_and_never_says_namaste():
     from aus_bank.control import phrases
 
     for line in (phrases.goodbye, phrases.goodbye_with_rating):
-        assert "दिन शुभ रहे" in line(True) and "नमस्ते" not in line(True)
-        assert "Have a good day" in line(False)
+        assert "दिन शुभ रहे" in line("hi") and "नमस्ते" not in line("hi")
+        assert "Have a good day" in line("en")

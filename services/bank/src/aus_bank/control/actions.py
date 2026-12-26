@@ -124,7 +124,7 @@ async def prepare(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
             return refusal
 
         pending_id = uuid.uuid4()
-        text = phrases.readback(ctx.hindi, action, kind, card.last4, channel)
+        text = phrases.readback(ctx.lang, action, kind, card.last4, channel)
         ttl = ctx.policy.limits.pending_action_ttl_seconds
         await conn.execute(
             "INSERT INTO control.pending_actions (pending_id, call_id, cif_id, card_kind, card_id,"
@@ -216,7 +216,7 @@ async def confirm(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
             return ToolResult.refused(
                 ResultStatus.NOT_CONFIRMED,
                 ReasonCode.READBACK_INCOMPLETE,
-                say=phrases.readback_incomplete(ctx.hindi),
+                say=phrases.readback_incomplete(ctx.lang),
             )
         held = await repo.lock_card(conn, s.cif_id, kind.value, p["card_id"])
         reply = classify_reply(
@@ -239,7 +239,7 @@ async def confirm(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
             return ToolResult.refused(
                 ResultStatus.NOT_CONFIRMED,
                 ReasonCode.UNCLEAR_REPLY,
-                say=phrases.unclear_reply(ctx.hindi),
+                say=phrases.unclear_reply(ctx.lang),
             )
         if reply is Reply.OTHER:
             # "Yes, credit card" to a debit card's read-back: this one is dropped, and the one
@@ -259,7 +259,7 @@ async def confirm(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
             result = ToolResult.refused(
                 ResultStatus.NOT_CONFIRMED,
                 ReasonCode.CALLER_DECLINED,
-                say=phrases.declined(ctx.hindi),
+                say=phrases.declined(ctx.lang),
                 data={
                     "next": "Nothing was changed. Do not offer this action again. If the caller "
                     "also asked for another one (another switch, another card), now or in the "
@@ -309,7 +309,7 @@ async def confirm(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
                 "before they speak again. If it did not, add nothing.",
             },
             facts=[card["last4"], reference],
-            say=phrases.outcome(ctx.hindi, action, kind, card["last4"], channel, reference),
+            say=phrases.outcome(ctx.lang, action, kind, card["last4"], channel, reference),
             reference=reference,
         )
         await _close(conn, pending_id, result)

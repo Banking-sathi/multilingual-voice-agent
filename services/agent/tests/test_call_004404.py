@@ -33,7 +33,9 @@ HINDI, ENGLISH = ReplyLanguage.HINDI, ReplyLanguage.ENGLISH
     ["और मेरे actually मुझे मेरे debit card के ऊपर", "और जो e-commerce", "और मुझे अपना ATM भी", "और",
      "जी मुझे अपना debit card block", "I want to know the",
      # speech-to-text now and then ends a piece with a full stop (simulated call)
-     "और मेरे debit card के ऊपर।", "और जो e-commerce.", "What about my."],
+     "और मेरे debit card के ऊपर।", "और जो e-commerce.", "What about my.",
+     # live call AU-20261226-005039: an "uh" at the end, and a full stop after it
+     "अ जे मुझे अ.", "अ क्या आप please मुझे like अ", "I want to, um..."],
 )  # fmt: skip
 def test_a_sentence_without_an_end_is_unfinished(text):
     assert unfinished(text)
@@ -52,6 +54,7 @@ def test_a_finished_or_short_line_is_answered_at_once(text):
 def _stop(monkeypatch, text: str, more_speech_after: float | None = None) -> list[float]:
     """When does the turn end, in seconds after the caller stopped? (Hold cut to 0.2 s.)"""
     monkeypatch.setattr(turns, "HOLD_SECONDS", 0.2)
+    monkeypatch.setattr(turns, "HESITATION_SECONDS", 0.3)
     ended: list[float] = []
 
     async def go():
@@ -84,6 +87,7 @@ def test_an_unfinished_sentence_is_waited_for(monkeypatch):
     late = _stop(monkeypatch, "और जो e-commerce")
     assert len(late) == 1 and late[0] >= 0.15
     assert _stop(monkeypatch, "और जो e-commerce", more_speech_after=0.05) == []
+    assert _stop(monkeypatch, "अ जे मुझे अ.")[0] >= 0.25, "longer after an 'uh'"
 
 
 def _caller(**state):
@@ -348,6 +352,11 @@ def _lookups(monkeypatch, answers_after: list[float]) -> list[str]:
         guard=SimpleNamespace(add_server_sentence=lambda t: None),
     )  # fmt: skip
     call._filler = lambda llm: VoiceCall._filler(call, llm)
+
+    async def as_it_is(text):
+        return text
+
+    call.localise = as_it_is
 
     async def go():
         for seconds in answers_after:

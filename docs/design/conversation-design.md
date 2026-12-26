@@ -32,7 +32,7 @@ The greeting has four jobs in about seven seconds: name the bank, disclose the A
 > "Namaste, AU Small Finance Bank. Main AU Saathi hoon, ek AI assistant. Yeh ek demo line hai. Aap Hindi ya English, kisi mein bhi baat kar sakte hain. Bataiye, kya madad karun?"
 
 - **No language menu.** The caller just starts talking and the agent follows.
-- **Sticky, not twitchy.** The reply language changes only after a full utterance in another language or an explicit request ("English please"). One English word inside a Hindi sentence changes nothing.
+- **Sticky, not twitchy.** The reply language changes only after a full utterance in another language or an explicit request ("English please"). For the seven preview languages, the caller's audio decides, so they do not have to ask (decision 136). One English word inside a Hindi sentence changes nothing.
 - **Hinglish gets Hinglish.** Banking words stay in English (account, balance, debit card, EMI) inside Hindi sentences, the way customers speak.
 - **Remembered.** After verification, the language is saved for the customer and used for the next call's greeting.
 - **Why disclose.** RBI's December 2026 guidance on responsible AI asks banks to tell customers clearly when they are dealing with an AI system. Confirm the exact paragraph in the RBI text before quoting it in the pitch.

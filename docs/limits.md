@@ -31,7 +31,8 @@ The provided documents do not give a tax-saver deposit rate, a recurring deposit
 ## What we have not measured
 
 - **Real callers.** The evals are text conversations with the real language model, tools and database. Speech was checked with synthetic audio and our own test calls, not with a range of real accents, noise and handsets.
-- **Seven preview languages** (Marathi, Punjabi, Tamil, Telugu, Bengali, Gujarati, Kannada). The caller lines were written without a native speaker, and the bank's sentences are machine-translated.
+- **Seven preview languages** (Marathi, Punjabi, Tamil, Telugu, Bengali, Gujarati, Kannada). The bank's sentences and the test callers' lines were written by us and checked with a language model and synthetic speech. No native speaker has checked them. `poe native-review` writes the sheet for that.
+- **Recognising a language the caller did not name.** Measured on synthetic voices only. A very short or heavily mixed line can be missed; the caller can still ask for the language by name. Marathi, Punjabi and Gujarati are the closest to Hindi and are missed most easily.
 - **Cost.** Each call record holds an estimate from usage at list prices, not a bill. Calls before 25 December 2026 have none, and no recorded need or summary.
 - **Load.** The demo server is one small machine and takes at most five phone calls and five browser calls at a time. We have not tested five at once.
 - **How sure the speech service is.** Sarvam's realtime service gives no confidence score. The agent asks the caller to repeat when it hears speech but gets no words, or when the words make no sense. A clear-sounding mishearing can still pass as a real request.

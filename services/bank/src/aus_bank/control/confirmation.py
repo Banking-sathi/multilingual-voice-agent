@@ -9,11 +9,15 @@ Two strengths:
 - `classify_reply`: may this card action run? The whole reply must read as agreement to the
   action that was read back. A word we do not know is asked about again, and a reply that names
   another card or another action is `other`: it never runs the one on hold.
+
+In a preview language the same rules run with that language's own words added (`native_words`,
+decision 135), because its read-back is now in that language too.
 """
 
 import re
 from enum import StrEnum
 
+from aus_bank.control.native_words import ANY_NO, ANY_YES, Words, in_latin, language_words, nfc
 from aus_shared.api import TurnEvidence
 from aus_shared.banking import CardAction, CardChannel, CardKind
 
@@ -70,6 +74,8 @@ def classify_text(text: str) -> Reply:
     yes = any(t in YES and t not in FILLER for t in tokens) or (
         any(p in lowered for p in YES_PHRASES) and not no
     )
+    native = {nfc(w) for w in _WORDS.findall(lowered)}
+    no, yes = no or bool(native & ANY_NO), yes or bool(native & ANY_YES)
     hedge = any(t in HEDGES for t in tokens)
     if no and not yes:
         return Reply.NO
@@ -88,8 +94,7 @@ def _set(text: str) -> frozenset[str]:
     return frozenset(text.split())
 
 
-# A yes by itself. A yes in a preview language is not here on purpose: the read-back is in
-# English there, and the caller confirms with an English yes or the keypad (decision 85).
+# A yes by itself. The preview languages have their own lists (native_words).
 _CLEAR = _set(
     "yes yess yeah yep yup sure absolutely definitely certainly confirm confirmed proceed agree "
     "agreed haan haa han ha haanji hanji hnji bilkul pakka zaroor zarur "
@@ -234,19 +239,42 @@ def _names_another(options: dict, on_hold: object, said: str) -> bool:
     return bool(named) and on_hold not in named
 
 
+_NO_WORDS = Words(*(frozenset(),) * 5, person="")
+# Marathi "हो ना", "करा ना": "of course", "do it, please". Not the Hindi "ना" (no).
+_MARATHI_TAG = re.compile(r"(हो|होय|करा|द्या|टाका)\s+ना(?![\u0900-\u0963\u0966-\u0dff])")
+_CLAUSES = re.compile(r"[,.!;।|]")
+
+
+def _native_no(said: str, native: Words) -> Reply:
+    """A reply with a "no" in it, in a preview language. "No, block it" says both: asked again.
+    "Don't do it" is one clause, and a no."""
+    clauses = [set(_WORDS.findall(c)) for c in _CLAUSES.split(said)]
+    agrees = native.clear | native.do_it | _CLEAR
+    both = any(c & agrees and not c & native.no for c in clauses)
+    clear_too = any(c & (native.clear | _CLEAR) for c in clauses)
+    return Reply.UNCLEAR if both or clear_too else Reply.NO
+
+
 def _consent(
     text: str,
     action: CardAction | None,
     kind: CardKind | None,
     channel: CardChannel | None,
     last4: str | None,
+    lang: str = "",
 ) -> Reply:
+    native = language_words(lang) or _NO_WORDS
+    if native is not _NO_WORDS:
+        text = in_latin(text)
+        text = _MARATHI_TAG.sub(r"\1", text) if lang == "mr" else text
     said = _NO_PROBLEM.sub(" ", text.lower())
     words = _WORDS.findall(said)
     if "?" in said or not words or words[0] in _ASKING:
         return Reply.UNCLEAR
     if _DROP_IT.search(said):
         return Reply.NO
+    if any(w in native.no for w in words):
+        return _native_no(said, native)
     if classify_text(said) is Reply.NO:
         # "Nahi, block kar do" says no and do it: asked again. "Nahi karna hai" is a no.
         do_it = _DO_IT.search(said)
@@ -266,8 +294,8 @@ def _consent(
     if action is CardAction.CHANNEL_OFF and _WANTS_TO_PAY.search(said):
         return Reply.UNCLEAR
 
-    clear = any(w in _CLEAR for w in words)
-    told = bool(_DO_IT.search(said))
+    clear = any(w in _CLEAR or w in native.clear for w in words)
+    told = bool(_DO_IT.search(said)) or any(w in native.do_it for w in words)
     names_other = _names_other_action(action, said) if action else False
     digits = "".join(w for w in words if w.isdigit())
     another = (kind is not None and _names_another(_KINDS, kind, said)) or (
@@ -283,11 +311,13 @@ def _consent(
         if not clear:
             return Reply.UNCLEAR  # "the ATM one too": about this one, nothing was said
     if not clear and not told:
-        only_soft = all(w in _SOFT or w in _POLITE for w in words)
-        return Reply.YES if only_soft and any(w in _SOFT for w in words) else Reply.UNCLEAR
+        soft = _SOFT | native.soft
+        only_soft = all(w in soft or w in _POLITE or w in native.neutral for w in words)
+        return Reply.YES if only_soft and any(w in soft for w in words) else Reply.UNCLEAR
     # "Yes" or "do it" with other words beside it: every one of them known. "Haan, meri wife ka
     # card block kar do" names the action and is still not a yes to this card.
     allowed = _NEUTRAL | (_AGAIN if told else set())
+    allowed |= native.clear | native.soft | native.do_it | native.neutral
     if any(w in _REASONS for w in words):
         allowed |= _REASON_WORDS
     known = all(w in allowed or w.isdigit() for w in words)
@@ -309,4 +339,5 @@ def classify_reply(
         return Reply.NO
     if not evidence.last_user_transcript:
         return Reply.UNCLEAR
-    return _consent(evidence.last_user_transcript, action, kind, channel, last4)
+    lang = (evidence.detected_language or "")[:2]
+    return _consent(evidence.last_user_transcript, action, kind, channel, last4, lang)

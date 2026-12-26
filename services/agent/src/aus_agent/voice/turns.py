@@ -40,11 +40,18 @@ BACKCHANNELS = {
     "huh", "achha", "accha", "acha", "ji", "jee", "ok", "okay", "theek", "thik", "hai",
     "right", "yes", "yeah", "yep", "sure", "alright", "fine", "correct",
     "हाँ", "हां", "हा", "जी", "अच्छा", "ठीक", "है", "हम्म", "हम", "ओके", "सही",
+    # Marathi, Punjabi, Gujarati, Bengali, Tamil, Telugu, Kannada
+    "हो", "बरं", "आहे", "ਹਾਂ", "ਜੀ", "ਅੱਛਾ", "ਠੀਕ", "ਹੈ", "હા", "બરાબર", "ઠીક", "છે", "હમ્મ",
+    "হ্যাঁ", "হুম", "আচ্ছা", "ঠিক", "আছে", "ஆம்", "ஆமாம்", "ஆமா", "சரி", "ம்", "ஓகே",
+    "అవును", "సరే", "ఊ", "ఓకే", "ಹೌದು", "ಸರಿ", "ಹೂಂ", "ಓಕೆ",
 }  # fmt: skip
 STOP_WORDS = {
     "nahi", "nahin", "no", "ruko", "rukiye", "ruk", "stop", "wait", "hold", "sorry", "excuse",
     "hello", "suno", "suniye", "sunye", "listen",
     "नहीं", "नही", "रुको", "रुकिए", "रुकिये", "सुनो", "सुनिए", "हेलो", "हैलो",
+    "नाही", "नको", "थांबा", "ऐका", "ਨਹੀਂ", "ਰੁਕੋ", "ਸੁਣੋ", "ਹੈਲੋ", "ના", "થોભો", "સાંભળો", "હેલો",
+    "না", "থামুন", "শুনুন", "হ্যালো", "இல்லை", "வேண்டாம்", "நிறுத்துங்க", "கேளுங்க", "ஹலோ",
+    "వద్దు", "కాదు", "ఆగండి", "వినండి", "హలో", "ಬೇಡ", "ನಿಲ್ಲಿ", "ಕೇಳಿ", "ಹಲೋ",
 }  # fmt: skip
 _WORD = re.compile(r"[\w'\u0900-\u0963\u0966-\u0dff]+")
 
@@ -79,6 +86,10 @@ class BackchannelAwareStartStrategy(MinWordsUserTurnStartStrategy):
 
 # Seconds an unfinished sentence is given to go on, after the turn would have ended.
 HOLD_SECONDS = 1.5
+# After "uh": the caller is looking for the word. Live call, 26 Dec 2026: "अ जे मुझे अ." was taken
+# as finished, and the caller was asked to repeat it 2.8 s before going on.
+HESITATION_SECONDS = 3.0
+_HESITATIONS = {"uh", "um", "umm", "uhh", "er", "erm", "अ", "अह", "अं", "उम", "अम"}
 _FINISHED = re.compile(r"[.?!।॥…]['\")\]\s]*$")
 # One of these alone is the start of something, not an answer.
 _CONNECTIVES = {
@@ -107,12 +118,18 @@ _DANGLING = _CONNECTIVES | {
 _WHICH = re.compile(r"^\W*(?:और|aur|and)\s+(?:वो\s+|woh\s+)?(?:जो|jo)\s", re.I)
 
 
+def hesitates(text: str) -> bool:
+    """The line stops on an "uh": the rest is still to come."""
+    words = _words(text)
+    return bool(words) and words[-1] in _HESITATIONS
+
+
 def unfinished(text: str) -> bool:
     """The caller stopped in the middle of a sentence, and said more than "hello"."""
     words = _words(text)
     if not words or "?" in text[-3:]:
         return False
-    if words[-1] in _DANGLING or (_WHICH.match(text) and len(words) <= 5):
+    if hesitates(text) or words[-1] in _DANGLING or (_WHICH.match(text) and len(words) <= 5):
         return True
     if _FINISHED.search(text):
         return False
@@ -121,8 +138,8 @@ def unfinished(text: str) -> bool:
 
 class _WaitForTheRest:
     """Mixed into a stop strategy: when it decides the turn is over but the sentence is not,
-    the decision waits HOLD_SECONDS. More speech or more words cancel it; the strategy then
-    decides again on the whole turn."""
+    the decision waits HOLD_SECONDS, or longer after an "uh". More speech or more words cancel
+    it; the strategy then decides again on the whole turn."""
 
     _hold_task: asyncio.Task | None = None
 
@@ -146,7 +163,7 @@ class _WaitForTheRest:
             await super().report_user_turn_stopped(**kwargs)
 
     async def _report_later(self, kwargs: dict) -> None:
-        await asyncio.sleep(HOLD_SECONDS)
+        await asyncio.sleep(HESITATION_SECONDS if hesitates(self._text) else HOLD_SECONDS)
         self._hold_task = None  # ending the turn cancels a waiting hold, and this is not one
         await super().report_user_turn_stopped(**kwargs)
 

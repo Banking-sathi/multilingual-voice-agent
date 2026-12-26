@@ -1,19 +1,16 @@
-"""Machine translation of server-written sentences into a preview language (decision 85).
+"""The words of a preview language for a sentence written in English (decisions 85 and 135).
 
-The bank writes its sentences (outcomes, verification prompts, answers) in English or Hindi.
-For a preview language they go through Sarvam's translate API before they are spoken. Kept in
-English, never translated:
-- read-backs: the caller agrees to exactly what the bank wrote (the agent code skips them);
-- any sentence with keypad instructions ("press 1 for yes and 2 for no"). Measured 15 Dec: one
-  Punjabi translation said "press 1" for no, which would turn a "no" into a confirmation.
-The English sentence is also used when:
-- the translation fails or takes longer than the timeout, or
+Most need no translation: the bank writes its own sentences in the caller's language, and the
+agent's fixed lines are in `native_lines`. What is left, such as an English sentence the LLM
+wrote on a Tamil call, goes through Sarvam's translate API. It stays in English when:
+- it has keypad instructions. Measured 15 Dec: one Punjabi translation said "press 1" for no,
+  which would turn a "no" into a confirmation;
+- the translation fails or takes longer than the timeout; or
 - the translation lost or changed a figure: every digit run and every reference
-  (AU-20261215-0042) must come through unchanged (measured 15 Dec: a Tamil read-back lost the
-  card ending).
+  (AU-20261215-0042) must come through unchanged.
 
-Translations are cached per call (fillers and repeated read-backs are translated once). The
-text is never logged. Measured 15 Dec: about 1.2 s per sentence (sarvam-translate:v1).
+Translations are cached per call. The text is never logged. Measured 15 Dec: about 1.2 s per
+sentence (sarvam-translate:v1).
 """
 
 import asyncio
@@ -24,7 +21,8 @@ from typing import TYPE_CHECKING
 import httpx
 from loguru import logger
 
-from aus_agent.language import ReplyLanguage, is_preview
+from aus_agent.language import PREVIEW, ReplyLanguage, is_preview
+from aus_agent.native_lines import native_line
 from aus_agent.safety.numbers import ascii_digits
 
 if TYPE_CHECKING:
@@ -41,6 +39,12 @@ _KEYPAD = re.compile(r"\b(?:press|enter|keypad|dial|type)\b|#|दबा", re.I)
 # Gujarati (15 Dec): the digits survive, so the figure check passes, but the meaning is lost.
 # Said plainly before translating, it reads as the last digits.
 _ENDING = re.compile(r"\bending(?:\s+in)?(?=\s+\d)", re.I)
+
+
+def written_in(text: str, lang: ReplyLanguage) -> bool:
+    """Is it in the language already? For Marathi, any Devanagari: on a Marathi call the bank
+    writes Marathi or English, never Hindi."""
+    return bool(re.search(f"[{PREVIEW[lang].chars or 'ऀ-ॣ'}]", text))
 
 
 def for_translation(text: str) -> str:
@@ -81,13 +85,14 @@ class Translator:
         self._cache: dict[tuple[ReplyLanguage, str], str] = {}
         self.fallbacks = 0  # sentences spoken in English because translation failed
 
-    def cached(self, text: str, lang: ReplyLanguage) -> str | None:
-        return self._cache.get((lang, text))
-
     async def to(self, text: str, lang: ReplyLanguage) -> str:
-        """The text in the given preview language. Keypad sentences stay in English; any part
-        that cannot be translated safely stays as it was."""
-        if not is_preview(lang) or not text.strip() or not self.api_key:
+        """The text in the given preview language: ours where we have written it, else
+        translated. A keypad sentence, or one that cannot be translated safely, stays as it was."""
+        if not is_preview(lang) or not text.strip() or written_in(text, lang):
+            return text
+        if (ours := native_line(text.strip(), lang)) is not None:
+            return ours
+        if not self.api_key:
             return text
         runs: list[tuple[bool, list[str]]] = []  # (keep in English, sentences)
         for sentence in _SENTENCE.split(text.strip()):
@@ -137,10 +142,6 @@ class Translator:
         if self._owns_client and self._client is not None:
             await self._client.aclose()
             self._client = None
-
-    async def warm(self, texts: list[str], lang: ReplyLanguage) -> None:
-        """Translate short fixed sentences (fillers, fallbacks) ahead of need."""
-        await asyncio.gather(*(self.to(t, lang) for t in texts), return_exceptions=True)
 
 
 def translator_for(settings: "AgentSettings") -> Translator:

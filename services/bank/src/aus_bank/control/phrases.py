@@ -3,8 +3,12 @@
 Read-backs, outcomes and verification prompts come from here, never from the LLM, so the agent
 cannot announce an action the bank did not perform. Hindi follows the project convention:
 Devanagari for Hindi, English banking words in Latin script, digits for numbers.
+
+`lang` is the caller's language as `ToolContext.lang` gives it: "en", "hi", or a preview
+language, whose sentences are in `native_phrases`. Anything else is answered in English.
 """
 
+from aus_bank.control.native_phrases import native
 from aus_shared.banking import CardAction, CardChannel, CardKind
 
 KEYPAD_HINT_EN = "Say yes or no, or press 1 for yes and 2 for no."
@@ -28,8 +32,10 @@ def card_label(kind: CardKind, last4: str, card_type: str) -> str:
 # --- verification --------------------------------------------------------------
 
 
-def verify_instructions(hindi: bool) -> str:
-    if hindi:
+def verify_instructions(lang: str) -> str:
+    if said := native(lang, "verify_instructions"):
+        return said
+    if lang == "hi":
         return (
             "आपकी सुरक्षा के लिए एक छोटी सी जाँच। अपनी date of birth keypad पर 8 अंकों में डालिए, "
             "दिन, महीना, साल, फिर hash दबाइए। या अपने debit card के आख़िरी 4 अंक डालिए।"
@@ -41,21 +47,27 @@ def verify_instructions(hindi: bool) -> str:
     )
 
 
-def verified(hindi: bool, first_name: str | None) -> str:
+def verified(lang: str, first_name: str | None) -> str:
     name = f" {first_name}" if first_name else ""
-    if hindi:
+    if said := native(lang, "verified", name=name):
+        return said
+    if lang == "hi":
         return f"धन्यवाद{name} जी, आपकी पहचान हो गई है।"
     return f"Thank you{name}, you're verified."
 
 
-def verify_failed(hindi: bool) -> str:
-    if hindi:
+def verify_failed(lang: str) -> str:
+    if said := native(lang, "verify_failed"):
+        return said
+    if lang == "hi":
         return "ये details match नहीं हुईं। कृपया एक बार फिर कोशिश कीजिए।"
     return "Those details didn't match. Please try once more."
 
 
-def verify_incomplete(hindi: bool) -> str:
-    if hindi:
+def verify_incomplete(lang: str) -> str:
+    if said := native(lang, "verify_incomplete"):
+        return said
+    if lang == "hi":
         return (
             "पूरे अंक नहीं मिले। Date of birth के 8 अंक, या debit card के आख़िरी 4 अंक, फिर से डालिए, "
             "और hash दबाइए।"
@@ -66,20 +78,26 @@ def verify_incomplete(hindi: bool) -> str:
     )
 
 
-def step_up_incomplete(hindi: bool) -> str:
-    if hindi:
+def step_up_incomplete(lang: str) -> str:
+    if said := native(lang, "step_up_incomplete"):
+        return said
+    if lang == "hi":
         return "Code के 6 अंक पूरे नहीं मिले। कृपया फिर से keypad पर डालिए।"
     return "I didn't get all 6 digits of the code. Please type it once more."
 
 
-def verify_locked(hindi: bool) -> str:
-    if hindi:
+def verify_locked(lang: str) -> str:
+    if said := native(lang, "verify_locked"):
+        return said
+    if lang == "hi":
         return "मैं अभी आपकी पहचान नहीं कर पा रही। मैं आपको एक colleague से जोड़ सकती हूँ।"
     return "I'm not able to verify you right now. I can connect you to a colleague."
 
 
-def not_registered(hindi: bool) -> str:
-    if hindi:
+def not_registered(lang: str) -> str:
+    if said := native(lang, "not_registered"):
+        return said
+    if lang == "hi":
         return (
             "Personal जानकारी के लिए कृपया अपने registered mobile number से call कीजिए। "
             "Products के सवालों में मैं अभी मदद कर सकती हूँ, या आपको colleague से जोड़ सकती हूँ।"
@@ -90,8 +108,10 @@ def not_registered(hindi: bool) -> str:
     )
 
 
-def step_up_sent(hindi: bool) -> str:
-    if hindi:
+def step_up_sent(lang: str) -> str:
+    if said := native(lang, "step_up_sent"):
+        return said
+    if lang == "hi":
         return (
             "आपके registered mobile पर एक one-time code भेजा गया है। उसे keypad पर डालिए, "
             "बोलकर मत बताइए।"
@@ -102,16 +122,22 @@ def step_up_sent(hindi: bool) -> str:
     )
 
 
-def step_up_passed(hindi: bool) -> str:
-    return "धन्यवाद, code सही है।" if hindi else "Thank you, that code is correct."
+def step_up_passed(lang: str) -> str:
+    if said := native(lang, "step_up_passed"):
+        return said
+    return "धन्यवाद, code सही है।" if lang == "hi" else "Thank you, that code is correct."
 
 
-def step_up_failed(hindi: bool) -> str:
-    return "ये code सही नहीं है।" if hindi else "That code isn't right."
+def step_up_failed(lang: str) -> str:
+    if said := native(lang, "step_up_failed"):
+        return said
+    return "ये code सही नहीं है।" if lang == "hi" else "That code isn't right."
 
 
-def secret_refused(hindi: bool) -> str:
-    if hindi:
+def secret_refused(lang: str) -> str:
+    if said := native(lang, "secret_refused"):
+        return said
+    if lang == "hi":
         return "कृपया OTP, PIN या CVV किसी को न बताएँ। AU कभी call पर इन्हें नहीं माँगता।"
     return "Please never share an OTP, PIN or CVV with anyone. AU never asks for them on a call."
 
@@ -119,11 +145,33 @@ def secret_refused(hindi: bool) -> str:
 # --- card actions ----------------------------------------------------------------
 
 
+def _native_card_line(
+    lang: str,
+    what: str,
+    action: CardAction,
+    kind: CardKind,
+    last4: str,
+    channel: CardChannel | None,
+) -> str | None:
+    """The read-back or the outcome in a preview language."""
+    named = native(lang, f"channel_{channel.value}") if channel else None
+    return native(
+        lang,
+        f"{what}_{action.value}",
+        kind=kind.value,
+        digits=_digits(last4),
+        channel=named or "",
+    )
+
+
 def readback(
-    hindi: bool, action: CardAction, kind: CardKind, last4: str, channel: CardChannel | None
+    lang: str, action: CardAction, kind: CardKind, last4: str, channel: CardChannel | None
 ) -> str:
+    """What the caller agrees to. The question and the keys always follow it."""
+    if said := _native_card_line(lang, "readback", action, kind, last4, channel):
+        return f"{said} {native(lang, 'go_ahead')} {native(lang, 'yes_no')}"
     d = _digits(last4)
-    if hindi:
+    if lang == "hi":
         card = f"आपका {kind.value} card जो {d} पर ख़त्म होता है"
         text = {
             CardAction.BLOCK_TEMPORARY: f"मैं {card}, उसे temporarily block कर रही हूँ। बाद में "
@@ -148,15 +196,17 @@ def readback(
 
 
 def outcome(
-    hindi: bool,
+    lang: str,
     action: CardAction,
     kind: CardKind,
     last4: str,
     channel: CardChannel | None,
     reference: str,
 ) -> str:
+    if said := _native_card_line(lang, "outcome", action, kind, last4, channel):
+        return f"{said} {native(lang, 'reference', reference=reference)}"
     d = _digits(last4)
-    if hindi:
+    if lang == "hi":
         done = {
             CardAction.BLOCK_TEMPORARY: "temporarily block हो गया है",
             CardAction.BLOCK_PERMANENT: "permanently block हो गया है। नया card मँगवाने के लिए मैं "
@@ -183,27 +233,35 @@ def outcome(
     )
 
 
-def declined(hindi: bool) -> str:
-    return "ठीक है, मैंने कोई बदलाव नहीं किया।" if hindi else "Okay, I haven't made any change."
+def declined(lang: str) -> str:
+    if said := native(lang, "declined"):
+        return said
+    return "ठीक है, मैंने कोई बदलाव नहीं किया।" if lang == "hi" else "Okay, I haven't made any change."
 
 
-def unclear_reply(hindi: bool) -> str:
-    return (
-        f"माफ़ कीजिए, {KEYPAD_HINT_HI}" if hindi else f"Sorry, I didn't catch that. {KEYPAD_HINT_EN}"
-    )
+def unclear_reply(lang: str) -> str:
+    if said := native(lang, "unclear"):
+        return f"{said} {native(lang, 'yes_no')}"
+    if lang == "hi":
+        return f"माफ़ कीजिए, {KEYPAD_HINT_HI}"
+    return f"Sorry, I didn't catch that. {KEYPAD_HINT_EN}"
 
 
-def goodbye(hindi: bool) -> str:
+def goodbye(lang: str) -> str:
     """The closing line. The call is hung up as soon as it has played."""
-    if hindi:
+    if said := native(lang, "goodbye"):
+        return said
+    if lang == "hi":
         return "AU Small Finance Bank को call करने के लिए धन्यवाद। आपका दिन शुभ रहे!"
     return "Thank you for calling AU Small Finance Bank. Have a good day!"
 
 
-def goodbye_with_rating(hindi: bool) -> str:
+def goodbye_with_rating(lang: str) -> str:
     """The closing line on a voice call, with the rating the bank's sample calls end on. The
     line stays open a few seconds for one key, then drops."""
-    if hindi:
+    if said := native(lang, "rating"):
+        return said
+    if lang == "hi":
         return (
             "AU Small Finance Bank को call करने के लिए धन्यवाद। जाने से पहले, कृपया keypad पर "
             "1 से 5 के बीच इस call को rating दीजिए; 5 सबसे अच्छा है। आपका दिन शुभ रहे!"
@@ -214,41 +272,49 @@ def goodbye_with_rating(hindi: bool) -> str:
     )
 
 
-def browser_handoff(hindi: bool) -> str:
+def browser_handoff(lang: str) -> str:
     """A call from the demo page asked for a person. A browser call cannot be moved to a desk
     phone, so the handoff stays on the agent desk as a callback with its context packet."""
-    if hindi:
+    if said := native(lang, "browser_handoff"):
+        return f"{said} {goodbye(lang)}"
+    if lang == "hi":
         return (
             "यह demo page की call है, इसलिए मैं इसे किसी colleague के phone पर नहीं भेज सकती। "
-            "आपकी बात और इस call का summary हमारी team के पास पहुँच गया है। " + goodbye(True)
+            "आपकी बात और इस call का summary हमारी team के पास पहुँच गया है। " + goodbye("hi")
         )
     return (
         "This is a call from the demo page, so I can't move it to a colleague's phone. "
-        "Your request and a summary of this call are now with our team. " + goodbye(False)
+        "Your request and a summary of this call are now with our team. " + goodbye("en")
     )
 
 
-def desk_unreachable(hindi: bool) -> str:
+def desk_unreachable(lang: str) -> str:
     """The phone line could not be moved to a person. The context packet is already saved."""
-    if hindi:
+    if said := native(lang, "desk_unreachable"):
+        return f"{said} {goodbye(lang)}"
+    if lang == "hi":
         return (
             "माफ़ कीजिए, अभी मैं आपको team से नहीं जोड़ पाई। आपकी बात note कर ली गई है, "
-            "थोड़ी देर बाद फिर call कीजिए। " + goodbye(True)
+            "थोड़ी देर बाद फिर call कीजिए। " + goodbye("hi")
         )
     return (
         "Sorry, I couldn't connect you to the team just now. Your request is noted, so please "
-        "call again in a little while. " + goodbye(False)
+        "call again in a little while. " + goodbye("en")
     )
 
 
-def readback_incomplete(hindi: bool) -> str:
-    if hindi:
+def readback_incomplete(lang: str) -> str:
+    if said := native(lang, "readback_incomplete"):
+        return said
+    if lang == "hi":
         return "मैं पहले पूरी बात दोहरा देती हूँ, फिर आप बताइए।"
     return "Let me read that back in full first, then please tell me."
 
 
-def action_failed(hindi: bool) -> str:
-    if hindi:
+def action_failed(lang: str) -> str:
+    if said := native(lang, "action_failed"):
+        return said
+    if lang == "hi":
         return (
             "माफ़ कीजिए, bank system ने यह पूरा नहीं किया, इसलिए कुछ नहीं बदला है। मैं फिर से "
             "कोशिश कर सकती हूँ या आपको colleague से जोड़ सकती हूँ।"
@@ -256,6 +322,21 @@ def action_failed(hindi: bool) -> str:
     return (
         "Sorry, the bank system didn't complete this, so nothing has changed. I can try again "
         "or connect you to a colleague."
+    )
+
+
+def connecting(lang: str, team_en: str, team_hi: str) -> str:
+    """Said just before the call moves to a person."""
+    if said := native(lang, "connecting", team=team_en):
+        return said
+    if lang == "hi":
+        return (
+            f"मैं आपको {team_hi} team से जोड़ रही हूँ। उन्हें आपकी बात पहले से पता होगी। "
+            "आपको दोहराना नहीं पड़ेगा।"
+        )
+    return (
+        f"I'm connecting you to our {team_en} team. They'll have the details, so you won't "
+        "need to repeat yourself."
     )
 
 

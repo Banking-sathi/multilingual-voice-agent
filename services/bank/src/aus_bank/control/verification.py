@@ -76,13 +76,13 @@ async def _gate(ctx: ToolContext) -> ToolResult | None:
     s = ctx.session
     if not s.recognised:
         return ToolResult.refused(
-            ResultStatus.DENIED, ReasonCode.NOT_REGISTERED, say=phrases.not_registered(ctx.hindi)
+            ResultStatus.DENIED, ReasonCode.NOT_REGISTERED, say=phrases.not_registered(ctx.lang)
         )
     if await ctx.sessions.is_locked(s.cif_id):
         return ToolResult.refused(
             ResultStatus.DENIED,
             ReasonCode.VERIFICATION_LOCKED,
-            say=phrases.verify_locked(ctx.hindi),
+            say=phrases.verify_locked(ctx.lang),
         )
     return None
 
@@ -90,7 +90,7 @@ async def _gate(ctx: ToolContext) -> ToolResult | None:
 async def start(ctx: ToolContext) -> ToolResult:
     s = ctx.session
     if s.auth_level >= AuthLevel.L2_VERIFIED:
-        return ToolResult.ok({"verified": True}, say=phrases.verified(ctx.hindi, s.first_name))
+        return ToolResult.ok({"verified": True}, say=phrases.verified(ctx.lang, s.first_name))
     refusal = await _gate(ctx)
     if refusal:
         return refusal
@@ -105,7 +105,7 @@ async def start(ctx: ToolContext) -> ToolResult:
     )
     return ToolResult.ok(
         {"expect_keypad": True, "accepts": ["date of birth (8 digits)", "debit card last 4"]},
-        say=phrases.verify_instructions(ctx.hindi),
+        say=phrases.verify_instructions(ctx.lang),
     )
 
 
@@ -114,7 +114,7 @@ async def check_factor(
 ) -> ToolResult:
     s = ctx.session
     if s.auth_level >= AuthLevel.L2_VERIFIED:
-        return ToolResult.ok({"verified": True}, say=phrases.verified(ctx.hindi, s.first_name))
+        return ToolResult.ok({"verified": True}, say=phrases.verified(ctx.lang, s.first_name))
     if factor is VerificationFactor.ONE_TIME_CODE:
         return ToolResult.refused(ResultStatus.DENIED, ReasonCode.INVALID_REQUEST)
     refusal = await _gate(ctx)
@@ -131,7 +131,7 @@ async def check_factor(
             auth_level=int(s.auth_level),
             result_summary=summary,
         )
-        return ToolResult.ok({"verified": True}, say=phrases.verified(ctx.hindi, s.first_name))
+        return ToolResult.ok({"verified": True}, say=phrases.verified(ctx.lang, s.first_name))
 
     s.failed_attempts += 1
     await ctx.sessions.save(s, "failed_attempts")
@@ -160,12 +160,12 @@ async def check_factor(
         return ToolResult.refused(
             ResultStatus.DENIED,
             ReasonCode.VERIFICATION_LOCKED,
-            say=phrases.verify_locked(ctx.hindi),
+            say=phrases.verify_locked(ctx.lang),
         )
     return ToolResult.refused(
         ResultStatus.DENIED,
         ReasonCode.VERIFICATION_FAILED,
-        say=phrases.verify_failed(ctx.hindi),
+        say=phrases.verify_failed(ctx.lang),
         data={"attempts_left": limit - failures},
     )
 
@@ -174,7 +174,7 @@ async def issue_otp(ctx: ToolContext) -> ToolResult:
     """Step-up to L3: a 6-digit code in the simulated SMS inbox, typed on the keypad."""
     s = ctx.session
     if s.auth_level >= AuthLevel.L3_STEP_UP:
-        return ToolResult.ok({"step_up": True}, say=phrases.step_up_passed(ctx.hindi))
+        return ToolResult.ok({"step_up": True}, say=phrases.step_up_passed(ctx.lang))
     challenge_id = uuid.uuid4()
     code = f"{secrets.randbelow(1_000_000):06d}"
     ttl = ctx.policy.limits.otp_ttl_seconds
@@ -204,7 +204,7 @@ async def issue_otp(ctx: ToolContext) -> ToolResult:
         auth_level=int(s.auth_level),
         result_summary={"factors": ["otp"], "method": "keypad"},
     )
-    return ToolResult.ok({"expect_keypad": True}, say=phrases.step_up_sent(ctx.hindi))
+    return ToolResult.ok({"expect_keypad": True}, say=phrases.step_up_sent(ctx.lang))
 
 
 async def check_otp(ctx: ToolContext, digits: str) -> ToolResult:
@@ -221,7 +221,7 @@ async def check_otp(ctx: ToolContext, digits: str) -> ToolResult:
             return ToolResult.refused(
                 ResultStatus.DENIED,
                 ReasonCode.PENDING_EXPIRED,
-                say=phrases.step_up_failed(ctx.hindi),
+                say=phrases.step_up_failed(ctx.lang),
             )
         expected = ctx.keys.keyed_hash("otp", f"{row['challenge_id']}:{digits}")
         ok = hmac.compare_digest(bytes(row["code_hash"]), expected)
@@ -241,7 +241,7 @@ async def check_otp(ctx: ToolContext, digits: str) -> ToolResult:
             auth_level=int(s.auth_level),
             result_summary=summary,
         )
-        return ToolResult.ok({"step_up": True}, say=phrases.step_up_passed(ctx.hindi))
+        return ToolResult.ok({"step_up": True}, say=phrases.step_up_passed(ctx.lang))
     await ctx.audit.write(
         s.interaction_id,
         actor=Actor.CONTROL,
@@ -250,7 +250,7 @@ async def check_otp(ctx: ToolContext, digits: str) -> ToolResult:
         result_summary={**summary, "attempt": row["attempts"] + 1},
     )
     return ToolResult.refused(
-        ResultStatus.DENIED, ReasonCode.VERIFICATION_FAILED, say=phrases.step_up_failed(ctx.hindi)
+        ResultStatus.DENIED, ReasonCode.VERIFICATION_FAILED, say=phrases.step_up_failed(ctx.lang)
     )
 
 
@@ -269,11 +269,11 @@ async def keypad(ctx: ToolContext, digits: str) -> ToolResult:
     # count nothing. The lengths are no secret; the agent has just said them.
     if awaiting == "otp":
         if len(digits) != OTP_DIGITS:
-            return _incomplete(phrases.step_up_incomplete(ctx.hindi))
+            return _incomplete(phrases.step_up_incomplete(ctx.lang))
         return await check_otp(ctx, digits)
     if awaiting == "verification":
         factor = factor_for_keypad(digits)
         if factor is None:
-            return _incomplete(phrases.verify_incomplete(ctx.hindi))
+            return _incomplete(phrases.verify_incomplete(ctx.lang))
         return await check_factor(ctx, factor, digits, CaptureMethod.KEYPAD)
     return ToolResult.refused(ResultStatus.DENIED, ReasonCode.INVALID_REQUEST)
