@@ -56,25 +56,32 @@ export const MEASURED = {
   names: { before: 59, after: 69, of: 70, on: "27 Dec 2026" },
 };
 
-/** What a phone call costs us: the average of the 6 phone calls of a minute or longer, 25 to 27 Dec
- * 2026 (14.5 minutes in all), usage at list prices. Shorter calls are mostly greeting.
- * The language model is counted at OpenAI's standard price; the Fast tier costs exactly twice that. services/agent/src/aus_agent/voice/cost.py */
+/** What a 3-minute phone call costs us, in rupees at list prices (docs/plan/decisions.md, row 168).
+ * An estimate from the 6 phone calls of a minute or longer, 25 to 27 Dec 2026 (14.5 minutes in all).
+ * Speaking is a rounded estimate, about 1,600 characters: the greeting is spoken once in a call.
+ * The language model is at OpenAI's standard price; the Fast tier costs exactly twice that.
+ * Unit prices: services/agent/src/aus_agent/voice/cost.py */
+const COST_PARTS = [
+  { label: "Speaking", who: "Sarvam Bulbul v4 Flash", price: "₹2.00 per 1,000 characters", perCall: 3.2 },
+  { label: "Listening", who: "Sarvam Saaras v4", price: "₹0.49 a minute", perCall: 1.68 },
+  {
+    label: "Understanding and wording",
+    who: "OpenAI GPT-5.6 Luna",
+    price: "$0.20 in, $0.02 cached, $1.20 out, per million tokens",
+    perCall: 0.75,
+  },
+  { label: "Phone line", who: "Plivo", price: "₹0.38 a minute", perCall: 1.14 },
+];
+const perCall = COST_PARTS.reduce((sum, p) => sum + p.perCall, 0);
+
 export const COST = {
-  perMinute: 2.32,
-  fastTierExtra: 0.24,
+  callMinutes: 3,
+  perCall,
+  perMinute: perCall / 3,
+  fastTierExtra: 0.25,
   calls: 6,
   minutes: 14.5,
-  parts: [
-    { label: "Speaking", who: "Sarvam Bulbul v4 Flash", price: "₹2.00 per 1,000 characters", value: 1.14 },
-    { label: "Listening", who: "Sarvam Saaras v4", price: "₹0.49 a minute", value: 0.56 },
-    {
-      label: "Understanding and wording",
-      who: "OpenAI GPT-5.6 Luna",
-      price: "$0.20 in, $0.02 cached, $1.20 out, per million tokens",
-      value: 0.24,
-    },
-    { label: "Phone line", who: "Plivo", price: "₹0.38 a minute", value: 0.38 },
-  ],
+  parts: COST_PARTS,
 };
 
 /** One real reply on the phone line (AU-20261227-008948, 27 Dec 2026), from the server's log. */

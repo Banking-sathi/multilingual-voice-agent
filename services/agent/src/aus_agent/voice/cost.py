@@ -19,7 +19,7 @@ LLM_USD_PER_MILLION = {  # OpenAI GPT-5.6 Luna: (input, cached input, output)
     "standard": (0.20, 0.02, 1.20),
     "fast": (0.40, 0.04, 2.40),
 }
-RUPEES_PER_USD = 88.0  # assumption, as in the first cost plan
+RUPEES_PER_USD = 92.0  # decision 167; earlier calls were recorded at 88
 
 
 @dataclass

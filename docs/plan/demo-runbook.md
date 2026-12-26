@@ -86,7 +86,7 @@ If a vendor fails mid-demo, the automatic failover should cover it. Say so if it
 | Why not a speech-to-speech model? | Less control and weaker audit: transcripts are approximate, and checks would run after the caller has heard the answer. Published tests also show lower task completion under noise and accents. |
 | How would this connect to the real core banking system? | Replace the mock bank module with an adaptor to the bank's APIs. The control layer, policy table and audit log do not change. |
 | Where does customer data go? | Calls and speech stay in India (Plivo Mumbai, Sarvam on Azure Central India). For the LLM, an India-hosted option exists; we state which one the demo uses. Only masked data reaches the LLM. |
-| What does it cost? | About ₹7 for a three-minute call at list prices, ₹2.32 a minute, measured on 6 real calls; the voice is half of it. The Fast tier the demo uses adds ₹0.24 a minute. |
+| What does it cost? | About ₹7 for a three-minute call at list prices, ₹2.26 a minute, estimated from 6 real calls; the voice is almost half of it. The Fast tier the demo uses adds ₹0.25 a minute. |
 | How does it scale? | Calls are independent. Add agent containers behind a load balancer; the bank service and database scale separately. The vendors' concurrency limits are the ceiling, which is a commercial conversation. |
 | Is the verification strong enough? | It is a simulated flow that mirrors current practice: registered number plus a second factor, more for risk-increasing actions. The policy table is one file, so the bank can set its own bar. |
 | What about other languages? | English, Hindi and Hinglish are benchmarked. The speech models cover more, which we smoke-tested and report separately. Rajasthani falls back to Hindi today. |

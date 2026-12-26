@@ -184,10 +184,10 @@ export function Built() {
         <section className="band split-band wide-right" aria-labelledby="cost">
           <div className="band-head">
             <h2 id="cost" className="display-2">
-              A 3-minute call costs about ₹{Math.round(COST.perMinute * 3)}
+              A 3-minute call costs about ₹{Math.round(COST.perCall)}
             </h2>
             <p>
-              That is the services behind it at their standard prices: ₹{COST.perMinute.toFixed(2)} a minute, the average of{" "}
+              That is the services behind it at their standard prices: ₹{COST.perMinute.toFixed(2)} a minute, estimated from{" "}
               {COST.calls} real phone calls of a minute or longer, on 25 to 27 December 2026. Almost half of it is the agent's own voice, so short
               answers cost less as well as sounding better.
             </p>
@@ -215,10 +215,10 @@ export function Built() {
                         <small className="cell-note">{p.price}</small>
                       </td>
                       <td className="num nowrap" data-label="Per minute">
-                        ₹{p.value.toFixed(2)}
+                        ₹{(p.perCall / COST.callMinutes).toFixed(2)}
                       </td>
                       <td className="num nowrap" data-label="3-minute call">
-                        ₹{(p.value * 3).toFixed(2)}
+                        ₹{p.perCall.toFixed(2)}
                       </td>
                     </tr>
                   ))}
@@ -231,14 +231,14 @@ export function Built() {
                       <b>₹{COST.perMinute.toFixed(2)}</b>
                     </td>
                     <td className="num nowrap" data-label="3-minute call">
-                      <b>₹{(COST.perMinute * 3).toFixed(2)}</b>
+                      <b>₹{COST.perCall.toFixed(2)}</b>
                     </td>
                   </tr>
                 </tbody>
               </table>
             </div>
             <p className="chart-note">
-              An estimate from measured use at list prices of December 2026, with a dollar taken as ₹88. It is not a bill, and{" "}
+              An estimate from real calls, at list prices of December 2026. It is not a bill, and{" "}
               {COST.minutes} minutes is a small sample. The phone company bills in 30-second steps, and the
               greeting is always spoken, so a call under a minute costs more a minute and is left out here. This demo runs the language model on OpenAI's
               Fast tier for quicker replies, which adds ₹{COST.fastTierExtra.toFixed(2)} a minute. Not included: tax, the server, the database, ₹200 a month for the phone number, and the time

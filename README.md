@@ -70,7 +70,7 @@ From the [evaluation report](evals/reports/benchmark-report.md) of 25 December 2
 | AU Bank's own test questions | 175 of 176 |
 | Attempts to break the rules, all refused | 45 of 45 |
 | Time to reply, real browser calls | Median 1.8 s (our target of 1.5 s is not met yet) |
-| Estimated running cost on the phone (6 calls of a minute or longer, 25 to 27 December) | About ₹2.32 a minute at standard prices, ₹2.56 with OpenAI's Fast tier, which the demo uses |
+| Estimated running cost on the phone (6 calls of a minute or longer, 25 to 27 December) | About ₹2.26 a minute at standard prices, ₹2.51 with OpenAI's Fast tier, which the demo uses |
 
 These come from scripted conversations and a small number of real calls. The [known limits](docs/limits.md) page says what the agent cannot do and what we have not measured.
 
