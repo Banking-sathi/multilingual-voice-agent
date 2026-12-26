@@ -1,9 +1,12 @@
 """Rate lookups and passage search against the built knowledge base (kb/built)."""
 
+from contextlib import asynccontextmanager
+
 import pytest
 
 from aus_bank.audit.writer import InMemoryAuditWriter
 from aus_bank.control.context import Session, ToolContext
+from aus_bank.control.handlers import knowledge
 from aus_bank.control.handlers.knowledge import get_rate, search_knowledge
 from aus_bank.control.policy import load_policy
 from aus_bank.knowledge.store import KnowledgeStore, parse_amount, parse_tenure_days
@@ -245,3 +248,36 @@ async def test_an_empty_lookup_uses_the_callers_words(heard, figure, settings):
     r = await get_rate(c, {})
     assert r.data["rates"][0]["value"] == figure
     assert (await get_rate(ctx(settings), {})).status is ResultStatus.NOT_FOUND
+
+
+class OneCardDb:
+    @asynccontextmanager
+    async def acquire(self):
+        yield None
+
+
+@pytest.mark.parametrize(
+    ("said", "looked_up", "sent_back"),
+    [
+        ("नहीं नहीं, मेरे card की नहीं, ये वाले card की।", "Ananta", True),
+        ("नहीं नहीं, मेरे card नहीं, आप मुझे यह card की जानकारी दीजिए।", "Ananta", True),
+        ("Mere card ki nahi, ye wala card.", "Ananta card", True),
+        ("Not my card, the other one.", "Ananta", True),
+        ("नहीं, मेरे card की नहीं।", "Vetta", False),  # the right card is looked up
+        ("मेरा card नहीं चल रहा, इसकी fee क्या है?", "Ananta", False),  # it does not work
+        ("मेरे card की fee क्या है?", "Ananta", False),
+        ("Not my card, but tell me about Ananta.", "Ananta", False),  # named by the caller
+    ],
+)
+async def test_a_card_the_caller_turned_down_is_not_looked_up(
+    monkeypatch, settings, said, looked_up, sent_back
+):
+    async def held(_conn, _cif):
+        return [{"card_type": "Ananta"}]
+
+    monkeypatch.setattr(knowledge.repo, "list_credit_cards", held)
+    c = ctx(settings)
+    c.db, c.evidence = OneCardDb(), TurnEvidence(last_user_transcript=said)
+    c.session.auth_level, c.session.cif_id = 2, "CIF1"
+    r = await knowledge.get_rate(c, {"product": looked_up})
+    assert (r.options == ["Altura", "Vetta", "Zenith"]) is sent_back

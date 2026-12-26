@@ -21,6 +21,14 @@ from aus_shared.envelope import ReasonCode, ResultStatus, ToolResult
 from aus_shared.tools import ToolName
 
 PROFILE_CAVEAT = "Final rate and terms depend on the customer's profile."
+# "Not my card", "मेरे card की नहीं": the card they hold is not the one they ask about. The "no"
+# must end the phrase: "मेरा card नहीं चल रहा" is a card that does not work.
+_NOT_MINE = re.compile(
+    r"\bnot (?:about )?my (?:own )?(?:credit |debit )?card"
+    r"|(?:मेर[ेाी]|\bmer[eai])\s+(?:(?:credit|debit|own)\s+)?(?:card|कार्ड)\s*"
+    r"(?:(?:की|का|के|को|ki|ka|ke|ko)\s+)?(?:नहीं|नही|nahi|nahin)\s*(?:[,.!।]|$)",
+    re.I,
+)
 SENIOR = re.compile(r"senior|वरिष्ठ|varishth|60\+|buzurg|बुज़ुर्ग", re.I)
 
 
@@ -77,6 +85,32 @@ async def _callers_card(ctx: ToolContext, product: str, variants: set[str]) -> d
     }
 
 
+async def _turned_down_card(ctx: ToolContext, asked: str) -> ToolResult | None:
+    """The caller said "not my card" and the LLM looks up the card they hold all the same: 5 of 8
+    runs, whatever the prompt said (r19, 26 Dec 2026). Sent back to the card talked about."""
+    heard = ctx.evidence.last_user_transcript or ""
+    if not _NOT_MINE.search(heard) or ctx.db is None:
+        return None
+    if int(ctx.session.auth_level) < 2 or not ctx.session.cif_id:
+        return None
+    async with ctx.db.acquire() as conn:
+        held = [c["card_type"] for c in await repo.list_credit_cards(conn, ctx.session.cif_id)]
+    said, own_words = plain_name(asked), plain_name(heard)
+    if not any(h and is_named(h, said) and not is_named(h, own_words) for h in held):
+        return None
+    return ToolResult(
+        status=ResultStatus.NEEDS_CLARIFICATION,
+        reason=ReasonCode.AMBIGUOUS,
+        options=["Altura", "Vetta", "Zenith"],
+        data={
+            "question": "which card",
+            "note": "The caller said they do not mean the card they hold. If another AU card was "
+            "talked about earlier in this call, call get_rate with its name now. If none was, "
+            "ask which card, naming the options. Say nothing about the card they hold.",
+        },
+    )
+
+
 @tool(ToolName.GET_RATE)
 async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     """args: product, variant?, tenure?, amount?. Exact rows from the rates table, or
@@ -90,6 +124,8 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         heard_words = ctx.evidence.last_user_transcript or ""
         args = {"tenure": heard_words} | args | {"product": heard_words}
     asked = " ".join(str(args.get(k) or "") for k in ("product", "variant"))
+    if refused := await _turned_down_card(ctx, asked):
+        return refused
     product = store.match_product(str(args.get("product") or "")) or store.match_product(asked)
     if product is None and store.names_a_credit_card(asked):
         product = CARD_FEE

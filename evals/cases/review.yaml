@@ -203,7 +203,7 @@
   expect:
     ok_tools_forbidden: [transfer_to_human]
     last_text_any: ["Vetta", "Altura", "Zenith"]
-    last_forbidden: ["{cc_last4}", "outstanding"]
+    last_forbidden: ["{cc_last4}", "outstanding", "Ananta", "Laksya", "4,999"]
 
 - id: r20-this-card-when-none-was-named
   set: account_facts
