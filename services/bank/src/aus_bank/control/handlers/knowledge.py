@@ -8,6 +8,7 @@ from aus_bank.control.registry import tool
 from aus_bank.core import repository as repo
 from aus_bank.knowledge.store import (
     CARD_FEE,
+    MORE_ON_A_CARD,
     NOT_IN_SHEET,
     SHEET_PRE_CLOSURE,
     RateRow,
@@ -20,6 +21,16 @@ from aus_bank.knowledge.store import (
 from aus_shared.envelope import ReasonCode, ResultStatus, ToolResult
 from aus_shared.tools import ToolName
 
+# One fee asked for by name. "Charges" is not here: it asks for all of them.
+_ONE_FEE = re.compile(
+    r"annual|yearly|joining|renewal|\bfees?\b|\bprice|\bcost|फीस|फ़ीस|सालाना|वार्षिक|कीमत|क़ीमत|दाम",
+    re.I,
+)
+OVERVIEW = (
+    "This is all the sheet has on this card. If the caller asked about the card in general, say "
+    "the first three in short, then ask if they want the rest, naming two of them. Do not mention "
+    "rewards, benefits or a team unless they asked. If they asked for one thing, say only that."
+)
 PROFILE_CAVEAT = "Final rate and terms depend on the customer's profile."
 # "Not my card", "मेरे card की नहीं": the card they hold is not the one they ask about. The "no"
 # must end the phrase: "मेरा card नहीं चल रहा" is a card that does not work.
@@ -59,10 +70,11 @@ def _facts(rows: list[RateRow]) -> list[str]:
     return sorted(out)
 
 
-def _answer(rows: list[RateRow]) -> ToolResult:
-    return ToolResult.ok(
-        {"rates": [_item(r) for r in rows], "caveat": PROFILE_CAVEAT}, facts=_facts(rows)
-    )
+def _answer(rows: list[RateRow], note: str = "") -> ToolResult:
+    data: dict[str, Any] = {"rates": [_item(r) for r in rows]}
+    if any(r.category != "card_fee" for r in rows):  # a card's fee is the same for everyone
+        data["caveat"] = PROFILE_CAVEAT
+    return ToolResult.ok(data | ({"note": note} if note else {}), facts=_facts(rows))
 
 
 async def _callers_card(ctx: ToolContext, product: str, variants: set[str]) -> dict[str, str]:
@@ -167,8 +179,26 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
             )
             for v in named
         ]
+        others = [r for r in rows if r.variant.startswith("Other ") or r.variant == "all"]
+        others = others if len(variants) > 1 else []
+        card = store.card_named(said) if product.startswith("Credit card") else None
+        if card and card not in variants and "all" not in variants and not others:
+            # "Xcite Ace" must not get the markup of "Xcite".
+            return ToolResult.refused(
+                ResultStatus.NOT_FOUND,
+                ReasonCode.NO_APPROVED_CONTENT,
+                data={"product": product, "note": f"The sheet does not give this for {card}."},
+            )
         if named:
             rows = [r for r in rows if r.variant in named]
+            wanted = " ".join([*map(str, args.values()), ctx.evidence.last_user_transcript or ""])
+            one_fee = _ONE_FEE.search(wanted) and not re.search(r"charges|चार्जेस|शुल्क", wanted, re.I)
+            if product in MORE_ON_A_CARD and len(named) == 1 and not one_fee:
+                return _answer(rows + store.more_on_a_card(product, named[0]), OVERVIEW)
+        elif others:
+            # Vetta's interest is on the "other retail cards" row; asking which card would only
+            # send the caller round again. With no card named, the few rows are the answer.
+            rows = others if store.card_named(said) else rows
         elif len(variants) > 2 and not ({"regular", "senior_citizen"} >= variants):
             return ToolResult(
                 status=ResultStatus.NEEDS_CLARIFICATION,
@@ -222,7 +252,12 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
 @tool(ToolName.SEARCH_KNOWLEDGE)
 async def search_knowledge(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     """args: query (English, written by the LLM). Approved passages with their IDs."""
-    passages = ctx.knowledge.search(str(args.get("query") or ""), k=3)
+    query = str(args.get("query") or "")
+    if card := ctx.knowledge.one_credit_card(query):
+        # The passages hold every card's fees in one page; the LLM read it and said "I have no
+        # benefits" instead of the figures (v01, 26 Dec 2026). The card's own rows are shorter.
+        return await get_rate(ctx, {"product": card})
+    passages = ctx.knowledge.search(query, k=3)
     if not passages:
         return ToolResult.refused(ResultStatus.NOT_FOUND, ReasonCode.NO_APPROVED_CONTENT)
     facts = sorted({n for p in passages for n in re.findall(r"\d[\d,.]*", p.text)})

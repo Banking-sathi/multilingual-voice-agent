@@ -6,6 +6,7 @@
 
 // Served as a plain file (public/mic-worklet.js): some browsers refuse a data: URL worklet.
 const workletUrl = `${import.meta.env.BASE_URL}mic-worklet.js`;
+const playerUrl = `${import.meta.env.BASE_URL}voice-player-worklet.js`;
 
 export type LineState = "connecting" | "open" | "ended";
 
@@ -15,6 +16,8 @@ export interface LineEvents {
 }
 
 const RATE = 8000;
+// The longest reserve the player keeps (RESERVE_MAX there), for knowing when it has finished.
+const PLAYER_DELAY = 0.34;
 
 function ulawToFloat(u: number): number {
   u = ~u & 0xff;
@@ -43,8 +46,8 @@ export class BrowserLine {
   private ctx: AudioContext | null = null;
   private mic: MediaStream | null = null;
   private node: AudioWorkletNode | null = null;
-  private playing = new Set<AudioBufferSourceNode>();
-  private playHead = 0;
+  private player: AudioWorkletNode | null = null;
+  private playHead = 0; // when the voice received so far will have been played, at the latest
   private streamId = crypto.randomUUID();
   private state: LineState = "connecting";
   private ended = false;
@@ -62,7 +65,9 @@ export class BrowserLine {
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
     });
     this.ctx = new AudioContext({ latencyHint: "interactive" });
-    await this.ctx.audioWorklet.addModule(workletUrl);
+    await Promise.all([this.ctx.audioWorklet.addModule(workletUrl), this.ctx.audioWorklet.addModule(playerUrl)]);
+    this.player = new AudioWorkletNode(this.ctx, "voice-player", { numberOfInputs: 0, outputChannelCount: [1] });
+    this.player.connect(this.ctx.destination);
     const source = this.ctx.createMediaStreamSource(this.mic);
     this.node = new AudioWorkletNode(this.ctx, "phone-line-mic");
     source.connect(this.node);
@@ -148,30 +153,15 @@ export class BrowserLine {
   private play(bytes: Uint8Array) {
     const ctx = this.ctx;
     if (!ctx || bytes.length === 0) return;
-    const buffer = ctx.createBuffer(1, bytes.length, RATE);
-    const ch = buffer.getChannelData(0);
-    for (let i = 0; i < bytes.length; i++) ch[i] = ulawToFloat(bytes[i]);
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    src.connect(ctx.destination);
-    // A little slack after a gap, so the first chunk of a reply does not start cut off.
-    this.playHead = Math.max(this.playHead, ctx.currentTime + 0.06);
-    src.start(this.playHead);
-    this.playHead += buffer.duration;
-    this.playing.add(src);
-    src.onended = () => this.playing.delete(src);
+    const samples = new Float32Array(bytes.length);
+    for (let i = 0; i < bytes.length; i++) samples[i] = ulawToFloat(bytes[i]);
+    this.player?.port.postMessage({ samples }, [samples.buffer]);
+    this.playHead = Math.max(this.playHead, ctx.currentTime + PLAYER_DELAY) + bytes.length / RATE;
   }
 
   /** The caller spoke over the agent: drop what is still queued to play. */
   private clear() {
-    for (const src of this.playing) {
-      try {
-        src.stop();
-      } catch {
-        /* already stopped */
-      }
-    }
-    this.playing.clear();
+    this.player?.port.postMessage({ clear: true });
     this.playHead = 0;
   }
 
@@ -195,6 +185,7 @@ export class BrowserLine {
     window.setTimeout(() => {
       this.clear();
       this.node?.disconnect();
+      this.player?.disconnect();
       this.mic?.getTracks().forEach((t) => t.stop());
       this.ctx?.close().catch(() => undefined);
     }, wait * 1000 + 200);

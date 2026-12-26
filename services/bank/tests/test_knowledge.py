@@ -159,7 +159,7 @@ async def test_a_credit_card_is_found_by_its_name_alone(args, fee, settings):
     caller was told we do not have the fee."""
     r = await get_rate(ctx(settings), args)
     assert r.status is ResultStatus.OK
-    assert [i["value"] for i in r.data["rates"]] == [fee]
+    assert r.data["rates"][0]["value"] == fee
 
 
 @pytest.mark.parametrize("product", ["Ananta", "Laksya card", "Vetta insurance", "Royale card"])
@@ -213,8 +213,7 @@ async def test_search_understands_hindi_words(settings):
 async def test_search_reads_misheard_card_names(query, settings):
     """Finale demo, 22 Dec 2026: "Vita" and "Janith" found nothing."""
     r = await search_knowledge(ctx(settings), {"query": query})
-    text = " ".join(p["text"] for p in r.data["passages"])
-    assert "Vetta" in text or "Zenith" in text
+    assert r.data["rates"][0]["variant"] in ("Vetta", "Zenith")
 
 
 @pytest.mark.parametrize(
@@ -281,3 +280,79 @@ async def test_a_card_the_caller_turned_down_is_not_looked_up(
     c.session.auth_level, c.session.cif_id = 2, "CIF1"
     r = await knowledge.get_rate(c, {"product": looked_up})
     assert (r.options == ["Altura", "Vetta", "Zenith"]) is sent_back
+
+
+async def ask(settings, product: str, heard: str = "") -> tuple[dict, dict]:
+    c = ctx(settings)
+    c.evidence = TurnEvidence(last_user_transcript=heard)
+    r = await get_rate(c, {"product": product})
+    assert r.status is ResultStatus.OK, r
+    return {i["product"]: i["value"] for i in r.data["rates"]}, r.data
+
+
+async def test_a_card_in_general_gets_all_the_sheet_has_on_it(settings):
+    """Live call AU-20261226-005468: "tell me about Vetta" got the annual fee and nothing else."""
+    got, data = await ask(settings, "Vetta", "आप मुझे Vetta credit card के बारे में बताएंगे?")
+    assert list(got.items())[:3] == [
+        ("Credit card annual fee", "2999"),
+        ("Credit card foreign currency markup", "2.99"),
+        ("Credit card finance charge", "3.75"),
+    ]
+    assert len(got) == 8 and data["note"]
+
+
+@pytest.mark.parametrize(
+    ("product", "heard", "value"),
+    [
+        ("Vetta", "Vetta card की annual fee कितनी है?", "2999"),
+        ("Vetta", "Vetta card की फीस?", "2999"),
+        ("Vetta foreign currency markup", "", "2.99"),
+        ("Vetta cash advance", "", "2.5"),
+        ("Vetta late payment", "", "15"),
+        ("Vetta finance charge", "", "3.75"),
+        ("Zenith+ finance charge", "", "1.99"),
+        ("Visa Gold debit card cross-currency markup", "", "3.50"),
+        ("Zenith+ cash advance", "", "0"),  # the caller was told 2.5%
+        ("AU Traverse cash advance", "", "0"),
+    ],
+)
+async def test_one_charge_asked_for_gets_that_charge_only(settings, product, heard, value):
+    got, data = await ask(settings, product, heard)
+    assert list(got.values()) == [value] and "note" not in data
+
+
+@pytest.mark.parametrize("card", [r.variant for r in STORE.rows_for("Credit card annual fee")])
+async def test_no_card_is_given_another_cards_figure(settings, card):
+    got, _ = await ask(settings, card)
+    sheet = {r.product: str(r.value_min) for r in STORE.rates if r.variant == card}
+    assert sheet.items() <= got.items()
+    markup = "Credit card foreign currency markup"
+    assert (markup in got) is (markup in sheet)
+    assert got["Credit card finance charge"] == ("1.99" if card == "Zenith+" else "3.75")
+
+
+async def test_a_charge_the_sheet_does_not_give_for_a_card_is_not_its_namesakes(settings):
+    r = await get_rate(ctx(settings), {"product": "Xcite Ace foreign currency markup"})
+    assert r.status is ResultStatus.NOT_FOUND and not r.facts
+
+
+async def test_a_debit_card_in_general_gets_its_other_charges(settings):
+    got, _ = await ask(settings, "Royale debit card")
+    assert got == {
+        "Debit card annual fee": "1399",
+        "Debit card cross-currency markup": "2.50",
+        "Debit card replacement": "300",
+    }
+
+
+async def test_a_search_that_names_two_cards_still_reads_the_documents(settings):
+    r = await search_knowledge(ctx(settings), {"query": "compare Vetta and Zenith cards"})
+    assert "passages" in r.data
+
+
+async def test_a_charge_with_no_card_named_gives_the_rule_and_its_exceptions(settings):
+    r = await get_rate(ctx(settings), {"product": "credit card cash withdrawal"})
+    assert r.status is ResultStatus.OK
+    assert {i["variant"]: i["value"] for i in r.data["rates"]} == {
+        "all": "2.5", "Zenith+": "0", "AU Traverse": "0"
+    }  # fmt: skip
