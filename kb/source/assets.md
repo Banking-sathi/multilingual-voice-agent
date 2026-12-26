@@ -4,7 +4,7 @@
 
 ## AU Personal Loan
 
-An unsecured loan for travel, weddings, education, home expenses, home renovation, medical emergencies and debt consolidation. No collateral is needed.
+An unsecured loan for travel, weddings, education, home expenses, home renovation, medical emergencies and debt consolidation (several high-interest debts combined into one loan with one EMI). No collateral is needed.
 
 - Loan amount: up to ₹15 lakh.
 - Tenure: 12 to 60 months (5 years).
@@ -32,12 +32,13 @@ Products:
 - Home Construction Loan: to build a residential property.
 - Home Improvement Loan: to renovate, repair or upgrade an existing home.
 - Home Loan Balance Transfer: to move a home loan from another lender to AU Bank.
-- Home Top-Up Loan: extra funding on an existing home loan, through AU's branch network.
+- Home Top-Up Loan: extra funding on an existing home loan, supported by AU's branch network.
 - Land Purchase and Construction Loan: to buy land and build a residential property on it.
 
 Purposes covered also include Loan Against Property and Commercial Property Purchase.
 
 - Loan amount: home loan from ₹2 lakh to ₹5 crore; loan against property from ₹2 lakh to ₹1 crore (as in the bank's rate sheet).
+- Fixed or floating: both are on the rate sheet, for up to 5 years, 5 to 10 years, and more than 10 years. The highest rate and the highest processing fee are the same for all of them.
 
 - Tax benefits on eligible home loan repayments, as per applicable tax laws.
 - Loan options with minimal or no income proof for eligible customer segments.
@@ -54,7 +55,7 @@ Purposes covered also include Loan Against Property and Commercial Property Purc
 
 ## AU Vehicle Loan
 
-Products: Car Loan, Two-Wheeler Loan, Commercial Vehicle Loan, Tractor Loan and Construction Equipment Loan (equipment and machinery). Each needs minimal documentation.
+Products: Car Loan, Two-Wheeler Loan, Commercial Vehicle Loan, Tractor Loan and Construction Equipment Loan (equipment and machinery). Each needs minimal documentation. The rate sheet also has three-wheeler loans; this document does not describe them.
 
 - Who can borrow: individuals, private and public limited companies, partnership and proprietorship firms, co-operative societies, trusts and Hindu Undivided Families (HUFs).
 - Minimum age: personal vehicle 18 years; commercial vehicle 21 years; heavy commercial vehicle 24 years.
@@ -64,22 +65,26 @@ Products: Car Loan, Two-Wheeler Loan, Commercial Vehicle Loan, Tractor Loan and 
 - Before taking a vehicle loan, the bank advises: compare the vehicle's features and resale value, fix the down payment in advance, count fuel and maintenance along with the EMI, check all charges including prepayment and foreclosure, and read the loan agreement.
 - On loan closure: a No Objection Certificate (NOC) addressed to the RTO and an insurance endorsement cancellation letter for the vehicle insurer.
 
+## Loans that are only on the rate sheet
+
+The bank also has education loans, consumer durable loans, unsecured business loans and three-wheeler loans. Their highest rate and fee are on the rate sheet (`get_rate`). The documents say nothing else about them: offer the loans team for the rest.
+
 ## AU Loan Against Vehicle
 
 A loan against a vehicle the customer owns. The customer keeps ownership and use of the vehicle.
 
 - Loan Against Car: any type of 4-wheeler.
-- Loan Against Commercial Vehicle: all types of commercial vehicles; flexible repayment options.
+- Loan Against Commercial Vehicle: all types of commercial vehicles.
 - Loan Against Tractor: customised EMI structure.
 - Loan Against Construction Equipment: for businesses needing working capital; refinancing against equipment is available.
-- Minimal documentation for all 4.
+- For all 4: minimal documentation, flexible repayment set to the customer's needs and the type of vehicle, and multiple repayment modes. The document suggests it to people who want lower-cost borrowing than an unsecured loan.
 - No credit history required.
 - Banking hours till 6 PM. 400+ branches across India. Online loan management.
 - Typical uses: immediate funds without selling the vehicle, business expansion, fleet maintenance, working capital, and farmers' agricultural and seasonal needs.
 
 ## AU Micro Business Loan
 
-A secured business loan for growth, expansion, working capital, technology upgrades or infrastructure. Collateral is required.
+A secured business loan for growth, expansion, working capital, technology upgrades or infrastructure. This document says collateral is required. The rate sheet also has a micro business loan secured by a credit guarantee instead of collateral, and an unsecured business loan; who gets those is for the business loans team to confirm.
 
 - Loan amount: starts from ₹2 lakh. Higher amounts may be available based on tenure and eligibility.
 - Collateral: rural or urban properties, local collateral securities, and certain properties that may or may not be approved by local authorities, depending on eligibility and bank assessment.
@@ -101,7 +106,7 @@ For day-to-day business funding. Suited to SMEs, MSMEs, traders, manufacturers a
 For business growth, expansion and capital expenditure. Suited to SMEs, MSMEs and manufacturers.
 
 - Business Term Loan: for expansion, machinery, equipment and other fixed assets, capacity enhancement, infrastructure and long-term growth projects. Assessed on future cash flows. Flexible repayment tenure. Less documentation.
-- Lease Rental Discounting (LRD): a term loan against future rental income from leased properties, for commercial property owners. Assessed on lease rental cash flows. Repaid through an escrow account, with a structure aligned to the lease agreement. Documentation as per the lease or rental structure.
+- Lease Rental Discounting (LRD): a term loan against future rental income from leased properties, for commercial property owners and businesses that earn regular rent. Assessed on lease rental cash flows. Repaid through an escrow account, with a structure aligned to the lease agreement. Documentation as per the lease or rental structure.
 
 ## AU Business Vehicle Loan
 

@@ -17,6 +17,7 @@ from aus_agent.bank_client import BankClient
 from aus_agent.brain.llm import ChatLLM
 from aus_agent.brain.prompt import call_note, content_guard, system_prompt
 from aus_agent.clarity import ASKED_ALREADY_NOTE, asks_to_repeat
+from aus_agent.heard_names import right_names
 from aus_agent.language import (
     LanguageTracker,
     ReplyLanguage,
@@ -43,14 +44,14 @@ MAX_TOOL_ROUNDS = 6
 # (decision 85). A caller whose record names a preview language hears it in that language.
 # The bank's own sample calls open with a welcome and tell the caller that the call is recorded
 # (organiser pack, decision 94). We keep a transcript and an audit trail, not audio, so the
-# line says a record is kept.
+# line says a record is kept. It took 14 seconds and callers spoke over it, so it is shorter since
+# 27 Dec 2026 (decision 163). It must still say: demo line, AI, a record is kept.
 GREETING = {
-    ReplyLanguage.HINGLISH: "नमस्ते, AU Small Finance Bank की demo line पर आपका स्वागत है। मैं "
-    "AU Saathi हूँ, bank की AI assistant। Quality और training के लिए इस call का record रखा "
-    "जाता है। आप Tamil या Marathi जैसी भाषा में भी बात कर सकते हैं। बताइए, कैसे मदद करूँ?",
+    ReplyLanguage.HINGLISH: "नमस्ते, AU Small Finance Bank की demo line पर स्वागत है। मैं "
+    "AU Saathi हूँ, AI assistant। Quality और training के लिए इस call का record रखा जाता है। आप "
+    "Tamil या Marathi जैसी भाषा में भी बोल सकते हैं। बताइए, कैसे मदद करूँ?",
     ReplyLanguage.ENGLISH: "Hello, welcome to AU Small Finance Bank's demo line. I'm AU Saathi, "
-    "the bank's AI assistant. A record of this call is kept for quality and training. How may "
-    "I help you today?",
+    "the bank's AI assistant. A record of this call is kept. How may I help you?",
 }
 REPAIR_NOTE = (
     "Your draft reply was not spoken because a safety check failed ({}). Answer again. State "
@@ -237,6 +238,7 @@ class TextAgent:
     async def say(self, text: str) -> str:
         """One spoken caller turn (in text mode: one typed line)."""
         red = redact(text, strict=self.state.awaiting_keypad)
+        red.text = right_names(red.text)
         if red.changed:
             await self.bank.event(
                 self.call_id,

@@ -1241,11 +1241,21 @@ async def test_an_ordinary_deposit_does_not_get_the_green_rate(settings):
     assert [x["product"] for x in r.data["rates"]] == ["Fixed deposit"]
 
 
-async def test_the_covid_deposit_does_not_get_the_ordinary_rates(settings):
+async def test_the_covid_deposit_is_described_without_the_ordinary_rates(settings):
+    """AU-20261227-008743: "not found" was read out as "we have no information on it"."""
     r = await look_up(
         settings, {"product": "COVID shield deposit"}, "COVID Shield deposit का rate?"
     )
     assert r.status is ResultStatus.NOT_FOUND
+    [line] = r.data["from_the_document"]
+    assert "emergencies" in line and "1,000" in line
+
+
+async def test_another_products_detail_is_not_a_description(settings):
+    r = await look_up(settings, {"product": "cash credit interest rate"}, "Cash credit का rate?")
+    assert r.status is ResultStatus.NOT_FOUND
+    [line] = r.data["from_the_document"]
+    assert line.startswith("Cash Credit")  # not "Interest rate: starts from", a personal loan's
 
 
 @pytest.mark.parametrize("product", ["interest rate", "savings account interest rate"])

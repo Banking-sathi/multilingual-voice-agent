@@ -41,6 +41,7 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.turns.user_mute import BaseUserMuteStrategy
 
 from aus_agent.clarity import asks_to_repeat
+from aus_agent.heard_names import right_names
 from aus_agent.language import ReplyLanguage
 from aus_agent.promises import promises_a_look
 from aus_agent.safety.grounding import FALLBACK_EN, FALLBACK_HI
@@ -181,6 +182,7 @@ class InputRedaction(FrameProcessor):
             # "My OTP is" ... "482913": the digits may arrive as a line of their own.
             strict = self.call.state.awaiting_keypad or self._secret_begun
             red = redact(frame.text, strict=strict)
+            red.text = right_names(red.text)
             self._secret_begun = bool(ENDS_ON_SECRET.search(red.text))
             frame.text = red.text
             note = await self.call.on_caller_words(red, frame.metadata.get(HEARD))
@@ -295,6 +297,7 @@ class PreSpeechChecks(FrameProcessor):
         state.repeat_asked = state.repeat_asked or asks_to_repeat(sentence)
         self.call.answer_begins()
         self._said += f" {sentence}"
+        self.call.guard.note_said(sentence)
         sentence = await self.call.in_call_language(sentence)
         await push_speech_switch(self, self.call)
         self.call.note_agent_text(sentence)

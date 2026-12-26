@@ -1,8 +1,8 @@
 product,category,features,eligibility_note,source
 AU Royale Savings Account,savings,premium;relationship_manager;lounge_domestic;locker_discount;family_banking,Average monthly balance 1 lakh or fixed deposit 20 lakh at group level,casa_td#au-royale-savings-account
-AU Royale Savings Account for Company Secretaries,savings,premium;zero_balance;lounge_domestic,Active ICSI members resident in India,casa_td#au-royale-savings-account-for-company-secretaries
+AU Royale Savings Account for Company Secretaries,savings,premium;zero_balance;lounge_domestic;locker_discount;family_banking;free_debit_card,Active ICSI members resident in India,casa_td#au-royale-savings-account-for-company-secretaries
 AU Platinum Savings Account,savings,affluent;locker_discount;family_banking,Average monthly balance 25000,casa_td#au-platinum-savings-account
-AU Value Savings Account,savings,everyday;free_debit_card;doorstep_banking,Average monthly balance 10000 urban or 5000 core,casa_td#au-value-savings-account
+AU Value Savings Account,savings,everyday;doorstep_banking,Average monthly balance 10000 urban or 5000 core; or a fixed deposit,casa_td#au-value-savings-account
 AU Digital Savings Account,savings,zero_balance;video_kyc;digital,Indian citizens aged 18 or more with Aadhaar and PAN,casa_td#au-digital-savings-account
 AU Swadesh Savings Account,savings,cashback;lounge_domestic,New customers aged 18 or more; select branches,casa_td#au-swadesh-savings-account
 AU Vikaas Savings Account,savings,low_balance,Annual income below 5 lakh; select customers,casa_td#au-vikaas-savings-account
@@ -21,7 +21,7 @@ Personal loan,loan,no_collateral;any_purpose,Age 21 to 65; Indian resident,asset
 Home loan,loan,home;construction;balance_transfer;top_up,Final terms depend on eligibility,assets#au-home-loan
 Vehicle loan,loan,car;two_wheeler;tractor;commercial_vehicle,Minimum age 18 for a personal vehicle,assets#au-vehicle-loan
 Loan against vehicle,loan,vehicle_backed,The customer owns the vehicle,assets#au-loan-against-vehicle
-Micro business loan,loan,business;secured,Collateral is required,assets#au-micro-business-loan
+Micro business loan,loan,business;secured,Collateral or a credit guarantee,assets#au-micro-business-loan
 Working capital loan,loan,business;cash_credit;overdraft,Subject to eligibility,assets#au-working-capital-loans-cash-credit-and-overdraft
 Gold loan,loan,gold_backed,Age 18 to 70; gold of 18 to 22 carats,assets#au-gold-loan
 Mutual funds,investment,market_linked,Subject to market risks; facts only on the phone,mf_insurance_3in1#mutual-funds

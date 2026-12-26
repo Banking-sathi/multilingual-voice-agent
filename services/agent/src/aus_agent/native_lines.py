@@ -23,23 +23,22 @@ _LANGS = (
 # In the order of _LANGS.
 _LINES: dict[str, tuple[str, str, str, str, str, str, str]] = {
     "Hello, welcome to AU Small Finance Bank's demo line. I'm AU Saathi, the bank's AI "
-    "assistant. A record of this call is kept for quality and training. How may I help you "
-    "today?": (
+    "assistant. A record of this call is kept. How may I help you?": (
         "नमस्कार, AU Small Finance Bank च्या demo line वर तुमचं स्वागत आहे. मी AU Saathi, bank ची AI assistant. "
-        "Quality आणि training साठी या call ची नोंद ठेवली जाते. सांगा, मी तुम्हाला कशी मदत करू?",
+        "या call ची नोंद ठेवली जाते. सांगा, मी तुम्हाला कशी मदत करू?",
         "ਸਤ ਸ੍ਰੀ ਅਕਾਲ, AU Small Finance Bank ਦੀ demo line 'ਤੇ ਤੁਹਾਡਾ ਸੁਆਗਤ ਹੈ। ਮੈਂ AU Saathi ਹਾਂ, bank ਦੀ AI "
-        "assistant। Quality ਅਤੇ training ਲਈ ਇਸ call ਦਾ record ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ। ਦੱਸੋ, ਮੈਂ ਤੁਹਾਡੀ ਕੀ ਮਦਦ ਕਰਾਂ?",
+        "assistant। ਇਸ call ਦਾ record ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ। ਦੱਸੋ, ਮੈਂ ਤੁਹਾਡੀ ਕੀ ਮਦਦ ਕਰਾਂ?",
         "வணக்கம், AU Small Finance Bank-ன் demo line-க்கு உங்களை வரவேற்கிறோம். நான் AU Saathi, bank-ன் AI "
-        "assistant. Quality மற்றும் training-க்காக இந்த call-ன் பதிவு வைக்கப்படுகிறது. சொல்லுங்கள், நான் "
+        "assistant. இந்த call-ன் பதிவு வைக்கப்படுகிறது. சொல்லுங்கள், நான் "
         "எப்படி உதவலாம்?",
         "నమస్కారం, AU Small Finance Bank demo line కి స్వాగతం. నేను AU Saathi, bank యొక్క AI assistant ని. "
-        "Quality, training కోసం ఈ call record ఉంచబడుతుంది. చెప్పండి, నేను ఎలా సహాయం చేయగలను?",
+        "ఈ call record ఉంచబడుతుంది. చెప్పండి, నేను ఎలా సహాయం చేయగలను?",
         "নমস্কার, AU Small Finance Bank-এর demo line-এ আপনাকে স্বাগত। আমি AU Saathi, bank-এর AI assistant। "
-        "Quality আর training-এর জন্য এই call-এর record রাখা হয়। বলুন, আমি কীভাবে সাহায্য করতে পারি?",
+        "এই call-এর record রাখা হয়। বলুন, আমি কীভাবে সাহায্য করতে পারি?",
         "નમસ્તે, AU Small Finance Bank ની demo line પર તમારું સ્વાગત છે. હું AU Saathi છું, bank ની AI assistant. "
-        "Quality અને training માટે આ call નો record રાખવામાં આવે છે. કહો, હું તમારી શું મદદ કરું?",
-        "ನಮಸ್ಕಾರ, AU Small Finance Bank ನ demo line ಗೆ ಸ್ವಾಗತ. ನಾನು AU Saathi, bank ನ AI assistant. Quality "
-        "ಮತ್ತು training ಗಾಗಿ ಈ call ನ ದಾಖಲೆ ಇಡಲಾಗುತ್ತದೆ. ಹೇಳಿ, ನಾನು ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?",
+        "આ call નો record રાખવામાં આવે છે. કહો, હું તમારી શું મદદ કરું?",
+        "ನಮಸ್ಕಾರ, AU Small Finance Bank ನ demo line ಗೆ ಸ್ವಾಗತ. ನಾನು AU Saathi, bank ನ AI assistant. "
+        "ಈ call ನ ದಾಖಲೆ ಇಡಲಾಗುತ್ತದೆ. ಹೇಳಿ, ನಾನು ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?",
     ),
     "One moment.": (
         "एक क्षण.",

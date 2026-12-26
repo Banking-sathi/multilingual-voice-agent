@@ -66,7 +66,7 @@ def _checks(**phases) -> tuple[PreSpeechChecks, list]:
         state=state,
         already_spoken=lambda s: False,
         answer_begins=lambda: None,
-        guard=SimpleNamespace(problems=lambda s: []),
+        guard=SimpleNamespace(problems=lambda s: [], note_said=lambda s: None),
         lang=LanguageTracker(ReplyLanguage.ENGLISH),
         note_agent_text=noted.append,
         in_call_language=_same,

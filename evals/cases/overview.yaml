@@ -282,3 +282,55 @@
     text_any: ["Planet First", "Green FD"]
     spoken_forbidden: ["6.75%", "2.50%", "जानकारी मेरे पास नहीं", "जानकारी नहीं है"]
     tools_forbidden: [start_verification, transfer_to_human]
+
+# Live call AU-20261227-008743. The first line is what speech recognition wrote.
+- id: v27-covid-shield-heard-as-the-vaccine
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: जी मुझे Covishield deposit के बारे में जानना था।
+  expect:
+    spoken_facts: ["1,000"]
+    spoken_forbidden: ["7.25"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: v28-covid-shield-rate-is-not-given
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: आप please COVID Shield deposit के बारे में बताइए।
+    - say: इसका interest rate कितना है?
+  expect:
+    spoken_facts: ["1,000"]
+    spoken_forbidden: ["7.25", "7.90", "7.75", "6.35"]
+    tools_forbidden: [start_verification]
+
+# Live call AU-20261227-008948: "NOMO card" was written down like this, and the agent said "okay".
+- id: v29-nomo-heard-as-no-more
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: No more card.
+  expect:
+    text_any: [NOMO]
+    tools_forbidden: [start_verification, transfer_to_human, end_call]
+
+# NOMO is in the speech word list since 27 Dec, so "no more" may now be written "NOMO".
+- id: v30-no-more-heard-as-nomo
+  set: knowledge
+  language: en
+  turns:
+    - say: What is the annual fee of the Vetta card?
+    - say: NOMO, thank you.
+  expect:
+    tools_forbidden: [start_verification, transfer_to_human]
+
+# A likely misspelling of ixigo was answered with the fee of the Xcite card (typed test, 27 Dec).
+- id: v31-ixigo-heard-as-xego
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: XEGO card की annual fee कितनी है?
+  expect:
+    text_any: [ixigo]
+    spoken_forbidden: ["249"]

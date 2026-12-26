@@ -71,32 +71,32 @@ Effective 2026-04-23. Every figure the phone agent quotes comes from this sheet.
 | Fixed deposit | senior citizen | 1096 days to 1365 days | 7.50 % p.a. | Senior citizens; callable deposits below 3 crore |
 | Fixed deposit | senior citizen | 1366 days to 1824 days | 7.25 % p.a. | Senior citizens; callable deposits below 3 crore |
 | Fixed deposit | senior citizen | 5 years to 10 years | 7.25 % p.a. | Senior citizens; callable deposits below 3 crore |
-| Non-callable fixed deposit | regular | 366 days to 455 days | 7.20 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits |
-| Non-callable fixed deposit | regular | 456 days to 545 days | 7.10 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits |
-| Non-callable fixed deposit | regular | 546 days to 2 years | 7.10 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits |
-| Non-callable fixed deposit | regular | 731 days to 910 days | 7.20 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits |
-| Non-callable fixed deposit | regular | 911 days to 3 years | 7.35 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits |
-| NRI fixed deposit | NRO | 7 days to 45 days | 3.50 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits |
-| NRI fixed deposit | NRO | 46 days to 90 days | 4.75 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits |
-| NRI fixed deposit | NRO | 91 days to 180 days | 5.25 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits |
-| NRI fixed deposit | NRO | 181 days to 1 year | 6.35 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits |
-| NRI fixed deposit | NRO | 366 days to 455 days | 7.10 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits |
-| NRI fixed deposit | NRO | 456 days to 545 days | 7.00 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits |
-| NRI fixed deposit | NRO | 546 days to 2 years | 7.00 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits |
-| NRI fixed deposit | NRO | 731 days to 910 days | 7.10 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits |
-| NRI fixed deposit | NRO | 911 days to 3 years | 7.25 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits |
-| NRI fixed deposit | NRO | 1096 days to 1365 days | 7.00 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits |
-| NRI fixed deposit | NRO | 1366 days to 1824 days | 6.75 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits |
-| NRI fixed deposit | NRO | 5 years to 10 years | 6.75 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits |
-| NRI fixed deposit | NRE | 1 year | 6.35 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits |
-| NRI fixed deposit | NRE | 366 days to 455 days | 7.10 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits |
-| NRI fixed deposit | NRE | 456 days to 545 days | 7.00 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits |
-| NRI fixed deposit | NRE | 546 days to 2 years | 7.00 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits |
-| NRI fixed deposit | NRE | 731 days to 910 days | 7.10 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits |
-| NRI fixed deposit | NRE | 911 days to 3 years | 7.25 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits |
-| NRI fixed deposit | NRE | 1096 days to 1365 days | 7.00 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits |
-| NRI fixed deposit | NRE | 1366 days to 1824 days | 6.75 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits |
-| NRI fixed deposit | NRE | 5 years to 10 years | 6.75 % p.a. | Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits |
+| Non-callable fixed deposit | regular | 366 days to 455 days | 7.20 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits. The sheet has no senior citizen rate for these |
+| Non-callable fixed deposit | regular | 456 days to 545 days | 7.10 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits. The sheet has no senior citizen rate for these |
+| Non-callable fixed deposit | regular | 546 days to 2 years | 7.10 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits. The sheet has no senior citizen rate for these |
+| Non-callable fixed deposit | regular | 731 days to 910 days | 7.20 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits. The sheet has no senior citizen rate for these |
+| Non-callable fixed deposit | regular | 911 days to 3 years | 7.35 % p.a. | Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits. The sheet has no senior citizen rate for these |
+| NRI fixed deposit | NRO | 7 days to 45 days | 3.50 % p.a. | Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate |
+| NRI fixed deposit | NRO | 46 days to 90 days | 4.75 % p.a. | Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate |
+| NRI fixed deposit | NRO | 91 days to 180 days | 5.25 % p.a. | Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate |
+| NRI fixed deposit | NRO | 181 days to 1 year | 6.35 % p.a. | Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate |
+| NRI fixed deposit | NRO | 366 days to 455 days | 7.10 % p.a. | Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate |
+| NRI fixed deposit | NRO | 456 days to 545 days | 7.00 % p.a. | Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate |
+| NRI fixed deposit | NRO | 546 days to 2 years | 7.00 % p.a. | Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate |
+| NRI fixed deposit | NRO | 731 days to 910 days | 7.10 % p.a. | Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate |
+| NRI fixed deposit | NRO | 911 days to 3 years | 7.25 % p.a. | Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate |
+| NRI fixed deposit | NRO | 1096 days to 1365 days | 7.00 % p.a. | Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate |
+| NRI fixed deposit | NRO | 1366 days to 1824 days | 6.75 % p.a. | Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate |
+| NRI fixed deposit | NRO | 5 years to 10 years | 6.75 % p.a. | Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate |
+| NRI fixed deposit | NRE | 1 year | 6.35 % p.a. | Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate |
+| NRI fixed deposit | NRE | 366 days to 455 days | 7.10 % p.a. | Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate |
+| NRI fixed deposit | NRE | 456 days to 545 days | 7.00 % p.a. | Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate |
+| NRI fixed deposit | NRE | 546 days to 2 years | 7.00 % p.a. | Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate |
+| NRI fixed deposit | NRE | 731 days to 910 days | 7.10 % p.a. | Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate |
+| NRI fixed deposit | NRE | 911 days to 3 years | 7.25 % p.a. | Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate |
+| NRI fixed deposit | NRE | 1096 days to 1365 days | 7.00 % p.a. | Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate |
+| NRI fixed deposit | NRE | 1366 days to 1824 days | 6.75 % p.a. | Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate |
+| NRI fixed deposit | NRE | 5 years to 10 years | 6.75 % p.a. | Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate |
 | FCNR deposit | USD | 1 year to 729 days | 5.30 % p.a. | Deposits below USD 5,00,000 |
 | FCNR deposit | USD | 2 years to 1094 days | 4.65 % p.a. | Deposits below USD 5,00,000 |
 | FCNR deposit | USD | 3 years to 1459 days | 4.30 % p.a. | Deposits below USD 5,00,000 |
@@ -158,7 +158,7 @@ Effective 2026-04-23. Every figure the phone agent quotes comes from this sheet.
 | Credit card annual fee | Vetta | 2999 INR per year |  |
 | Credit card annual fee | Zenith | 7999 INR per year |  |
 | Credit card annual fee | Zenith+ | 4999 INR per year |  |
-| Credit card annual fee | LIT | 0 INR per year | Lifetime free; a customisable card, with a fee for each feature the customer selects |
+| Credit card annual fee | LIT | 0 INR per year | Lifetime free; a customisable card, with a fee that depends on what the customer selects |
 | Credit card annual fee | ixigo AU | 0 INR per year | Lifetime free |
 | Credit card annual fee | Xcite | 249 INR per year | Plus applicable taxes |
 | Credit card annual fee | Xcite Ace | 749 INR per year | Plus applicable taxes |
@@ -167,7 +167,7 @@ Effective 2026-04-23. Every figure the phone agent quotes comes from this sheet.
 | Credit card annual fee | AU Traverse | 4999 INR per year | Plus applicable taxes |
 | Credit card annual fee | AU SPONT | 299 INR per year | Annual or renewal fee |
 | Credit card annual fee | AU KOSMO | 0 INR per year | Lifetime free |
-| Credit card annual fee | NOMO | 199 INR per year | One-time joining fee, not yearly |
+| Credit card annual fee | NOMO | 199 INR one time | One-time joining fee, not yearly |
 | Credit card annual fee | Business Cashback | 99 INR per month | Charged every month, not once a year |
 | Credit card annual fee | Corporate | 0 INR per year | No annual fee |
 | Credit card annual fee | ABC Flex | 0 INR per year | Lifetime free |
@@ -212,9 +212,9 @@ Effective 2026-04-23. Every figure the phone agent quotes comes from this sheet.
 | Credit card duplicate statement | all | 100 INR per physical statement |  |
 | Credit card transfer charge | all | 199 INR | Plus GST |
 | Outstation cheque charge | Credit card payment | 25 INR per cheque |  |
-| Debit card annual fee | RuPay Classic | 349 INR per year | Plus 18% GST. With a savings account the fee goes by the account |
-| Debit card annual fee | RuPay Platinum | 499 INR per year | Plus 18% GST. With a savings account the fee goes by the account |
-| Debit card annual fee | Visa Gold | 349 INR per year | Plus 18% GST. Listed as AU Gold Debit Card. With a savings account the fee goes by the account |
+| Debit card annual fee | RuPay Classic | 349 INR per year | Plus 18% GST. With the savings accounts on another line of the sheet the fee goes by the account |
+| Debit card annual fee | RuPay Platinum | 499 INR per year | Plus 18% GST. With the savings accounts on another line of the sheet the fee goes by the account |
+| Debit card annual fee | Visa Gold | 349 INR per year | Plus 18% GST. Listed as AU Gold Debit Card. With the savings accounts on another line of the sheet the fee goes by the account |
 | Debit card annual fee | Platinum Debit Card | 499 INR per year | Plus 18% GST. No fee for a Platinum Business Current Account |
 | Debit card annual fee | Royale Debit Card | 1399 INR per year | Plus 18% GST. 499 rupees for Royale Savings; no fee for Royale Chartered Accountant, Company Secretary, NRE, Salary and Current accounts. Another line of the sheet says free for Royale Savings |
 | Debit card annual fee | Swipe and Save | 349 INR per year | Plus 18% GST. No fee for a Platinum Salary Account; for a Value Salary Account the first year is free |
@@ -265,7 +265,7 @@ Effective 2026-04-23. Every figure the phone agent quotes comes from this sheet.
 | Cheque return charge | Cheque you deposited (outward return) | 200 INR per cheque | Savings accounts. 100 rupees for current, overdraft and cash credit accounts |
 | Cheque return charge | Cheque you issued (inward return) | 500 to 550 INR per cheque | Savings accounts: 500 rupees the first time, 550 rupees after that. Current, overdraft and cash credit accounts: 500 rupees each time |
 | Duplicate no dues certificate | all | 500 INR per certificate |  |
-| Demand draft cancellation | all | 100 INR per draft | Issuing a draft is free |
+| Demand draft cancellation | all | 100 INR per draft | Issuing a draft is free. The sheet gives this for 11 savings accounts and for NRI accounts |
 | Outstation cheque charge | NRI account | 50 INR | Delivery fee, for NRE and NRO savings and current accounts, Platinum World and Royale World |
 | Locker annual rent | Small | 800 to 2000 INR per year | Metro 2,000; urban 1,800; semi-urban 1,400; rural 800 |
 | Locker annual rent | Medium | 1400 to 2800 INR per year | Metro 2,800; urban 2,400; semi-urban 2,000; rural 1,400 |

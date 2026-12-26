@@ -533,6 +533,21 @@ class KnowledgeStore:
                 ]
         return []
 
+    def lines_naming(self, asked: str) -> list[str]:
+        """The lines that describe a product by name: "COVID Shield Deposit: for emergencies". Its
+        name is in capitals; "Interest rate: from 11%" is a detail of another product."""
+        words = _words(asked)
+        found = []
+        for p in self.passages:
+            for line in p.text.splitlines()[1:]:
+                name, colon, _ = line.removeprefix("- ").partition(":")
+                name = re.sub(r"\s*\(.*?\)", "", name)
+                own = _words(name) - _NOT_A_NAME
+                in_capitals = all(w[:1].isupper() for w in name.split())
+                if colon and in_capitals and len(own) > 1 and own <= words:
+                    found.append(line.removeprefix("- "))
+        return found[:3]
+
     def prices_in_the_document(self, asked: str) -> list[str]:
         """What a product's own document says a thing costs, when the sheet is silent: "can be
         opened free of cost" for the 3-in-1 account. The line must be on what was asked."""

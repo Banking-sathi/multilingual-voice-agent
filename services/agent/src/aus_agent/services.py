@@ -27,8 +27,13 @@ PHONE_SAMPLE_RATE = 8000
 # (finale demo, 22 Dec 2026). Common words it already hears well (balance, block) are left out.
 # Never the bank's own name: speech recognition wrote it for "AU Planet First", four times in one
 # live call (AU-20261226-008659), and for "AU CA", "AU Lite", "AU Traverse" and "Eternity".
+# NOMO: written "LIXGO" and then "No more" while it was not listed (AU-20261227-008948).
+# Every listed word can also be written when nobody said it ("NRE FD" came out as "LIT"), so a name
+# is listed only if recognition got it wrong. Names it writes nearly right (Swadesh, SPONT, KOSMO,
+# FCNR, BSBDA, the ABC cards) are left out: the prompt and heard_names.py read those correctly.
 KEYTERMS = [
     "Planet First",
+    "COVID Shield",
     "Vetta",
     "Zenith",
     "Zenith+",
@@ -36,9 +41,13 @@ KEYTERMS = [
     "Altura Plus",
     "LIT",
     "ixigo",
+    "NOMO",
+    "Xcite",
+    "Traverse",
     "Ananta",
     "Laksya",
     "Royale",
+    "Eternity",
     "Vikaas",
     "RuPay",
     "debit card",
