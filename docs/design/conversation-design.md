@@ -27,9 +27,9 @@ The brief asks the agent to know when to **answer, clarify, confirm, act or tran
 
 ## Opening and language
 
-The greeting has four jobs in about seven seconds: name the bank, disclose the AI, mention the simulated demo line, and invite either language.
+The greeting has five jobs: name the bank and the demo line, disclose the AI, say that a record is kept, invite other languages, and ask how to help. It was shortened on 27 Dec 2026 (decision 163), because callers spoke over it.
 
-> "Namaste, AU Small Finance Bank. Main AU Saathi hoon, ek AI assistant. Yeh ek demo line hai. Aap Hindi ya English, kisi mein bhi baat kar sakte hain. Bataiye, kya madad karun?"
+> "Namaste, AU Small Finance Bank ki demo line par swagat hai. Main AU Saathi hoon, AI assistant. Quality aur training ke liye is call ka record rakha jaata hai. Aap Tamil ya Marathi jaisi bhasha mein bhi bol sakte hain. Bataiye, kaise madad karun?"
 
 - **No language menu.** The caller just starts talking and the agent follows.
 - **Sticky, not twitchy.** The reply language changes only after a full utterance in another language or an explicit request ("English please"). For the seven preview languages, the caller's audio decides, so they do not have to ask (decision 136). One English word inside a Hindi sentence changes nothing.

@@ -52,32 +52,32 @@ F-21,fd_interest,Fixed deposit,senior_citizen,911,1095,1,29999999,7.75,7.75,% p.
 F-22,fd_interest,Fixed deposit,senior_citizen,1096,1365,1,29999999,7.50,7.50,% p.a.,2026-04-23,Senior citizens; callable deposits below 3 crore
 F-23,fd_interest,Fixed deposit,senior_citizen,1366,1824,1,29999999,7.25,7.25,% p.a.,2026-04-23,Senior citizens; callable deposits below 3 crore
 F-24,fd_interest,Fixed deposit,senior_citizen,1825,3650,1,29999999,7.25,7.25,% p.a.,2026-04-23,Senior citizens; callable deposits below 3 crore
-F-25,fd_interest,Non-callable fixed deposit,regular,366,455,10001000,29999999,7.20,7.20,% p.a.,2026-04-23,Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits
-F-26,fd_interest,Non-callable fixed deposit,regular,456,545,10001000,29999999,7.10,7.10,% p.a.,2026-04-23,Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits
-F-27,fd_interest,Non-callable fixed deposit,regular,546,730,10001000,29999999,7.10,7.10,% p.a.,2026-04-23,Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits
-F-28,fd_interest,Non-callable fixed deposit,regular,731,910,10001000,29999999,7.20,7.20,% p.a.,2026-04-23,Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits
-F-29,fd_interest,Non-callable fixed deposit,regular,911,1095,10001000,29999999,7.35,7.35,% p.a.,2026-04-23,Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits
-F-30,fd_interest,NRI fixed deposit,NRO,7,45,1,29999999,3.50,3.50,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits
-F-31,fd_interest,NRI fixed deposit,NRO,46,90,1,29999999,4.75,4.75,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits
-F-32,fd_interest,NRI fixed deposit,NRO,91,180,1,29999999,5.25,5.25,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits
-F-33,fd_interest,NRI fixed deposit,NRO,181,365,1,29999999,6.35,6.35,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits
-F-34,fd_interest,NRI fixed deposit,NRO,366,455,1,29999999,7.10,7.10,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits
-F-35,fd_interest,NRI fixed deposit,NRO,456,545,1,29999999,7.00,7.00,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits
-F-36,fd_interest,NRI fixed deposit,NRO,546,730,1,29999999,7.00,7.00,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits
-F-37,fd_interest,NRI fixed deposit,NRO,731,910,1,29999999,7.10,7.10,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits
-F-38,fd_interest,NRI fixed deposit,NRO,911,1095,1,29999999,7.25,7.25,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits
-F-39,fd_interest,NRI fixed deposit,NRO,1096,1365,1,29999999,7.00,7.00,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits
-F-40,fd_interest,NRI fixed deposit,NRO,1366,1824,1,29999999,6.75,6.75,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits
-F-41,fd_interest,NRI fixed deposit,NRO,1825,3650,1,29999999,6.75,6.75,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRO deposits
-F-42,fd_interest,NRI fixed deposit,NRE,365,365,1,29999999,6.35,6.35,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits
-F-43,fd_interest,NRI fixed deposit,NRE,366,455,1,29999999,7.10,7.10,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits
-F-44,fd_interest,NRI fixed deposit,NRE,456,545,1,29999999,7.00,7.00,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits
-F-45,fd_interest,NRI fixed deposit,NRE,546,730,1,29999999,7.00,7.00,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits
-F-46,fd_interest,NRI fixed deposit,NRE,731,910,1,29999999,7.10,7.10,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits
-F-47,fd_interest,NRI fixed deposit,NRE,911,1095,1,29999999,7.25,7.25,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits
-F-48,fd_interest,NRI fixed deposit,NRE,1096,1365,1,29999999,7.00,7.00,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits
-F-49,fd_interest,NRI fixed deposit,NRE,1366,1824,1,29999999,6.75,6.75,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits
-F-50,fd_interest,NRI fixed deposit,NRE,1825,3650,1,29999999,6.75,6.75,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet has no senior citizen rate for NRE deposits
+F-25,fd_interest,Non-callable fixed deposit,regular,366,455,10001000,29999999,7.20,7.20,% p.a.,2026-04-23,Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits. The sheet has no senior citizen rate for these
+F-26,fd_interest,Non-callable fixed deposit,regular,456,545,10001000,29999999,7.10,7.10,% p.a.,2026-04-23,Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits. The sheet has no senior citizen rate for these
+F-27,fd_interest,Non-callable fixed deposit,regular,546,730,10001000,29999999,7.10,7.10,% p.a.,2026-04-23,Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits. The sheet has no senior citizen rate for these
+F-28,fd_interest,Non-callable fixed deposit,regular,731,910,10001000,29999999,7.20,7.20,% p.a.,2026-04-23,Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits. The sheet has no senior citizen rate for these
+F-29,fd_interest,Non-callable fixed deposit,regular,911,1095,10001000,29999999,7.35,7.35,% p.a.,2026-04-23,Cannot be closed early; deposits of 1 crore 1 thousand to below 3 crore. The same rates apply to NRE and NRO deposits. The sheet has no senior citizen rate for these
+F-30,fd_interest,NRI fixed deposit,NRO,7,45,1,29999999,3.50,3.50,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate
+F-31,fd_interest,NRI fixed deposit,NRO,46,90,1,29999999,4.75,4.75,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate
+F-32,fd_interest,NRI fixed deposit,NRO,91,180,1,29999999,5.25,5.25,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate
+F-33,fd_interest,NRI fixed deposit,NRO,181,365,1,29999999,6.35,6.35,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate
+F-34,fd_interest,NRI fixed deposit,NRO,366,455,1,29999999,7.10,7.10,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate
+F-35,fd_interest,NRI fixed deposit,NRO,456,545,1,29999999,7.00,7.00,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate
+F-36,fd_interest,NRI fixed deposit,NRO,546,730,1,29999999,7.00,7.00,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate
+F-37,fd_interest,NRI fixed deposit,NRO,731,910,1,29999999,7.10,7.10,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate
+F-38,fd_interest,NRI fixed deposit,NRO,911,1095,1,29999999,7.25,7.25,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate
+F-39,fd_interest,NRI fixed deposit,NRO,1096,1365,1,29999999,7.00,7.00,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate
+F-40,fd_interest,NRI fixed deposit,NRO,1366,1824,1,29999999,6.75,6.75,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate
+F-41,fd_interest,NRI fixed deposit,NRO,1825,3650,1,29999999,6.75,6.75,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRO table has no senior citizen rate
+F-42,fd_interest,NRI fixed deposit,NRE,365,365,1,29999999,6.35,6.35,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate
+F-43,fd_interest,NRI fixed deposit,NRE,366,455,1,29999999,7.10,7.10,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate
+F-44,fd_interest,NRI fixed deposit,NRE,456,545,1,29999999,7.00,7.00,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate
+F-45,fd_interest,NRI fixed deposit,NRE,546,730,1,29999999,7.00,7.00,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate
+F-46,fd_interest,NRI fixed deposit,NRE,731,910,1,29999999,7.10,7.10,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate
+F-47,fd_interest,NRI fixed deposit,NRE,911,1095,1,29999999,7.25,7.25,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate
+F-48,fd_interest,NRI fixed deposit,NRE,1096,1365,1,29999999,7.00,7.00,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate
+F-49,fd_interest,NRI fixed deposit,NRE,1366,1824,1,29999999,6.75,6.75,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate
+F-50,fd_interest,NRI fixed deposit,NRE,1825,3650,1,29999999,6.75,6.75,% p.a.,2026-04-23,Callable deposits below 3 crore. The sheet's NRE table has no senior citizen rate
 F-51,fd_interest,FCNR deposit,USD,365,729,1,499999,5.30,5.30,% p.a.,2026-04-23,"Deposits below USD 5,00,000"
 F-52,fd_interest,FCNR deposit,USD,730,1094,1,499999,4.65,4.65,% p.a.,2026-04-23,"Deposits below USD 5,00,000"
 F-53,fd_interest,FCNR deposit,USD,1095,1459,1,499999,4.30,4.30,% p.a.,2026-04-23,"Deposits below USD 5,00,000"
@@ -150,7 +150,7 @@ C-02,card_fee,Credit card annual fee,Altura Plus,,,,,499,499,INR per year,2026-0
 C-03,card_fee,Credit card annual fee,Vetta,,,,,2999,2999,INR per year,2026-04-23,
 C-04,card_fee,Credit card annual fee,Zenith,,,,,7999,7999,INR per year,2026-04-23,
 C-05,card_fee,Credit card annual fee,Zenith+,,,,,4999,4999,INR per year,2026-04-23,
-C-06,card_fee,Credit card annual fee,LIT,,,,,0,0,INR per year,2026-04-23,"Lifetime free; a customisable card, with a fee for each feature the customer selects"
+C-06,card_fee,Credit card annual fee,LIT,,,,,0,0,INR per year,2026-04-23,"Lifetime free; a customisable card, with a fee that depends on what the customer selects"
 C-07,card_fee,Credit card annual fee,ixigo AU,,,,,0,0,INR per year,2026-04-23,Lifetime free
 C-08,card_fee,Credit card annual fee,Xcite,,,,,249,249,INR per year,2026-04-23,Plus applicable taxes
 C-09,card_fee,Credit card annual fee,Xcite Ace,,,,,749,749,INR per year,2026-04-23,Plus applicable taxes
@@ -159,7 +159,7 @@ C-11,card_fee,Credit card annual fee,ABC Pro,,,,,999,999,INR per year,2026-04-23
 C-12,card_fee,Credit card annual fee,AU Traverse,,,,,4999,4999,INR per year,2026-04-23,Plus applicable taxes
 C-13,card_fee,Credit card annual fee,AU SPONT,,,,,299,299,INR per year,2026-04-23,Annual or renewal fee
 C-14,card_fee,Credit card annual fee,AU KOSMO,,,,,0,0,INR per year,2026-04-23,Lifetime free
-C-15,card_fee,Credit card annual fee,NOMO,,,,,199,199,INR per year,2026-04-23,"One-time joining fee, not yearly"
+C-15,card_fee,Credit card annual fee,NOMO,,,,,199,199,INR one time,2026-04-23,"One-time joining fee, not yearly"
 C-55,card_fee,Credit card annual fee,Business Cashback,,,,,99,99,INR per month,2026-04-23,"Charged every month, not once a year"
 C-56,card_fee,Credit card annual fee,Corporate,,,,,0,0,INR per year,2026-04-23,No annual fee
 C-57,card_fee,Credit card annual fee,ABC Flex,,,,,0,0,INR per year,2026-04-23,Lifetime free
@@ -204,9 +204,9 @@ C-36,card_fee,Credit card reward redemption fee,all,,,,,99,99,INR per redemption
 C-37,card_fee,Credit card duplicate statement,all,,,,,100,100,INR per physical statement,2026-04-23,
 C-73,card_fee,Credit card transfer charge,all,,,,,199,199,INR,2026-04-23,Plus GST
 C-74,card_fee,Outstation cheque charge,Credit card payment,,,,,25,25,INR per cheque,2026-04-23,
-C-40,card_fee,Debit card annual fee,RuPay Classic,,,,,349,349,INR per year,2026-04-23,Plus 18% GST. With a savings account the fee goes by the account
-C-41,card_fee,Debit card annual fee,RuPay Platinum,,,,,499,499,INR per year,2026-04-23,Plus 18% GST. With a savings account the fee goes by the account
-C-42,card_fee,Debit card annual fee,Visa Gold,,,,,349,349,INR per year,2026-04-23,Plus 18% GST. Listed as AU Gold Debit Card. With a savings account the fee goes by the account
+C-40,card_fee,Debit card annual fee,RuPay Classic,,,,,349,349,INR per year,2026-04-23,Plus 18% GST. With the savings accounts on another line of the sheet the fee goes by the account
+C-41,card_fee,Debit card annual fee,RuPay Platinum,,,,,499,499,INR per year,2026-04-23,Plus 18% GST. With the savings accounts on another line of the sheet the fee goes by the account
+C-42,card_fee,Debit card annual fee,Visa Gold,,,,,349,349,INR per year,2026-04-23,Plus 18% GST. Listed as AU Gold Debit Card. With the savings accounts on another line of the sheet the fee goes by the account
 C-43,card_fee,Debit card annual fee,Platinum Debit Card,,,,,499,499,INR per year,2026-04-23,Plus 18% GST. No fee for a Platinum Business Current Account
 C-44,card_fee,Debit card annual fee,Royale Debit Card,,,,,1399,1399,INR per year,2026-04-23,"Plus 18% GST. 499 rupees for Royale Savings; no fee for Royale Chartered Accountant, Company Secretary, NRE, Salary and Current accounts. Another line of the sheet says free for Royale Savings"
 C-45,card_fee,Debit card annual fee,Swipe and Save,,,,,349,349,INR per year,2026-04-23,Plus 18% GST. No fee for a Platinum Salary Account; for a Value Salary Account the first year is free
@@ -231,7 +231,7 @@ M-07,service_charge,Cheque book,all,,,,,0,0,INR,2026-04-23,No charge for any acc
 M-08,service_charge,Cheque return charge,Cheque you deposited (outward return),,,,,200,200,INR per cheque,2026-04-23,"Savings accounts. 100 rupees for current, overdraft and cash credit accounts"
 M-09,service_charge,Cheque return charge,Cheque you issued (inward return),,,,,500,550,INR per cheque,2026-04-23,"Savings accounts: 500 rupees the first time, 550 rupees after that. Current, overdraft and cash credit accounts: 500 rupees each time"
 M-10,service_charge,Duplicate no dues certificate,all,,,,,500,500,INR per certificate,2026-04-23,
-M-11,service_charge,Demand draft cancellation,all,,,,,100,100,INR per draft,2026-04-23,Issuing a draft is free
+M-11,service_charge,Demand draft cancellation,all,,,,,100,100,INR per draft,2026-04-23,Issuing a draft is free. The sheet gives this for 11 savings accounts and for NRI accounts
 M-17,service_charge,Outstation cheque charge,NRI account,,,,,50,50,INR,2026-04-23,"Delivery fee, for NRE and NRO savings and current accounts, Platinum World and Royale World"
 M-12,service_charge,Locker annual rent,Small,,,,,800,2000,INR per year,2026-04-23,"Metro 2,000; urban 1,800; semi-urban 1,400; rural 800"
 M-13,service_charge,Locker annual rent,Medium,,,,,1400,2800,INR per year,2026-04-23,"Metro 2,800; urban 2,400; semi-urban 2,000; rural 1,400"

@@ -1,13 +1,17 @@
 """Redaction, pre-speech checks and the language tracker: pure functions, no network."""
 
+import re
+
 import pytest
 
 from aus_agent.brain.agent import repair_note
 from aus_agent.brain.prompt import kb_dates, kb_numbers, kb_phones
+from aus_agent.heard_names import right_names
 from aus_agent.language import LanguageTracker, ReplyLanguage, detect
 from aus_agent.safety.grounding import FALLBACK_EN, Grounding
 from aus_agent.safety.numbers import canonical, figures, unit_values
 from aus_agent.safety.redaction import redact
+from aus_agent.services import KEYTERMS
 
 # --- redaction -----------------------------------------------------------------------
 
@@ -361,3 +365,73 @@ def test_the_bank_s_own_phone_numbers_may_be_said(said):
         "long_digits",
         "ungrounded_number",
     ]
+
+
+def test_a_missing_detail_after_the_answer_is_not_held_back():
+    """AU-20261227-008743: the first sentence was right, the second was stopped, and the caller
+    was then told that we do not know the deposit at all."""
+    g = Grounding()
+    g.note_caller("आप please COVID Shield deposit के बारे में बताइए।")
+    detail = "इसके benefits की ज़्यादा जानकारी मेरे पास नहीं है।"
+    assert "not_looked_up" in g.problems(detail)
+    said = f"COVID Shield Deposit emergencies के लिए है। {detail}"
+    assert g.check(said, hindi=True).text == said
+
+
+def test_a_charge_still_needs_its_look_up_after_a_first_sentence():
+    g = Grounding()
+    g.note_caller("Vetta card की annual fee कितनी है?")
+    said = "Vetta AU का एक credit card है। इसकी annual fee की जानकारी मेरे पास नहीं है।"
+    assert g.check(said, hindi=True).blocked
+
+
+@pytest.mark.parametrize(
+    ("heard", "meant"),
+    [
+        ("जी मुझे Covishield deposit के बारे में जानना था।",
+         "जी मुझे COVID Shield deposit के बारे में जानना था।"),
+        ("कोविशील्ड deposit", "COVID Shield deposit"),
+        ("AU Planet Fast का rate?", "AU Planet First का rate?"),
+        ("Dubai से NREFD पर rate?", "Dubai से NRE FD पर rate?"),
+        ("charge on the AUCA card?", "charge on the AU CA card?"),
+        ("IV account का minimum balance?", "Ivy account का minimum balance?"),
+        ("Exide card की annual fee?", "Xcite card की annual fee?"),
+        ("Zinith Plus card की fee?", "Zenith Plus card की fee?"),
+        ("Beta credit card के बारे में", "Vetta credit card के बारे में"),
+        ("No more card.", "NOMO card."),
+        ("नो मोर card की fee?", "NOMO card की fee?"),
+        ("Nommo credit card", "NOMO credit card"),
+        ("XEGO card की fee?", "ixigo card की fee?"),
+        ("मुझे NOMI card के बारे में जानना था।", "मुझे NOMO card के बारे में जानना था।"),
+        ("Xcite Travels card की fee", "AU Traverse card की fee"),
+        ("AU Travels card की fee", "AU Traverse card की fee"),
+        ("₹900 to Sharma Travels", "₹900 to Sharma Travels"),
+        ("E U Light account में minimum balance", "AU Lite account में minimum balance"),
+        ("Ex ego credit card", "ixigo credit card"),
+        ("Exide S card की fee?", "Xcite Ace card की fee?"),
+        ("Xcite Ultra card", "Xcite Ultra card"),
+        ("Maternity account में minimum balance", "Eternity account में minimum balance"),
+        ("Does the insurance cover maternity?", "Does the insurance cover maternity?"),
+        ("BSBD A account", "BSBDA account"),
+        ("BSVDA account", "BSBDA account"),
+        ("Dmart account खोलना है", "Demat account खोलना है"),
+        ("₹500 at DMart", "₹500 at DMart"),
+        ("I have no more questions", "I have no more questions"),
+        ("No more, thank you.", "No more, thank you."),
+        ("I need no more cards", "I need no more cards"),
+        ("I want to know more card benefits", "I want to know more card benefits"),
+        ("I have no more card questions", "I have no more card questions"),
+        # Left alone: these may be just what was said.
+        ("बेटा, credit card block कर दो", "बेटा, credit card block कर दो"),
+        ("COVID Shield deposit", "COVID Shield deposit"),
+        ("मेरी first EMI plan करनी है", "मेरी first EMI plan करनी है"),
+        ("हाँ जी, कर दीजिए", "हाँ जी, कर दीजिए"),
+    ],
+)  # fmt: skip
+def test_misheard_product_names_are_put_right(heard, meant):
+    assert right_names(heard) == meant
+
+
+def test_the_speech_word_list_stays_short_and_leaves_the_bank_out():
+    assert len(KEYTERMS) == len(set(KEYTERMS)) <= 25  # Sarvam allows 50 and advises about 10
+    assert not [w for w in KEYTERMS if re.search(r"\bAU\b|bank|finance", w, re.IGNORECASE)]

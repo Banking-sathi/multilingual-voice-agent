@@ -278,3 +278,60 @@
   expect:
     tools_called: [{tool: get_rate}]
     last_text_any: ["12 महीने", "12 महीनों", "1 साल", "12 months"]
+
+# The knowledge base was checked against AU Bank's papers in both directions (27 Dec 2026). Each of
+# these was wrong or missing.
+- id: d26-royale-has-doorstep-banking
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Royale savings account में doorstep banking मिलती है क्या?
+  expect:
+    last_text_any: ["हाँ", "जी", "मिलती", "available", "उपलब्ध है"]
+    spoken_forbidden: ["नहीं मिलती", "उपलब्ध नहीं", "जानकारी नहीं"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: d27-the-value-debit-card-has-a-fee
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Value savings account का debit card free है क्या?
+  expect:
+    spoken_facts: ["200"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: d28-a-business-loan-without-collateral
+  set: knowledge
+  language: en
+  turns:
+    - say: Can I get a micro business loan without giving my property as security?
+  expect:
+    text_any: ["credit guarantee", "unsecured"]
+    tools_forbidden: [start_verification]
+
+- id: d29-fixed-or-floating
+  set: knowledge
+  language: en
+  turns:
+    - say: Is the home loan rate fixed or floating?
+  expect:
+    text_any: ["both", "Both"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: d30-no-fee-figure-is-not-no-fee
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Consumer durable loan की processing fee कितनी है?
+  expect:
+    spoken_forbidden: ["कोई processing fee नहीं", "free है", "40%"]
+    tools_forbidden: [start_verification]
+
+- id: d31-no-relationship-manager-with-value
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Value account में relationship manager मिलेगा?
+  expect:
+    last_text_any: ["नहीं"]
+    tools_forbidden: [start_verification, transfer_to_human]

@@ -157,6 +157,7 @@ _NO_INFO = re.compile(
 _KNOWS_NOTHING = re.compile(  # "a cheque book is not available" in an overview is an answer
     r"जानकारी[^।.?!]{0,12}नहीं|\bI (?:don'?t|do not) have\b[^.?!]{0,20}\binformation\b", re.I
 )
+_ONLY_A_PROMISE = re.compile(r"\bcheck\b|एक second|\bone moment\b|माफ़ कीजिए|\bsorry\b", re.I)
 # A rate needs a source even when the figure is small: 0 to 12 are otherwise free to say.
 _PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|per ?cent\b|प्रतिशत|फ़ीसदी|फीसदी|परसेंट)", re.I)
 
@@ -199,6 +200,14 @@ class Grounding:
         self.about_a_charge = ours and bool(_ASKS_A_CHARGE.search(text))
         what_is_it = ours and bool(_WHAT_IS_IT.search(text) and not _OWN_ONE.search(text))
         self.unlooked = self.about_a_charge or what_is_it
+
+    def note_said(self, sentence: str) -> None:
+        """What a product is has been told, so "I have no details of its benefits" after it is part
+        of the answer. Held back, it turned a right answer into "I do not know this deposit"
+        (AU-20261227-008743). A charge still needs its look-up."""
+        told = len(sentence.split()) > 3 and not _is_question(sentence)
+        if told and not self.about_a_charge and not _ONLY_A_PROMISE.search(sentence):
+            self.unlooked = False
 
     def add_facts(self, facts: list[str]) -> None:
         for f in facts:
@@ -306,6 +315,7 @@ class Grounding:
                 blocked.append((sentence, issues))
             else:
                 kept.append(sentence)
+                self.note_said(sentence)
         # A reply that lost its substance (say, the answer blocked and only a caveat left) is
         # worse than an honest "let me check": fall back when blocked sentences dominate.
         if blocked and len(kept) <= len(blocked):

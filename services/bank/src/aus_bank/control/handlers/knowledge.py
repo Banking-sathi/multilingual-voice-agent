@@ -132,6 +132,11 @@ NOT_ON_THE_SHEET = (
     "If the approved content gives it for this product, such as the tax on NRE interest, answer "
     "from there, without a word about this look-up. Only if it does not, say you do not have it."
 )
+DESCRIBED_NOT_PRICED = (
+    "The rate sheet has no price for this, but we do know the product: never say you have no "
+    "information on it. Asked about it in general, tell the caller what these lines say. Asked for "
+    "a figure these lines do not give, say only that figure is missing, and give what they do say."
+)
 # "One thing asked, one thing answered": nearly every FD answer added the senior rate unasked.
 REGULAR_RATE = (
     "This is the regular rate. If the deposit is for a senior citizen, call get_rate again with "
@@ -509,9 +514,10 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     if product is None:
         if lines := store.prices_in_the_document(asked):
             return _from_the_document(lines)
-        return ToolResult.refused(
-            ResultStatus.NOT_FOUND, ReasonCode.NO_APPROVED_CONTENT, data={"note": NOT_ON_THE_SHEET}
-        )
+        data: dict[str, Any] = {"note": NOT_ON_THE_SHEET}
+        if lines := store.lines_naming(asked):
+            data = {"note": DESCRIBED_NOT_PRICED, "from_the_document": lines}
+        return ToolResult.refused(ResultStatus.NOT_FOUND, ReasonCode.NO_APPROVED_CONTENT, data=data)
     one_card = store.one_credit_card(asked) if product.startswith("Credit card") else None
     if one_card:
         if more := _more_about(ctx, one_card, asked):
@@ -533,7 +539,10 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         if fees:
             return _answer(fees, _also_say(fees))
         if fees is not None:
-            note = "The sheet has no processing fee for this loan."
+            note = (
+                "The sheet gives no figure for this loan's processing fee. Do not say it is free: "
+                "say the loans team can confirm it."
+            )
             return ToolResult.refused(
                 ResultStatus.NOT_FOUND, ReasonCode.NO_APPROVED_CONTENT, data={"note": note}
             )
