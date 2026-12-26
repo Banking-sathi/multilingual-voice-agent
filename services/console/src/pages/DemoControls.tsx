@@ -60,7 +60,7 @@ function PhoneLine() {
       </div>
       <ol className="phone-line-steps">
         <li>Below, link your own mobile number to a test customer.</li>
-        <li>Call this number from that phone. Speak Hindi, English or Hinglish.</li>
+        <li>Call this number from that phone. Speak Hindi, English, a mix of both, or one of the seven preview languages.</li>
         <li>When asked, type that customer's date of birth on the keypad. One-time codes appear in the SMS inbox on this page.</li>
       </ol>
       <p className="muted small-print">A phone that is not linked gets product answers only, no account details.</p>

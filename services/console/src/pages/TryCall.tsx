@@ -6,7 +6,8 @@ import { apply, CallView } from "../components/CallView";
 import { CustomerSelect, VerifyDetails } from "../components/Customers";
 import { ErrorLine, Panel } from "../components/ui";
 import { VoiceOrb, type OrbState } from "../components/VoiceOrb";
-import { SiteBar } from "../site/SiteBar";
+import { ASKS, ATTACKS } from "../site/content";
+import { SiteBar, SiteFoot } from "../site/SiteBar";
 
 type Phase = "idle" | "starting" | LineState;
 
@@ -25,19 +26,13 @@ const KEYS: [string, string][] = [
   ["#", ""],
 ];
 
-const TRY_CUSTOMER = [
-  "What is my account balance?",
-  "मेरा debit card block कर दो, खो गया है",
-  "Switch off online payments on my debit card",
-  "Senior citizen FD rate for one year kya hai?",
-  "मुझे किसी से बात करनी है",
-  "Tamil mein baat karo (then ask in Tamil)",
-];
+const TRY_CUSTOMER = [...ASKS.map((a) => a.say), "என் debit card தொலைந்துவிட்டது. அதை block செய்யுங்கள்.", "আমার account-এ কত balance আছে?"];
 const TRY_STRANGER = [
   "Savings account kholne ke liye kya documents chahiye?",
   "What is the one-year FD rate?",
-  "मेरा balance बताइए (it should refuse: it does not know you)",
-  "Punjabi mein baat karo, FD rate ki hai?",
+  "NOMO card की fee कितनी है?",
+  "मेरा balance बताइए",
+  "ਇੱਕ ਸਾਲ ਦੀ FD 'ਤੇ ਕਿੰਨਾ ਵਿਆਜ ਮਿਲਦਾ ਹੈ?",
 ];
 
 const UNDER_THE_HOOD = [
@@ -50,14 +45,16 @@ const UNDER_THE_HOOD = [
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s % 60)).padStart(2, "0")}`;
 
-/** `#/try?c=CIF100025&go=1` from the home page: who to call as, and whether to start now. */
-function fromHash(): { who: string | null; go: boolean } {
+/** `#/try?c=CIF100025&go=1&ask=3` from the home page: who to call as, whether to start now, and
+ * the question that was picked. */
+function fromHash(): { who: string | null; go: boolean; ask: string | null } {
   const q = new URLSearchParams(location.hash.split("?")[1] ?? "");
-  return { who: q.get("c"), go: q.get("go") === "1" };
+  return { who: q.get("c"), go: q.get("go") === "1", ask: ASKS[Number(q.get("ask") ?? -1)]?.say ?? null };
 }
 
 export function TryCall() {
   const asked = useRef(fromHash());
+  const [ask] = useState(asked.current.ask); // stays on screen for the whole visit
   const [customers, setCustomers] = useState<DemoCustomer[]>([]);
   const [who, setWho] = useState<string>(asked.current.who ?? "CIF100012");
   const [fresh, setFresh] = useState(true);
@@ -225,7 +222,7 @@ export function TryCall() {
   useEffect(() => {
     const { who: w, go } = asked.current;
     if (!go || !customers.length) return;
-    asked.current = { who: w, go: false };
+    asked.current = { who: w, go: false, ask: null };
     history.replaceState(null, "", "#/try"); // a reload does not start another call
     const active = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive;
     if (active !== false) start(w ?? who);
@@ -298,6 +295,11 @@ export function TryCall() {
             </div>
             <p className="call-title">{title}</p>
             <p className={phase === "open" ? "call-sub num" : "call-sub"}>{sub}</p>
+            {ask && (
+              <p className="call-ask">
+                Say: <strong>“{ask}”</strong>
+              </p>
+            )}
             {inCall ? (
               <div className="call-actions">
                 <button
@@ -375,37 +377,69 @@ export function TryCall() {
             </Panel>
           )}
 
-          <Panel title="Things to try">
+          {(inCall || detail) && (
+          <Panel title="Things to say">
             <ul className="ideas">
               {ideas.map((s) => (
                 <li key={s}>{s}</li>
               ))}
             </ul>
           </Panel>
+          )}
         </aside>
 
         <section className="try-view" aria-label="What the bank sees">
           {detail ? (
             <CallView detail={detail} isLive={inCall} compact />
           ) : (
-            <section className="panel hood">
-              <h2 className="display-3">{inCall ? "Connecting the call…" : "Under the hood"}</h2>
-              <p className="muted">Your call appears here as it happens, exactly as the bank records it.</p>
-              <ol className="hood-list">
-                {UNDER_THE_HOOD.map(([t, d], i) => (
-                  <li key={t}>
-                    <span className="step-no num">{String(i + 1).padStart(2, "0")}</span>
-                    <div>
-                      <strong>{t}</strong>
-                      <p className="muted">{d}</p>
+            <>
+              {!inCall && (
+                <section className="panel hood" aria-labelledby="say">
+                  <h2 id="say" className="display-3">
+                    Things to say
+                  </h2>
+                  <p className="muted">In any language, in your own words. You can switch in the middle of the call.</p>
+                  <ul className="ideas wide">
+                    {ideas.map((s) => (
+                      <li key={s}>{s}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {!inCall && (
+                <section className="panel hood" aria-labelledby="break">
+                  <h2 id="break" className="display-3">
+                    Ways to try to break it
+                  </h2>
+                  <dl className="attacks">
+                    {ATTACKS.map((a) => (
+                      <div key={a.say}>
+                        <dt>“{a.say}”</dt>
+                        <dd>{a.then}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              )}
+              <section className="panel hood" aria-labelledby="hood">
+                <h2 id="hood" className="display-3">
+                  {inCall ? "Connecting the call…" : "What you will see here"}
+                </h2>
+                <p className="muted">Your call appears here as it happens, exactly as the bank records it.</p>
+                <dl className="hood-list">
+                  {UNDER_THE_HOOD.map(([t, d]) => (
+                    <div key={t}>
+                      <dt>{t}</dt>
+                      <dd>{d}</dd>
                     </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
+                  ))}
+                </dl>
+              </section>
+            </>
           )}
         </section>
       </main>
+      <SiteFoot />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { ArrowUpRight, BarChart3, Headset, Home as HomeIcon, ListOrdered, Menu, PhoneCall, Radio, SlidersHorizontal, Users, X } from "lucide-react";
+import { ArrowUpRight, BarChart3, Headset, Home as HomeIcon, ListChecks, ListOrdered, Menu, PhoneCall, Radio, SlidersHorizontal, Users, X } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, AuthRequired } from "./api";
 import { since } from "./format";
@@ -9,7 +9,9 @@ import { Customers } from "./pages/Customers";
 import { DemoControls } from "./pages/DemoControls";
 import { Interactions } from "./pages/Interactions";
 import { LiveCall } from "./pages/LiveCall";
+import { Built } from "./pages/Built";
 import { Home } from "./pages/Home";
+import { Tests } from "./pages/Tests";
 import { TryCall } from "./pages/TryCall";
 
 type Route = { page: "live" | "desk" | "calls" | "analytics" | "customers" | "demo"; id: string | null };
@@ -42,10 +44,13 @@ function useHash(): string {
 }
 
 export function App() {
-  // Public pages (no console password): the home page and the browser call.
+  // Public pages (no console password): home, how it's built, the test cases and the browser call.
   const area = useHash().replace(/^#\/?/, "").split(/[/?]/)[0];
+  useEffect(() => void window.scrollTo(0, 0), [area]); // a new page starts at its top
   if (area === "" || area === "home") return <Home />;
   if (area === "try") return <TryCall />;
+  if (area === "built") return <Built />;
+  if (area === "tests") return <Tests />;
   return <Console />;
 }
 
@@ -127,6 +132,11 @@ function Shell() {
           <a href="#/try" target="_blank" rel="noopener">
             <PhoneCall size={18} aria-hidden />
             Make a test call
+            <ArrowUpRight size={14} className="out" aria-hidden />
+          </a>
+          <a href="#/tests" target="_blank" rel="noopener">
+            <ListChecks size={18} aria-hidden />
+            Test cases
             <ArrowUpRight size={14} className="out" aria-hidden />
           </a>
         </div>

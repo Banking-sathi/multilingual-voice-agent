@@ -6,7 +6,7 @@ import { useLive } from "../live";
 
 type Rows = Record<string, unknown>[];
 type Data = Record<string, Record<string, Rows>>;
-const PANELS = ["outcomes", "needs", "escalations", "verification", "actions", "language", "latency", "controls"];
+const PANELS = ["outcomes", "needs", "unresolved", "friction", "escalations", "verification", "actions", "language", "latency", "controls"];
 
 const num = (v: unknown) => (v === null || v === undefined ? 0 : Number(v));
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "n/a");
@@ -33,7 +33,7 @@ function needsNote(rows: Rows): string {
 }
 
 export function Analytics() {
-  const [traffic, setTraffic] = useState<Traffic>("all");
+  const [traffic, setTraffic] = useState<Traffic>("real");
   const [days, setDays] = useState(7);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +61,8 @@ export function Analytics() {
   const calls = num(totals.calls);
   const first = (data?.latency?.first_response?.[0] ?? {}) as Record<string, unknown>;
   const cost = (data?.needs?.cost?.[0] ?? {}) as Record<string, unknown>;
+  const why = (data?.unresolved?.why?.[0] ?? {}) as Record<string, unknown>;
+  const signals = (data?.friction?.by_signal?.[0] ?? {}) as Record<string, unknown>;
   const perTurn = (data?.latency?.per_turn?.[0] ?? {}) as Record<string, unknown>;
 
   return (
@@ -68,7 +70,7 @@ export function Analytics() {
       <div className="page-head">
         <div>
           <h1>Analytics</h1>
-          <p className="lede">Outcomes, transfers, verification, card actions, languages, speed and refusals, straight from the audit tables.</p>
+          <p className="lede">What callers wanted, where the agent fell short, and how fast it was. Every number comes from the audit trail.</p>
         </div>
         <div className="filters">
           <Segmented
@@ -123,6 +125,60 @@ export function Analytics() {
                 empty="No needs recorded yet"
               />
               <p className="chart-note">{needsNote(data.needs.by_intent ?? [])}</p>
+            </Panel>
+
+            <Panel title="Unresolved needs">
+              <BarList
+                bars={[
+                  { label: "Not in the bank's papers", value: num(why.no_content) },
+                  { label: "Something it cannot do", value: num(why.no_capability) },
+                  { label: "Should have worked", value: num(why.failed) },
+                ]}
+              />
+              {(data.unresolved?.no_answer ?? []).length > 0 && (
+                <>
+                  <h3 className="panel-sub">Asked for, with no answer in the papers</h3>
+                  <ul className="needs">
+                    {data.unresolved.no_answer.map((r) => (
+                      <li key={String(r.asked)}>
+                        <span>{String(r.asked).replace(/_/g, " ")}</span>
+                        <span className="num">{num(r.calls)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <p className="chart-note">Calls. This is the list of what to add next.</p>
+            </Panel>
+
+            <Panel title="Friction">
+              <h3 className="panel-sub first">Points, by what went wrong</h3>
+              <BarList
+                bars={[
+                  { label: "Replies slower than 2.5 s", value: num(signals.slow_replies) },
+                  { label: "Failed verification", value: num(signals.verification) },
+                  { label: "Caller gave up", value: num(signals.abandoned) },
+                  { label: "Had to be passed on", value: num(signals.forced_transfer) },
+                  { label: "Asked to repeat again", value: num(signals.asked_again) },
+                ]}
+              />
+              {(data.friction?.by_need ?? []).length > 0 && (
+                <>
+                  <h3 className="panel-sub">Points in an average call, by need</h3>
+                  <BarList
+                    bars={data.friction.by_need.map((r) => ({
+                      label: intentName(String(r.intent)),
+                      value: num(r.points),
+                      display: num(r.points).toFixed(1),
+                      title: `${intentName(String(r.intent))}: ${num(r.points).toFixed(1)} points, ${num(r.calls)} calls`,
+                    }))}
+                  />
+                </>
+              )}
+              <p className="chart-note">
+                Points: slow reply 1, failed check 2, passed on 3, gave up 4. A caller who has to say the same thing twice is
+                not counted yet.
+              </p>
             </Panel>
 
             <Panel title="Verification">
@@ -190,7 +246,7 @@ export function Analytics() {
                 bars={mergeByLabel((data.language.by_turn ?? []).map((r) => ({ label: language(String(r.language)), value: num(r.turns) })))}
                 empty="No caller lines recorded"
               />
-              <p className="chart-note">Caller lines by detected language.</p>
+              <p className="chart-note">What callers said, by the language it was heard in.</p>
             </Panel>
 
             <Panel title="Refusals and checks">
@@ -242,13 +298,6 @@ export function Analytics() {
                 empty="No replies measured (text evals do not measure speech)"
               />
               <ThresholdNote>2.5 s friction threshold</ThresholdNote>
-            </Panel>
-
-            <Panel title="Unresolved needs and friction">
-              <Empty title="Not measured yet">
-                These two panels need the post-call summary job, which tags each request and whether it was resolved.
-                It is not built yet.
-              </Empty>
             </Panel>
           </div>
         </>

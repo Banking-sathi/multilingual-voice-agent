@@ -307,7 +307,23 @@ def sse(request: Request, live: Any, keep: Callable[[dict], bool]) -> StreamingR
 
 # --- analytics ---------------------------------------------------------------------------
 # Each panel is one or two plain queries over real calls, eval runs or both (`traffic`).
-# Unresolved needs and friction need the post-call worker.
+# Friction: the weights of docs/design/console-and-analytics.md, for the signals a call's record
+# holds. Two of the document's signals are not measured (a repeated "didn't catch that", and a
+# caller who says the same thing twice), and the page says so.
+
+_FRICTION = (
+    "WITH scored AS (SELECT i.interaction_id, i.intents,"
+    " greatest(coalesce((i.quality->>'clarifications')::int, 0) - 1, 0) AS asked_again,"
+    " 2 * (SELECT count(*) FROM audit.events e WHERE e.interaction_id = i.interaction_id"
+    " AND e.type = 'auth.failed') AS verification,"
+    " (SELECT count(*) FROM audit.turns t WHERE t.interaction_id = i.interaction_id"
+    " AND (t.stage_ms->>'user_to_bot')::float > 2500) AS slow_replies,"
+    " 3 * (SELECT count(*) FROM control.handoffs h WHERE h.call_id = i.call_id AND h.reason IN"
+    " ('verification_locked', 'repair_loop_exceeded', 'system_failure', 'out_of_scope'))"
+    " AS forced_transfer,"
+    " CASE WHEN i.disposition = 'abandoned' THEN 4 ELSE 0 END AS abandoned"
+    " FROM audit.interactions i WHERE {where}) "
+)
 
 PANELS: dict[str, dict[str, str]] = {
     "outcomes": {
@@ -332,6 +348,34 @@ PANELS: dict[str, dict[str, str]] = {
         " round(sum(cost_inr) / nullif(sum(extract(epoch FROM ended_at - started_at)), 0) * 60,"
         " 2)::float8 AS per_minute FROM audit.interactions i"
         " WHERE {where} AND cost_inr > 0 AND ended_at IS NOT NULL",
+    },
+    "unresolved": {
+        # What callers asked for that the approved content does not hold: what to add next.
+        "no_answer": "SELECT concat_ws(', ', r.args_masked->>'product', r.args_masked->>'variant',"
+        " r.args_masked->>'query') AS asked, count(DISTINCT e.interaction_id) AS calls"
+        " FROM audit.events e JOIN audit.interactions i USING (interaction_id)"
+        " JOIN LATERAL (SELECT q.args_masked FROM audit.events q"
+        " WHERE q.interaction_id = e.interaction_id AND q.tool = e.tool"
+        " AND q.type = 'tool.requested' AND q.seq < e.seq ORDER BY q.seq DESC LIMIT 1) r ON true"
+        " WHERE {where} AND e.type = 'bank.called' AND e.reason = 'NO_APPROVED_CONTENT'"
+        " GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 8",
+        "why": "SELECT count(*) FILTER (WHERE EXISTS (SELECT 1 FROM audit.events e"
+        " WHERE e.interaction_id = i.interaction_id AND e.type = 'bank.called'"
+        " AND e.reason = 'NO_APPROVED_CONTENT')) AS no_content,"
+        " count(*) FILTER (WHERE i.intents ? 'unsupported_request') AS no_capability,"
+        " count(*) FILTER (WHERE EXISTS (SELECT 1 FROM audit.events e"
+        " WHERE e.interaction_id = i.interaction_id"
+        " AND e.type IN ('error', 'action.failed'))) AS failed"
+        " FROM audit.interactions i WHERE {where}",
+    },
+    "friction": {
+        "by_signal": _FRICTION + "SELECT count(*) AS calls, sum(asked_again) AS asked_again,"
+        " sum(verification) AS verification, sum(slow_replies) AS slow_replies,"
+        " sum(forced_transfer) AS forced_transfer, sum(abandoned) AS abandoned FROM scored",
+        "by_need": _FRICTION + "SELECT n.intent, count(*) AS calls, round(avg(asked_again"
+        " + verification + slow_replies + forced_transfer + abandoned), 1)::float8 AS points"
+        " FROM scored s, jsonb_array_elements_text(s.intents) AS n(intent)"
+        " GROUP BY 1 ORDER BY 3 DESC, 1 LIMIT 8",
     },
     "escalations": {
         "by_department": "SELECT h.department, h.reason, h.status, count(*) AS calls"

@@ -10,7 +10,7 @@ Everything on it is labelled "SIMULATED data".
 | --- | --- | --- |
 | **Live call** | The call in progress, as it happens | P0 |
 | **Agent desk** | Transferred calls with their context packets | P0 |
-| **Interactions** | Every past call, with its full record | P0 |
+| **Calls** | Every past call, with its full record | P0 |
 | **Analytics** | Unresolved needs, friction, outcomes, latency, cost | P1 |
 | **Demo controls** | Bind a phone number to a customer, reset data, inject faults, view simulated SMS | P0 |
 
@@ -34,7 +34,7 @@ What the human sees when a transfer rings their phone.
 - The last few transcript turns.
 - Buttons to mark the handoff accepted and resolved, which close the loop in the interaction record.
 
-### Interactions
+### Calls
 
 - A filterable list: date, language, intents, disposition, auth level reached, escalated or not, duration.
 - A detail view with the interaction record, the transcript, the event timeline and a **Verify audit chain** button that recomputes the hashes and shows the result.
@@ -102,7 +102,9 @@ A friction score per call, then averaged per journey:
 | Forced escalation | 3 |
 | Abandoned call | 4 |
 
-The panel ranks journeys by average friction and shows where in the journey the friction happens, for example "card block: 40% of friction is at verification".
+The panel shows the points by signal and ranks needs by the average points of a call.
+
+**As built, 27 Dec 2026.** Both panels are computed from the audit trail when the page opens; there is no post-call worker. "Didn't catch that" and a second clarifying question count as one signal, "asked to repeat again". A caller who repeats the same information is not counted, because nothing records it. Friction inside one journey is not split by step.
 
 ### Supporting panels
 
