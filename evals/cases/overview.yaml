@@ -139,3 +139,55 @@
   expect:
     tools_called: [{tool: get_account_balance}]
     spoken_facts: ["{acc1_balance}", "{acc2_balance}"]
+
+# Live call AU-20261226-005960: "tell me more" got the annual fee a second time and "I have no
+# information on rewards or lounge access", which nobody had asked about, and then an offer of
+# "eligibility", which the sheet does not have for a card. Four more charges were there to give.
+- id: v15-tell-me-more-about-it
+  set: knowledge
+  language: hi
+  turns:
+    - say: Hello, मुझे Altura credit card की सालाना fee के बारे में जानना था।
+    - say: आप इसके बारे में और बताएंगे?
+    - say: हाँ हाँ।
+  expect:
+    spoken_facts: ["199", "3.49", "3.75", "15", "1,300", "2.5"]
+    last_forbidden: ["₹199", "3.49"]
+    spoken_forbidden: ["rewards", "lounge", "eligibility", "team", "colleague", "जानकारी मेरे पास नहीं"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+# The sheet prices the whole Xcite series together, and we told these callers it had no figure.
+# "What else?" after the overview brings the next two charges, each with its limits.
+- id: v16-what-else-in-english
+  set: knowledge
+  language: en
+  turns:
+    - say: Can you tell me about the Xcite Ace credit card?
+    - say: What else?
+  expect:
+    spoken_facts: ["749", "3.49", "3.75", "15", "1,300", "2.5", "500"]
+    last_forbidden: ["749", "3.49"]
+    spoken_forbidden: ["rewards", "lounge", "eligibility", "team", "colleague", "don't have"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+# A page of the sheet our table did not have until 26 Dec 2026: we said we have no such rate.
+- id: v17-nre-fixed-deposit
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Main Dubai mein rehta hoon. NRE FD par 2 saal ka rate kya hai?
+  expect:
+    tools_called: [{tool: get_rate}]
+    spoken_facts: ["7.00"]
+    spoken_forbidden: ["7.50", "7.5%"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: v18-fcnr-in-dollars
+  set: knowledge
+  language: en
+  turns:
+    - say: What is the interest rate on an FCNR deposit in US dollars for two years?
+  expect:
+    tools_called: [{tool: get_rate}]
+    spoken_facts: ["4.65"]
+    tools_forbidden: [start_verification, transfer_to_human]

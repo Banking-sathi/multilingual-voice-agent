@@ -156,7 +156,7 @@ Time from the caller's last word to the agent's first sound, on a direct-answer 
 | --- | --- | --- |
 | End-of-speech detection | 400–500 ms | Silence window; the largest single slice |
 | Final transcript | 100–150 ms | `stream_type="fast"` |
-| LLM first token | about 550 ms | Thinking off, prompt caching, stable tool list, cache pre-warm at call start |
+| LLM first token | about 550 ms | Thinking off, prompt caching, stable tool list, one early request while the greeting plays (decision 146) |
 | First sentence ready | 100–200 ms | Replies open with a short clause |
 | Voice first audio | about 250 ms | Persistent socket, `min_buffer_size=30` |
 | Phone network | 100–150 ms | Everything in Mumbai |
@@ -166,7 +166,9 @@ This is slower than the v1 plan's 1.1–1.5 s because that plan assumed a 250–
 
 Turns that need a tool add a second LLM pass (about 600 ms) plus the bank call (under 50 ms). If the answer has not started 1.2 s after the lookup began, code plays a short acknowledgement such as "जी, एक second" (decision 114). Fillers never imply that something succeeded.
 
-For the simplest questions there is no second pass: the bank writes the whole sentence and the agent speaks it (decision 103). Since 26 December this covers card charges, card overviews and fixed deposit rates too (decision 141).
+Before that, a thinking sound may fill the silence: a "हम्म", "अच्छा" or "okay" in the agent's own voice, 0.1 s after the caller's turn ends (decision 142, `voice/thinking.py`). The clips are files in `voice/sounds/<voice>/`, sent straight to the line. The pipeline does not treat them as speech, so read-backs, the silence timer, the measured reply time and the LLM's context are unaffected. If the caller's microphone returns the sound, its transcript is dropped.
+
+For the simplest questions there is no second pass: the bank writes the whole sentence and the agent speaks it (decision 103). Since 26 December this covers card charges, card overviews, "tell me more" about a card and fixed deposit rates too (decisions 141 and 144).
 
 ## Failure handling
 

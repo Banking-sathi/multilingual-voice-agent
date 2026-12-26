@@ -23,7 +23,8 @@ NARRATIVE_DOCS = ("casa_td", "assets", "mf_insurance_3in1", "phone_service")
 RATES_DOC = "rates_at_a_glance"
 SIMULATED_BANNER = (
     '> **SIMULATED BANK. Figures from the "Rates at a Quick Glance" sheet that AU Small '
-    "Finance Bank provided for the AUreka hackathon.** GST of 18% applies on all charges."
+    "Finance Bank provided for the AUreka hackathon.** The sheet adds 18% GST to debit card "
+    "charges, and GST or taxes to the others where the note says so."
 )
 CATEGORY_TITLES = {
     "savings_interest": "Savings account interest",
@@ -74,7 +75,7 @@ def validate_rates(rows: list[RateRow]) -> None:
     ids = [r.id for r in rows]
     if len(ids) != len(set(ids)):
         raise KbError("duplicate rate ids")
-    groups: dict[tuple[str, str], list[RateRow]] = defaultdict(list)
+    groups: dict[tuple[str, str, int | None], list[RateRow]] = defaultdict(list)
     for r in rows:
         if r.category not in CATEGORY_TITLES:
             raise KbError(f"{r.id}: unknown category {r.category}")
@@ -85,9 +86,10 @@ def validate_rates(rows: list[RateRow]) -> None:
         if r.tenure_min_days is not None:
             if r.tenure_min_days > r.tenure_max_days:
                 raise KbError(f"{r.id}: tenure range reversed")
-            groups[(r.product, r.variant)].append(r)
-    # A tenure may match exactly one row per product and variant, or get_rate is ambiguous.
-    for (product, variant), rs in groups.items():
+            groups[(r.product, r.variant, r.amount_min)].append(r)
+    # A tenure may match exactly one row per product, variant and amount band, or get_rate is
+    # ambiguous.
+    for (product, variant, _), rs in groups.items():
         rs = sorted(rs, key=lambda r: r.tenure_min_days)
         for a, b in itertools.pairwise(rs):
             if b.tenure_min_days <= a.tenure_max_days:

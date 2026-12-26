@@ -22,7 +22,7 @@ Savings accounts covered by the document. AMB is average monthly balance, AQB av
 | Women | Existing holders only | ₹10,000 AMB urban, ₹5,000 core |
 | Aarambh | AU home or vehicle loan customers | Nil |
 | Institution | NGOs, trusts, societies | Nil |
-| NRI (NRE, NRO) | NRIs, PIOs, OCIs | Not stated |
+| NRI (NRE, NRO) | NRIs, PIOs, OCIs | See Rates at a Glance |
 | Platinum World | Premium NRIs | ₹1 lakh AMB |
 
 Interest is paid monthly on each account (not stated for Platinum). Rates: see Rates at a Glance. Customer care: 1800-1200-1200.
@@ -203,7 +203,7 @@ Premium NRI program on NRE and NRO savings accounts, with AMB of ₹1 lakh or a 
 
 A fixed deposit (FD) runs from 7 days to 10 years, with a minimum deposit of ₹1,000.
 
-- Rates: see Rates at a Glance. Senior citizens (60 years and above): extra 0.50% a year on AU fixed deposits; the senior rate is quoted for eligible deposits below ₹3 crore.
+- Rates: see Rates at a Glance. Senior citizens (60 years and above): extra 0.50% a year on AU fixed deposits; the senior rate is quoted for eligible deposits below ₹3 crore. NRE, NRO and FCNR (B) deposits have their own rates there, with no senior rate; NRE deposits start at 12 months.
 - The document names monthly, quarterly and maturity interest payouts, but gives no rules or figures for premature withdrawal, auto-renewal, nomination or TDS, and does not mention a tax-saver deposit.
 - Fixed Deposit Overdraft Account: funds against an FD without closing it; interest only on the amount used; minimum FD ₹1,000.
 - AU Planet First Green Fixed Deposit: supports environmentally sustainable sectors; minimum ₹5,000.

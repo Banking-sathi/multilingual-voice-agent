@@ -35,6 +35,8 @@ class Session:
     disposition: str | None = None
     expires_at: datetime | None = None
     intents: list[str] = field(default_factory=list)  # needs already written to the audit trail
+    # (card, charge) pairs already said, so that "tell me more" brings what was not. Memory only.
+    told: set[tuple[str, str]] = field(default_factory=set)
 
     @property
     def recognised(self) -> bool:

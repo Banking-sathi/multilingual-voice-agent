@@ -76,6 +76,20 @@ def test_acronyms_are_spelled_for_the_voice():
     assert spell_acronyms("AUTO, EMIs, Australia, au revoir") == "AUTO, EMIs, Australia, au revoir"
 
 
+async def test_a_name_the_voice_gets_wrong_is_spelled_the_way_it_sounds():
+    """The voice said "Altude" and "Altitude" for "Altura", a card callers ask about
+    (simulated calls, 26 Dec 2026). Only the voice service sees the other spelling."""
+    from aus_agent.voice.pronounce import spell_acronyms_transform as spoken
+
+    assert await spoken("Altura credit card की annual fee ₹199 है।", "sentence") == (
+        "अल्टुरा credit card की annual fee ₹199 है।"
+    )
+    assert await spoken("The AU ALTURA Plus and Altura+ cards", "sentence") == (
+        "The A U अल्टुरा Plus and अल्टुरा+ cards"
+    )
+    assert await spoken("Alturas, Vetta, Zenith+", "sentence") == "Alturas, Vetta, Zenith+"
+
+
 def test_tts_spells_acronyms_unless_a_dictionary_is_set():
     from aus_agent.config import AgentSettings
     from aus_agent.services import make_tts

@@ -163,6 +163,10 @@ class InputRedaction(FrameProcessor):
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
+        if isinstance(frame, InterimTranscriptionFrame | TranscriptionFrame) and (
+            self.call.thinking.echo(frame.text)
+        ):
+            return  # our own "hmm" from their loudspeaker: not the caller's words
         if isinstance(frame, VADUserStartedSpeakingFrame | VADUserStoppedSpeakingFrame):
             state = self.call.state
             state.caller_speaking = isinstance(frame, VADUserStartedSpeakingFrame)
@@ -203,6 +207,8 @@ class PreSpeechChecks(FrameProcessor):
     pass untouched.
     """
 
+    CUT_OFF_NEWS = 0.1  # seconds
+
     def __init__(self, call: "VoiceCall", **kwargs) -> None:
         super().__init__(**kwargs)
         self.call = call
@@ -211,6 +217,7 @@ class PreSpeechChecks(FrameProcessor):
         self._blocked: list[tuple[str, list[str]]] = []
         self._began = 0.0
         self._wrote = False  # this reply had any text at all
+        self._cut_off_at = 0.0  # when the caller last cut a reply off
         self._said, self._used_tool = "", False  # what was let through, and any tool call
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
@@ -238,15 +245,23 @@ class PreSpeechChecks(FrameProcessor):
                 failed = self._kept <= len(self._blocked)
                 await self.call.on_guard_blocked(self._blocked, nothing_kept=failed)
             elif not self._wrote:
-                await self.call.on_empty_reply(self._began)
+                self.create_task(self._nothing_said(self._began), name="empty-reply")
             await self.push_frame(frame, direction)
             if not self._used_tool and self.call.state.verification_due(self._said):
                 await self.call.start_verification()
         elif isinstance(frame, InterruptionFrame):
-            self._buffer = ""
+            self._buffer, self._cut_off_at = "", time.monotonic()
             await self.push_frame(frame, direction)
         else:
             await self.push_frame(frame, direction)
+
+    async def _nothing_said(self, began: float) -> None:
+        """An empty reply is asked for again, unless it is empty because the caller went on
+        talking: that turn gets its own answer, and ours would be spoken over them. The news of
+        the interruption can arrive just after the end of the reply."""
+        await asyncio.sleep(self.CUT_OFF_NEWS)
+        if self._cut_off_at < began:
+            await self.call.on_empty_reply(began)
 
     async def _release(self, sentence: str, direction: FrameDirection) -> None:
         state = self.call.state

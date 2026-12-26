@@ -36,6 +36,7 @@ from aus_agent.config import AgentSettings
 from aus_agent.promises import promises_verification
 from aus_agent.safety.grounding import FALLBACK_EN, FALLBACK_HI
 from aus_agent.voice import call as call_module
+from aus_agent.voice import thinking
 from aus_agent.voice.call import CANNOT_ANSWER, VoiceCall
 from aus_shared.envelope import ToolResult
 from aus_shared.events import CallChannel
@@ -45,6 +46,7 @@ READBACK = (
     "I'll temporarily block your debit card ending 4 8 2 1. You can turn it on again at any time. "
     "Shall I go ahead? Say yes or no, or press 1 for yes and 2 for no."
 )
+ANSWER = "A fixed deposit pays a fixed rate of interest."
 INSTRUCTIONS = "Please enter your date of birth on the keypad as 8 digits, then press hash."
 FASTER = 4  # than real time
 _UNSET = dict.fromkeys(
@@ -62,6 +64,8 @@ class _Ears(FrameProcessor):
 class _Brain(LLMService):
     """Replies from a script: (text, tool)."""
 
+    THINKS_FOR = 0.02  # seconds
+
     def __init__(self, script):
         settings = LLMSettings(model="stub", filter_incomplete_user_turns=False, **_UNSET)
         super().__init__(settings=settings)
@@ -76,16 +80,18 @@ class _Brain(LLMService):
         self.runs += 1
         self.seen.append(str(frame.context.messages))
         await self.push_frame(LLMFullResponseStartFrame())
-        await asyncio.sleep(0.02)
-        if text:
-            await self.push_frame(LLMTextFrame(text))
-        if tool:
-            call = FunctionCallFromLLM(
-                function_name=tool, tool_call_id=f"t{self.runs}", arguments={},
-                context=frame.context,
-            )  # fmt: skip
-            await self.run_function_calls([call])
-        await self.push_frame(LLMFullResponseEndFrame())
+        try:
+            await asyncio.sleep(self.THINKS_FOR)
+            if text:
+                await self.push_frame(LLMTextFrame(text))
+            if tool:
+                call = FunctionCallFromLLM(
+                    function_name=tool, tool_call_id=f"t{self.runs}", arguments={},
+                    context=frame.context,
+                )  # fmt: skip
+                await self.run_function_calls([call])
+        finally:  # also when the caller cuts it off, as the real services do
+            await self.push_frame(LLMFullResponseEndFrame())
 
 
 class _Voice(TTSService):
@@ -121,6 +127,10 @@ class _In(BaseInputTransport):
 class _Out(BaseOutputTransport):
     _due = 0.0
 
+    def __init__(self, params):
+        super().__init__(params)
+        self.played = []  # (what reached the line, when): "sound" is one of our small sounds
+
     async def start(self, frame):
         await super().start(frame)
         await self.set_transport_ready(frame)
@@ -128,6 +138,9 @@ class _Out(BaseOutputTransport):
     async def write_audio_frame(self, frame):
         # Paced by the clock: on Windows a sleep shorter than 16 ms may return at once.
         now = time.monotonic()
+        kind = "speech" if isinstance(frame, TTSAudioRawFrame) else "sound"
+        if not self.played or self.played[-1][0] != kind:
+            self.played.append((kind, now))
         self._due = max(self._due, now) + len(frame.audio) / 16000 / FASTER
         if self._due - now > 0.05:
             await asyncio.sleep(self._due - now)
@@ -149,7 +162,7 @@ class _Line(BaseTransport):
 
 class _Bank:
     def __init__(self):
-        self.calls = []
+        self.calls, self.lines, self.context = [], [], []
 
     async def call_tool(self, call_id, tool, args, evidence):
         self.calls.append((tool.value, evidence))
@@ -161,7 +174,9 @@ class _Bank:
 
     async def event(self, *args): ...
 
-    async def turn(self, *args): ...
+    async def turn(self, call_id, speaker, text, *_):
+        if speaker == "agent":
+            self.lines.append(text)
 
     async def keypad(self, call_id, digits):
         raise AssertionError("no digits were expected")
@@ -173,6 +188,7 @@ class _Bank:
 def _run(monkeypatch, script, happens, silent=(), verified=True):
     """`happens(call, worker, voice)` is what the caller does. Returns the bank and the voice."""
     brain, voice, bank = _Brain(script), _Voice(silent), _Bank()
+    bank.context = brain.seen
     monkeypatch.setattr(call_module, "make_stt", lambda *a: _Ears())
     monkeypatch.setattr(call_module, "make_tts", lambda *a: voice)
     monkeypatch.setattr(call_module, "make_llm", lambda s: brain)
@@ -182,7 +198,8 @@ def _run(monkeypatch, script, happens, silent=(), verified=True):
         call = VoiceCall(bank, settings, "c1", None, CallChannel.EVAL_AUDIO)
         if verified:
             call.state.stage, call.state.auth_level = ToolStage.VERIFIED, 2
-        worker = call.build(_Line())
+        worker = call.build(line := _Line())
+        voice.played = line.output().played
         runner = WorkerRunner(handle_sigint=False)
         await runner.add_workers(worker)
         running = asyncio.create_task(runner.run())
@@ -194,7 +211,6 @@ def _run(monkeypatch, script, happens, silent=(), verified=True):
             await asyncio.wait_for(running, 10)
 
     asyncio.run(go())
-    bank.context = brain.seen
     return bank, voice
 
 
@@ -283,6 +299,29 @@ def test_an_empty_reply_is_tried_again(monkeypatch):
     _run(monkeypatch, [("", None), ("It pays a fixed rate.", None)], happens)
 
 
+def test_a_caller_who_goes_on_talking_is_not_talked_over(monkeypatch):
+    """Simulated call, 26 Dec 2026: "Hello," and, after a breath, the question. The reply to the
+    "Hello" was cut off, taken for an empty one and asked for again, over the question."""
+    monkeypatch.setattr(_Brain, "THINKS_FOR", 0.4)
+
+    async def happens(call, worker, voice):
+        await _says(worker, "Hello,")
+        await _until(lambda: call.bank.context)  # the LLM is on it
+        await worker.queue_frame(ProposedUserStartedSpeakingFrame())
+        await worker.queue_frame(VADUserStartedSpeakingFrame(start_secs=0.8))
+        await asyncio.sleep(1.5)
+        assert not voice.said, "the caller is still talking"
+        await worker.queue_frame(ProposedUserStoppedSpeakingFrame())
+        await worker.queue_frame(VADUserStoppedSpeakingFrame(stop_secs=0.2))
+        words = "what is a fixed deposit?"
+        await worker.queue_frame(TranscriptionFrame(words, "", "", finalized=True))
+        await _until(lambda: ANSWER in voice.said)
+
+    script = [("How may I help?", None), (ANSWER, None), (ANSWER, None)]
+    bank, voice = _run(monkeypatch, script, happens)
+    assert len(bank.context) == 2 and voice.said == [ANSWER]
+
+
 def test_noise_over_an_answer_does_not_end_it(monkeypatch):
     monkeypatch.setattr(call_module, "NO_WORDS_SECONDS", 0.6)
     long = "A fixed deposit keeps your money for a set time and pays a fixed rate of interest."
@@ -340,6 +379,93 @@ def test_a_sound_while_an_answer_is_due_is_not_asked_about(monkeypatch):
         assert NOT_HEARD[call.lang.current] not in voice.said
 
     _run(monkeypatch, [("", "prepare_card_action")], happens)
+
+
+def test_a_small_sound_fills_the_wait_and_is_not_taken_for_the_answer(monkeypatch):
+    """Owner, 26 Dec 2026: the silence before an answer sounds like a robot. The sound comes
+    first; the reply time, the agent's own state and the LLM know nothing of it."""
+    monkeypatch.setattr(_Brain, "THINKS_FOR", 0.8)
+
+    async def happens(call, worker, voice):
+        await _says(worker, "What is a fixed deposit?")
+        await _until(lambda: voice.played)
+        assert not call.state.agent_speaking and not call.latencies_ms
+        await _until(lambda: call.latencies_ms)
+        (first, sound_at), (then, answer_at) = voice.played
+        assert (first, then) == ("sound", "speech") and answer_at - sound_at > 0.5
+        await _until(lambda: not call.state.agent_speaking)
+        assert "…" in call.bank.lines[0] and call.bank.lines[0].endswith(ANSWER), (
+            "the console shows both"
+        )
+        await _says(worker, "And what else?")
+        await _until(lambda: len(call.bank.context) == 2)
+
+    bank, voice = _run(monkeypatch, [(ANSWER, None), ("Anything else?", None)], happens)
+    assert "…" not in bank.context[1] and ANSWER in bank.context[1]
+    assert voice.said[0] == ANSWER, "the voice service is not asked for the sound"
+
+
+@pytest.mark.parametrize("heard", ["Hmm.", "Okay.", "haan"])
+def test_our_sound_from_a_loudspeaker_does_not_cut_off_the_answer(monkeypatch, heard):
+    monkeypatch.setattr(_Brain, "THINKS_FOR", 0.8)
+
+    async def happens(call, worker, voice):
+        await _says(worker, "What is a fixed deposit?")
+        await _until(lambda: voice.played)
+        await worker.queue_frame(TranscriptionFrame(heard, "", "", finalized=True))
+        await _until(lambda: ANSWER in voice.said)
+        assert call.state.last_user_transcript == "What is a fixed deposit?"
+
+    bank, _ = _run(monkeypatch, [(ANSWER, None)], happens)
+    assert len(bank.context) == 1, "the LLM was asked once"
+
+
+def test_more_words_over_the_sound_are_the_callers(monkeypatch):
+    monkeypatch.setattr(_Brain, "THINKS_FOR", 0.8)
+
+    async def happens(call, worker, voice):
+        await _says(worker, "What is a fixed deposit?")
+        await _until(lambda: voice.played)
+        await _says(worker, "And a recurring deposit?")
+        await _until(lambda: ANSWER in voice.said)
+
+    bank, voice = _run(monkeypatch, [("Not this one.", None), (ANSWER, None)], happens)
+    assert "Not this one." not in voice.said and "recurring" in bank.context[1]
+
+
+def test_a_question_asked_over_an_answer_gets_a_sound_too(monkeypatch):
+    """Simulated call, 26 Dec 2026: the turn is over before the agent's own voice has stopped."""
+    monkeypatch.setattr(thinking, "SKIP", 0.0)
+    monkeypatch.setattr(_Brain, "THINKS_FOR", 0.8)
+    long = "A fixed deposit keeps your money for a set time and pays a fixed rate of interest."
+
+    async def happens(call, worker, voice):
+        await _says(worker, "What is a fixed deposit?")
+        await _until(lambda: call.state.agent_speaking)
+        voice.played.clear()
+        await _says(worker, "And how much is the annual fee?")
+        await _until(lambda: ANSWER in voice.said)
+        await _until(lambda: voice.played and voice.played[-1][0] == "speech")
+        assert "sound" in [kind for kind, _ in voice.played]
+
+    _run(monkeypatch, [(long, None), (ANSWER, None)], happens)
+
+
+def test_no_sound_while_a_yes_is_being_acted_on(monkeypatch):
+    """An "okay" there would say the card is blocked before it is."""
+    monkeypatch.setattr(thinking, "SKIP", 0.0)
+
+    async def happens(call, worker, voice):
+        await _says(worker, "Block my debit card.")
+        await _until(lambda: call.state.readback_completed)
+        voice.played.clear()
+        monkeypatch.setattr(_Brain, "THINKS_FOR", 0.5)
+        await _says(worker, "Yes, go ahead.")
+        await _until(lambda: "Your card is blocked now." in voice.said)
+        await _until(lambda: voice.played)
+        assert voice.played[0][0] == "speech"
+
+    _run(monkeypatch, [("", "prepare_card_action"), ("", "confirm_card_action")], happens)
 
 
 @pytest.mark.parametrize(

@@ -56,7 +56,7 @@ STOP_WORDS = {
 _WORD = re.compile(r"[\w'\u0900-\u0963\u0966-\u0dff]+")
 
 
-def _words(text: str) -> list[str]:
+def words_of(text: str) -> list[str]:
     return [w.strip("'") for w in _WORD.findall(text.lower())]
 
 
@@ -71,7 +71,7 @@ class BackchannelAwareStartStrategy(MinWordsUserTurnStartStrategy):
     async def _handle_transcription(
         self, frame: TranscriptionFrame | InterimTranscriptionFrame
     ) -> None:
-        words = _words(frame.text)
+        words = words_of(frame.text)
         if not self._bot_speaking or self._answer_due():
             trigger = bool(words)
         elif any(w in STOP_WORDS for w in words):
@@ -120,13 +120,13 @@ _WHICH = re.compile(r"^\W*(?:और|aur|and)\s+(?:वो\s+|woh\s+)?(?:जो|jo
 
 def hesitates(text: str) -> bool:
     """The line stops on an "uh": the rest is still to come."""
-    words = _words(text)
+    words = words_of(text)
     return bool(words) and words[-1] in _HESITATIONS
 
 
 def unfinished(text: str) -> bool:
     """The caller stopped in the middle of a sentence, and said more than "hello"."""
-    words = _words(text)
+    words = words_of(text)
     if not words or "?" in text[-3:]:
         return False
     if hesitates(text) or words[-1] in _DANGLING or (_WHICH.match(text) and len(words) <= 5):

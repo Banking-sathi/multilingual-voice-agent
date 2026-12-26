@@ -45,6 +45,9 @@ class AgentSettings(BaseSettings):
     sarvam_slow_pace: float = 0.95  # after "please speak slowly" (0.5 is the slowest allowed)
     sarvam_tts_dict_id: str = ""  # a Sarvam pronunciation dictionary; empty spells acronyms
 
+    # "Hmm", "अच्छा", "एक second" now and then while an answer is worked out (decision 142)
+    thinking_sounds: bool = True
+
     # Turn-taking (phone and browser)
     # DEBUG logs every caller line and the whole LLM context: never on a shared server.
     log_level: str = "INFO"

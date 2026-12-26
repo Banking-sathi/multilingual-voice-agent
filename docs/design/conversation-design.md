@@ -50,6 +50,8 @@ The greeting has four jobs in about seven seconds: name the bank, disclose the A
 | **Dates in words** | "14 March 2027", never 14/03/27 |
 | **No lists longer than three** | Offer to continue instead: "Aur sunna chahenge?" |
 | **Profile caveat on rates and eligibility** | One fixed line: "Final rate aapke profile par depend karega." |
+| **Say what was asked** | One thing asked, one thing answered. A general question gets the three facts that matter most and an offer of two more. "Tell me more" brings only what was not said yet (decisions 138 and 144) |
+| **Do not leave every wait silent** | A "हम्म", "अच्छा" or "ek second" on about two turns in three while the answer is found. Never after a yes or a no, and never during a read-back or keypad entry (decision 142) |
 
 ## Capturing and confirming details
 

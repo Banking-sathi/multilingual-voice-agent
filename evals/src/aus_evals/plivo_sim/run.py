@@ -4,7 +4,8 @@
     uv run poe voice-sim -- --script block    # lost-card block journey
 
 Starts the agent server in-process (bank in-process too), connects the phone simulator, and
-prints each agent reply's transcript and its latency (end of caller speech -> first audio).
+prints each agent reply's transcript and its latency (end of caller speech -> first audio, which
+may be a thinking sound; the agent logs "user -> bot latency" for the answer itself).
 """
 
 import argparse
@@ -44,6 +45,11 @@ SCRIPTS = {
     # The bank writes these answers itself: no second LLM call, no "one moment".
     "direct": [("say", "Meri EMI kitni hai?"), ("key", "{dob}#"),
                ("say", "Credit card ka bill kitna hai?"), ("say", "Meri FD kab mature hogi?")],
+    # Live call AU-20261226-005960: "tell me more" got the same fee again, and "I have no
+    # information on rewards or lounge access", which nobody had asked about.
+    "more": [("say", "Hello, मुझे Altura credit card की सालाना fee के बारे में जानना था।"),
+             ("say", "आप इसके बारे में और बताएंगे?"), ("say", "हाँ हाँ।"),
+             ("say", "ठीक है, और मेरा debit card खो गया है, उसे block करना है।")],
     # The rate questions of live call AU-20261226-005728, 2.7 to 4.6 s each there.
     "cards": [("say", "मुझे Vetta credit card के बारे में जानना था।"),
               ("say", "क्या आप मुझे Altura की foreign currency के बारे में बताएंगे?"),
@@ -142,6 +148,8 @@ async def main_async(args: argparse.Namespace) -> int:
                 print("Line still open after the script (the agent did not hang up).")
         finally:
             await sim.hang_up()
+            if args.wav:
+                sim.save(args.wav)
             await asyncio.sleep(1.0)
             server.should_exit = True
             await serve
@@ -162,6 +170,7 @@ def main() -> None:
     p.add_argument("--script", choices=list(SCRIPTS), default="balance")
     p.add_argument("--customer", default="CIF100012")
     p.add_argument("--port", type=int, default=PORT, help="another port to run two at once")
+    p.add_argument("--wav", help="save both sides of the call to this file, to listen to")
     raise SystemExit(asyncio.run(main_async(p.parse_args())))
 
 
