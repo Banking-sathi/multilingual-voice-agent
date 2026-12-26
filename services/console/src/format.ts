@@ -17,6 +17,7 @@ const LANGUAGES: Record<string, string> = {
   "bn-IN": "Bengali",
   "gu-IN": "Gujarati",
   "kn-IN": "Kannada",
+  unknown: "Typed test, not detected",
 };
 export const language = (code: string | null | undefined) =>
   code ? (LANGUAGES[code] ?? code) : "Not yet known";

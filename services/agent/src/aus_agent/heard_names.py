@@ -38,6 +38,12 @@ _MISHEARD: tuple[tuple[re.Pattern[str], str], ...] = tuple(
         (r"\bd[\s-]?(?:mart|mat)(?=\s+account\b)", "Demat"),
         (rf"\b(?:exide|excite){_CARD}", "Xcite"),
         (r"\b(?:zinith|jenith|zenit)\b", "Zenith"),
+        # "Altura की annual fee" lost its first sound to "और". The bank has no Trust or Chit card.
+        (
+            r"और\s+(?:trust|chit|ट्रस्ट|चिट)(?=\s+(?:की|का|के|पर)\s+"
+            r"(?:annual|late|foreign|cash|joining|finance)\b)",
+            "और Altura",
+        ),
         (rf"\b(?:beta|veta|vita){_CARD}", "Vetta"),
     )
 )

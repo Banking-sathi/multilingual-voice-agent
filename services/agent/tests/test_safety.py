@@ -421,6 +421,10 @@ def test_a_charge_still_needs_its_look_up_after_a_first_sentence():
         ("I need no more cards", "I need no more cards"),
         ("I want to know more card benefits", "I want to know more card benefits"),
         ("I have no more card questions", "I have no more card questions"),
+        ("और Trust की annual fee कितनी है?", "और Altura की annual fee कितनी है?"),
+        ("और Chit की late payment fee?", "और Altura की late payment fee?"),
+        ("Society और trust के लिए account", "Society और trust के लिए account"),
+        ("और trust की minimum balance?", "और trust की minimum balance?"),
         # Left alone: these may be just what was said.
         ("बेटा, credit card block कर दो", "बेटा, credit card block कर दो"),
         ("COVID Shield deposit", "COVID Shield deposit"),

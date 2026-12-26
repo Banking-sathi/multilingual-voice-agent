@@ -439,6 +439,32 @@ async def test_an_entry_of_the_wrong_length_uses_no_attempt():
         assert result.status is ResultStatus.DENIED and "all" in result.say
 
 
+async def test_digits_typed_before_being_asked_are_answered_in_the_callers_language(monkeypatch):
+    """Typed run, 27 Dec 2026: a Hindi caller heard "Thank you, you're verified" because no tool
+    had yet told the bank which language the call was in."""
+    from types import SimpleNamespace
+
+    from aus_bank.api import session as api
+    from aus_shared.api import KeypadRequest
+    from aus_shared.envelope import ToolResult
+
+    seen = []
+    monkeypatch.setattr(api, "build_context", lambda s, evidence, **_: evidence)
+
+    async def keypad(evidence, digits):
+        seen.append(evidence.detected_language)
+        return ToolResult(status=ResultStatus.OK)
+
+    monkeypatch.setattr(api.verification, "keypad", keypad)
+
+    async def get(call_id):
+        return SimpleNamespace(awaiting="verification", auth_level=2)
+
+    body = KeypadRequest(call_id="c1", digits="4821#", language="hi-IN")
+    await api.keypad(body, SimpleNamespace(get=get), *[None] * 6)
+    assert seen == ["hi-IN"]
+
+
 def test_how_do_i_pay_is_not_a_question_about_the_dues():
     from aus_bank.control.answers import asks_only
 

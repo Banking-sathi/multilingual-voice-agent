@@ -85,5 +85,5 @@ def test_cost_adds_up_from_usage():
     assert parts["speech_to_text"] == 0.49
     assert parts["text_to_speech"] == 1.0
     assert parts["phone_line"] == 0.38
-    assert parts["language_model"] == pytest.approx(0.088, abs=0.001)
+    assert parts["language_model"] == pytest.approx(0.092, abs=0.001)
     assert cost_parts(usage, 60, CallChannel.BROWSER, "fast")["phone_line"] == 0

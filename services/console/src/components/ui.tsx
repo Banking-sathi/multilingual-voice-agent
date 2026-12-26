@@ -155,7 +155,7 @@ export function BarList({ bars, max, threshold, empty }: { bars: Bar[]; max?: nu
 export function ThresholdNote({ children }: { children: ReactNode }) {
   return (
     <p className="chart-note">
-      <span className="key" aria-hidden />
+      <span className="threshold-key" aria-hidden />
       {children}
     </p>
   );

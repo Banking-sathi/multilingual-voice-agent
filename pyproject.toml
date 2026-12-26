@@ -67,6 +67,7 @@ plivo-link = { cmd = "python -m aus_evals.plivo_link", help = "Point the Plivo n
 voices = { cmd = "python -m aus_evals.voices", help = "Write sample audio in several Sarvam voices to evals/audio/voices/" }
 eval-text = { cmd = "aus-eval", help = "Text-mode evals; add -- --provider google, --set, --case, -v" }
 report = { cmd = "python -m aus_evals.report", help = "Write evals/reports/benchmark-report.md from saved runs: -- --run <results.jsonl>" }
+site-data = { cmd = "python -m aus_evals.site_data", help = "Write the test cases and language samples the public site shows (after changing a case or a sentence)" }
 native-review = { cmd = "python -m aus_evals.native_review", help = "Write the preview-language sentences to evals/reports/native-review.md for a native speaker" }
 audit-export = { cmd = "python -m aus_evals.audit_export", help = "Write a test call's audit trail to evals/reports/sample-audit-trail.md" }
 bank = { cmd = "uvicorn aus_bank.main:app --port 8001 --reload", help = "Run the bank service" }

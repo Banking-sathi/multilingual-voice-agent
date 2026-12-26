@@ -1,6 +1,6 @@
 # Ops console
 
-A small React single-page app, served by the bank service, that shows what the voice cannot: control decisions, the audit trail, handoff context and analytics. Everything on it is labelled as simulated data.
+A small React single-page app, served by the bank service. It holds the public site (home, how it's built, test cases, a call from the browser) and the bank team's console, which shows what the voice cannot: control decisions, the audit trail, handoff context and analytics. Everything on it is labelled as simulated data.
 
 Design: [console-and-analytics.md](../../docs/design/console-and-analytics.md).
 
@@ -14,14 +14,28 @@ Design: [console-and-analytics.md](../../docs/design/console-and-analytics.md).
 
 With `CONSOLE_PASSWORD` set, the app shows a sign-in page; without it, it only answers on this machine.
 
-## Pages
+## Public pages
+
+No password. Styles are in `src/site.css`; the words and measured figures are in `src/site/content.ts`, each with its date and source.
+
+| Page | Shows |
+| --- | --- |
+| Home (`#/`) | Start a call as a test customer, things to ask, a card block in each of the ten languages, the steps of a call, what the AI cannot do, results |
+| How it's built (`#/built`) | The three parts, verification levels, how figures and names are handled, where the time goes in one reply, tools used, known limits |
+| Test cases (`#/tests`) | Results by group, and every scripted conversation with what must be true for it to pass |
+| Try a call (`#/try`) | The browser call. `?c=` picks the customer, `&go=1` starts it, `&ask=3` shows a question to begin with |
+
+The test cases and the language samples come from the code, not from hand-written text. After changing a case or a bank sentence run `uv run poe site-data`; a unit test fails until you do. Add `--run <results.jsonl>` to record which cases passed and when.
+
+## Console pages
 
 | Page | Shows |
 | --- | --- |
 | Live call | Transcript as it happens (large type for projection), verification ladder L0 to L3, reply language, pending read-back, transfer, control decisions, time to reply per turn against the 2.5 s friction line. Jumps to each new call |
 | Agent desk | Transfers with the summary, verification, actions already done, last lines before the transfer; Accept and Mark resolved |
 | Calls | Filterable list; each call's record, transcript, numbered decision trail and **Verify audit chain** |
-| Analytics | Tiles (calls, resolved, kept with the agent, reply times) and panels for outcomes, verification, card actions, transfers, languages, refusals and checks, speed. Unresolved needs and friction say "not measured yet" |
+| Analytics | Tiles (calls, resolved, kept with the agent, reply times) and panels for outcomes, needs, unresolved needs, friction, verification, card actions, ratings, transfers, languages, refusals and checks, speed. Opens on real calls |
+| Customer data | What each test customer holds, view only |
 | Demo controls | Link a phone to a demo customer, simulated SMS inbox, fault injection, one-click reset of the demo customers |
 
 ## Notes
@@ -44,7 +58,7 @@ Served by the bank service. During `poe phone` or `poe voice`: http://127.0.0.1:
 | `POST /console/interactions/{id}/verify` | Recomputes the audit hash chain |
 | `GET /console/handoffs?status=&traffic=` | Transferred calls with context packet and last 6 lines |
 | `POST /console/handoffs/{id}` `{status: accepted\|resolved}` | Agent desk buttons |
-| `GET /console/analytics` and `/console/analytics/{panel}?traffic=&days=` | Panels: outcomes, escalations, verification, actions, language, latency, controls |
+| `GET /console/analytics` and `/console/analytics/{panel}?traffic=&days=` | Panels: outcomes, needs, unresolved, friction, escalations, verification, actions, language, latency, controls |
 | `GET/POST /demo/bindings`, `POST /demo/bindings/remove` | Link a phone to a demo customer |
 | `GET /demo/sms?cif_id=` | Simulated SMS inbox |
 | `POST/DELETE /demo/faults` | Fault injection |
@@ -53,7 +67,7 @@ Served by the bank service. During `poe phone` or `poe voice`: http://127.0.0.1:
 
 The reset restores card state from `bank.card_baseline`, which `poe data-load` writes. After migration 0007 on a database that was already loaded, run `uv run poe data-baseline` once (it changes nothing else).
 
-Not built yet: unresolved-needs and friction panels (need the post-call worker).
+Friction does not yet count a caller who has to say the same thing twice.
 
 ## First tasks
 

@@ -25,8 +25,8 @@ _STARTS_VERIFICATION = re.compile(
 _WILL_LOOK = re.compile(
     r"\b(?:I'll|I will|let me)\b[^.?!।:]{0,20}"
     r"\b(?:check|look|find (?:out|that|it)|confirm|pull up)\b[^?:]*$"
-    r"|(?:check|चेक|verify|confirm|पता|मालूम|जाँच|जांच)\s*कर(?:ती|\s*रही|के\s+बताती)\s*(?:हूँ|हूं)\s*[।.!]?$"
-    r"|देख(?:ती|\s*रही|कर\s+बताती|\s*लेती)\s*(?:हूँ|हूं)\s*[।.!]?$",
+    r"|(?:check|चेक|verify|confirm|पता|मालूम|जाँच|जांच)\s*कर(?:ती|\s*रही|के\s+बता(?:ती|\s+सकती))\s*(?:हूँ|हूं)\s*[।.!]?$"
+    r"|देख(?:ती|\s*रही|कर\s+बता(?:ती|\s+सकती)|\s*लेती)\s*(?:हूँ|हूं)\s*[।.!]?$",
     re.IGNORECASE,
 )
 # In a preview language we do not read the verb: a statement that names the keypad, or a

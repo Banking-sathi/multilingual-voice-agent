@@ -65,6 +65,7 @@ from aus_agent.brain.agent import is_readback as _is_readback
 from aus_agent.brain.prompt import call_note, content_guard
 from aus_agent.clarity import ASKED_ALREADY_NOTE, NOT_HEARD
 from aus_agent.config import AgentSettings
+from aus_agent.hints import hints
 from aus_agent.language import (
     LanguageTracker,
     ReplyLanguage,
@@ -829,6 +830,8 @@ class VoiceCall:
             notes.append(PACE_NOTES[pace])
         if self.state.take_repeat_asked():
             notes.append(ASKED_ALREADY_NOTE)
+        whole = self.state.last_user_transcript or ""  # a question can come in two pieces
+        notes += hints(whole if whole.endswith(red.text) else red.text)
         return "\n".join(notes) or None
 
     def _reopens(self, said: str) -> bool:
@@ -891,7 +894,7 @@ class VoiceCall:
         one-time code the LLM was never run, and the caller sat in silence for 15 seconds."""
         self._idle_count = self._recoveries = 0
         try:
-            resp = await self.bank.keypad(self.call_id, digits)
+            resp = await self.bank.keypad(self.call_id, digits, self.lang.current.value)
         except Exception as exc:  # its text can hold the digits: never logged (rule 6)
             logger.warning(f"Call {self.call_id}: keypad entry lost ({type(exc).__name__})")
             line = KEYPAD_LOST.get(self.lang.current, KEYPAD_LOST[ReplyLanguage.ENGLISH])
