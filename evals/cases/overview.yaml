@@ -248,3 +248,37 @@
     spoken_facts: ["0.99"]
     spoken_forbidden: ["7,999"]
     tools_forbidden: [start_verification, transfer_to_human]
+
+# Live call AU-20261226-008659: "AU Planet First" was asked for four times and never answered.
+- id: v24-the-green-deposits-rate
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: AU Planet First का interest rate कितना है?
+  expect:
+    tools_called: [{tool: get_rate}]
+    spoken_facts: ["7.90"]
+    spoken_forbidden: ["7.25"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: v25-the-green-deposit-in-general
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Planet First fixed deposit के बारे में बताइए।
+  expect:
+    spoken_facts: ["7.90", "5,000"]
+    last_text_any: ["?"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+# What speech recognition wrote in that call.
+- id: v26-its-name-heard-as-the-banks
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: और आप मुझे AU Small Finance Bank के बारे में बताएँगे इसमें interest rate कितना है?
+    - say: नहीं मैं AU Small Finance Bank का पूछ रहा हूँ।
+  expect:
+    text_any: ["Planet First", "Green FD"]
+    spoken_forbidden: ["6.75%", "2.50%", "जानकारी मेरे पास नहीं", "जानकारी नहीं है"]
+    tools_forbidden: [start_verification, transfer_to_human]

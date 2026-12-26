@@ -25,7 +25,7 @@ Savings accounts covered by the document. FD is a fixed deposit.
 | NRI (NRE, NRO) | NRIs, PIOs, OCIs | See Rates at a Glance |
 | Platinum World | Premium NRIs | ₹1 lakh average monthly balance |
 
-The bank also has Ivy, Eternity, Student, AU Lite and Government Banking savings accounts, Royale World for NRIs, and NRE and NRO current accounts. This document does not describe them. Their minimum balance is on the rate sheet (`get_rate`).
+The bank also has Ivy, Eternity, Student, AU Lite and Government Banking savings accounts, Royale World for NRIs, and NRE and NRO current accounts. This document does not describe them, except in one table: Royale World is for high-net-worth NRIs, with zero remittance charges, tax advice, a Relationship Manager and family banking. Their minimum balance is on the rate sheet (`get_rate`).
 
 Interest is paid monthly on each account (not stated for Platinum). Rates: see Rates at a Glance. Customer care: 1800-1200-1200.
 
@@ -37,9 +37,12 @@ For a caller who asks which account has a benefit: name every account on the lin
 - Free airport lounge visits, on four accounts: Royale, 8 domestic a year; Royale for Company Secretaries, 8 domestic a year; Platinum World, 4 domestic and 4 international a year; and Swadesh, select domestic lounges. Digital, Value, Vikaas and Kisan have none.
 - Lockers: small, medium, file, large and extra large. The yearly rent goes by the size and by where the branch is; look it up on the rate sheet (`get_rate`). Locker rent is 50% off with Royale, Royale for Company Secretaries and Senior Citizen; 25% off with Platinum; special pricing with Platinum World.
 - Cashback: Swadesh 5%, maximum ₹1,000 a month; Kisan 2%, maximum ₹500 a month. Digital, Value, Vikaas, BSBDA, Platinum and Royale have none.
-- Relationship Manager: Royale, Institution and NRI accounts.
+- Relationship Manager: Royale, Institution, NRI accounts, Platinum World and Royale World.
 - Family members: Royale up to 6 with the primary holder; Royale for Company Secretaries, add up to 5; Platinum up to 4.
 - Debit cards: the yearly fees are on the rate sheet (`get_rate`). Free debit card: Value, BSBDA, Aarambh and Royale for Company Secretaries.
+- Movie tickets (BookMyShow offer): Royale and Royale for Company Secretaries; "limited" on Platinum.
+- Doorstep banking: Value, Digital and Senior Citizen. Video Banking for service requests: Value, Vikaas, Kids, BSBDA, Senior Citizen, NRI and Royale for Company Secretaries.
+- Insurance with the debit card: Royale, Royale for Company Secretaries, Value, Digital, Vikaas, Kids, Aarambh, NRI and Platinum World. Only Digital and Vikaas have amounts in the document.
 - Interest: the same on all of them; the rate depends on the balance, not on the account.
 
 ## AU Royale Savings Account
@@ -52,7 +55,7 @@ Premium account for Indian citizens who keep average monthly balance of ₹1 lak
 - Zero forex markup and zero charges on international money transfers; one table says remittance charges are "Standard" (the document gives both).
 - Debit card: 2.5% markup on international merchant spends, fuel surcharge waiver, insurance, international ATM withdrawal.
 - Locker: 50% off rent, 1 locker per family group, subject to Royale eligibility and availability.
-- Dedicated Relationship Manager. 1-working-day service response guarantee. Zero annual maintenance charges on Demat account.
+- Dedicated Relationship Manager. 1-working-day service response guarantee. Special pricing on loans, subject to approval. Zero annual maintenance charges on Demat account.
 - Documents: application form, recent passport-size photo, PAN, Aadhaar/Voter ID/Passport and address proof.
 
 ## AU Royale Savings Account for Company Secretaries
@@ -84,7 +87,7 @@ For affluent resident customers; the document describes it only in comparison ta
 Mass-market account for Indian residents with valid KYC documents issued by the Government of India.
 
 - Balance: urban branch average monthly balance ₹10,000 or FD ₹1 lakh; core branch average monthly balance ₹5,000 or FD ₹50,000. A minimum balance penalty applies.
-- Free Visa Gold Debit Card.
+- Free Visa Gold Debit Card, with purchase protection, insurance cover and 100+ merchant offers.
 - Branches open up to 5 PM at selected locations. Doorstep cash and cheque pick-up and delivery.
 - Documents: any valid KYC document such as Aadhaar, Passport, Driving Licence, Voter ID or National Population Register letter.
 - Apply by Video Banking (PAN and Aadhaar needed), at any branch or through customer care.
@@ -221,19 +224,19 @@ Premium NRI program on NRE and NRO savings accounts, with average monthly balanc
 
 ## Fixed deposits
 
-A fixed deposit (FD) runs from 7 days to 10 years, with a minimum deposit of ₹1,000. To a caller who wants to know more, offer the rates, the overdraft against an FD or the green FD.
+A fixed deposit (FD) runs from 7 days to 10 years, with a minimum deposit of ₹1,000. It suits people who want guaranteed returns and safe capital. To a caller who wants to know more, offer the rates, the overdraft against an FD or the green FD.
 
 - Rates: see Rates at a Glance. Senior citizens (60 years and above): extra 0.50% a year on AU fixed deposits; the senior rate is quoted for eligible deposits below ₹3 crore. NRE, NRO and FCNR (B) deposits have their own rates there, with no senior rate; NRE deposits start at 12 months.
 - Interest is paid monthly, quarterly or at maturity. The bank can change its rates at its own discretion.
-- Fixed Deposit Overdraft Account: funds against an FD without closing it; interest only on the amount used; flexible repayment; minimum FD ₹1,000.
-- AU Planet First Green Fixed Deposit: supports environmentally sustainable sectors; minimum ₹5,000.
-- COVID Shield Deposit: emergency-oriented; minimum ₹1,000.
+- Fixed Deposit Overdraft Account: funds against an FD without closing it; interest only on the amount used; flexible repayment; minimum FD ₹1,000. For people who need money without breaking their FD.
+- AU Planet First Green Fixed Deposit (the green FD): supports environmentally sustainable sectors; minimum ₹5,000; for people who want returns and also want to support sustainability. It has its own interest rate (`get_rate`, "Planet First"), with no rate by tenure: do not ask for one.
+- COVID Shield Deposit: for emergencies; high returns with additional benefits and protection features; minimum ₹1,000. The document gives no rate and no details of the benefits, so do not offer them.
 - Before opening a deposit the bank suggests checking the interest rate, the tenure, the premature withdrawal penalty, how often interest is paid, the auto-renewal conditions and the minimum deposit.
-- AU FCNR (B) Deposit for NRIs: only in USD, EUR, GBP or CAD, no other currency; renewal facility; minimum 500 units of the currency.
+- AU FCNR (B) Deposit for NRIs: only in USD, EUR, GBP or CAD, no other currency; renewal facility; minimum 500 units of the currency. For NRIs who want to keep foreign currency without exchange-rate risk.
 
 ## Recurring deposits
 
-A recurring deposit (RD) is a regular monthly saving with a minimum instalment of ₹100 a month.
+A recurring deposit (RD) is a regular monthly saving with a minimum instalment of ₹100 a month. It suits salaried people and anyone building a savings habit.
 
 - Senior citizens (60 years and above) get 0.50% additional interest.
 - The provided documents give no recurring deposit rate; the deposits team can confirm it.

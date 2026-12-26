@@ -85,7 +85,9 @@ def source_of(data: Mapping[str, Any]) -> str | None:
     """The rate-sheet rows or knowledge sections an answer came from, for the live page."""
     if rates := data.get("rates"):
         rows = ", ".join(str(r["id"]) for r in rates[:4])
-        return f"rate sheet {rows}, effective {rates[0]['effective_date']}"
+        if since := rates[0]["effective_date"]:
+            return f"rate sheet {rows}, effective {since}"
+        return f"rate from the bank's documents, {rows}"  # not on the sheet, so no date
     if passages := data.get("passages"):
         return "; ".join(str(p["section"]) for p in passages[:2])[:160]
     return None

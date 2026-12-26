@@ -23,6 +23,7 @@ KB_BUILT = REPO_ROOT / "kb" / "built"
 # "tax saver fd" is not read as "fd".
 PRODUCT_ALIASES: dict[str, tuple[str, ...]] = {
     "Fixed deposit": ("fixed deposit", "fd", "term deposit", "सावधि जमा", "एफडी", "sawadhi"),
+    "Planet First Green Fixed Deposit": ("planet first",),
     "Non-callable fixed deposit": ("non-callable", "non callable", "noncallable"),
     "NRI fixed deposit": ("nri deposit", "nre deposit", "nro deposit", "nri term deposit"),
     "FCNR deposit": ("fcnr", "foreign currency deposit", "एफसीएनआर"),
@@ -120,8 +121,21 @@ MORE_ON_A_CARD = {
 # Asked for by name, but not in the bank's rate sheet. Without this, "tax saver fd" matched
 # "fd" and "home loan foreclosure" matched "home loan", so the caller got a real figure for the
 # wrong thing. No match means the agent answers from the documents or says it does not know.
+GREEN_FD = "Planet First Green Fixed Deposit"
+_GREEN_FD = re.compile(
+    r"planet[\s-]*(?:first|1st|fast)|\bgreen\b[^.?!।]{0,12}(?:\bfds?\b|deposit)"
+    r"|(?:प्लैनेट|प्लेनेट|प्लानेट)\s*(?:फर्स्ट|फ़र्स्ट|फास्ट)|ग्रीन[^.?!।]{0,12}(?:\bfd|एफडी|deposit|डिपॉज)",
+    re.IGNORECASE,
+)
+
+
+def names_the_green_fd(text: str | None) -> bool:
+    return bool(_GREEN_FD.search(text or ""))
+
+
 NOT_IN_SHEET = re.compile(
-    r"tax[\s-]*sav|80\s*c\b|recurring|\brd\b|आवर्ती|foreclos|pre[\s-]?pay|pre[\s-]?clos|part[\s-]pay"
+    r"covid|कोविड"  # the COVID Shield Deposit got the ordinary deposit's rates
+    r"|tax[\s-]*sav|80\s*c\b|recurring|\brd\b|आवर्ती|foreclos|pre[\s-]?pay|pre[\s-]?clos|part[\s-]pay"
     r"|premature|break(ing)? (the |my )?(fd|deposit)|समय से पहले|तोड़"
     # Review, 26 Dec 2026: "car insurance" got the car loan rate.
     r"|insurance|bima\b|बीमा|इंश्योरेंस|इन्शुरन्स"
@@ -575,6 +589,8 @@ class KnowledgeStore:
             return XPRESS
         if self.leaves_out(t):
             return None
+        if names_the_green_fd(t):  # it got the ordinary deposit's rate by tenure (26 Dec 2026)
+            return GREEN_FD
         debit = "debit" in _AUTO_DEBIT.sub(" ", t)
         credit = self._of_a_credit_card(text)
         if credit and not debit and _PAYMENT_FAILED.search(t):
