@@ -14,6 +14,7 @@ from aus_bank.knowledge.store import (
     CARD_FEE,
     DEBIT_FEE,
     FOR_NRIS,
+    GREEN_FD,
     LOAN_FEE,
     MORE_ON_A_CARD,
     NEW_DEBIT_CARD,
@@ -28,6 +29,7 @@ from aus_bank.knowledge.store import (
     amount_asked,
     debit_rows_named,
     is_named,
+    names_the_green_fd,
     parse_tenure_days,
     plain_name,
     tenure_ends,
@@ -80,8 +82,21 @@ MORE_THAN_THE_OVERVIEW = (
     "do not have it. Do not read the overview out instead."
 )
 ONE_FACT_OF_SEVERAL = (
-    "The caller asked about the loan in general: give the main facts, this rate as one of them, "
+    "The caller asked about it in general: give the main facts, this rate as one of them, "
     "and end by asking what more they would like to know."
+)
+# AU-20261226-008659: "AU Planet First" was written down as the bank's name, four times.
+_THE_BANK_ITSELF = re.compile(r"small finance bank|स्मॉल फाइनेंस", re.I)
+NAME_MISHEARD = (
+    "The bank as a whole has no single rate or fee. The product's name was probably misheard: do "
+    "not say you lack information. Ask in one short sentence which product they mean, offering "
+    "the AU Planet First Green FD and one other that fits the talk so far."
+)
+_NAMES_A_THING = re.compile(
+    r"account|balance|saving|current|card|loan|deposit|\bfds?\b|\brd\b|locker|cheque|check\b"
+    r"|transfer|neft|rtgs|imps|\bemi\b|fund|insurance|demat|draft|certificate"
+    r"|खाता|खाते|बचत|कार्ड|लोन|एफडी|लॉकर|चेक|बीमा|बैलेंस",
+    re.I,
 )
 END_WITH_AN_OFFER = (
     "The caller asked in general: give the main facts in two or three sentences, and end by asking "
@@ -140,7 +155,7 @@ _SINCE_WHEN = re.compile(
 )
 _INTEREST_WORD = re.compile(r"interest|\brates?\b|by[a]+j|ब्याज", re.I)
 # What a balance earns is no answer to what it costs to break a deposit or fall below a balance.
-ON_A_BALANCE = ("Savings account", "Fixed deposit", "NRI fixed deposit", "FCNR deposit")
+ON_A_BALANCE = ("Savings account", "Fixed deposit", GREEN_FD, "NRI fixed deposit", "FCNR deposit")
 _CHARGE = re.compile(r"penalt|\bcharges?\b|\bfees?\b|\bfine\b|पेनल्टी|शुल्क|चार्ज|फीस|जुर्माना", re.I)
 _STARTS_FROM = re.compile(r"rates start from about (\d+%)")
 _OTHER_FIGURE = re.compile(r"loans knowledge base says up to (\d+) rupees")
@@ -187,7 +202,7 @@ def _item(r: RateRow, one_of_several: bool = False) -> dict[str, Any]:
 def _facts(rows: list[RateRow]) -> list[str]:
     out: set[str] = set()
     for r in rows:
-        out |= {str(r.value_min), str(r.value_max), r.effective_date}
+        out |= {str(r.value_min), str(r.value_max)} | ({r.effective_date} - {""})
         out |= {
             str(v)
             for v in (r.tenure_min_days, r.tenure_max_days, r.amount_min, r.amount_max)
@@ -406,6 +421,18 @@ def _tell(ctx: ToolContext, card: str | None, rows: list[RateRow]) -> None:
         ctx.session.told |= {(card, r.product) for r in rows}
 
 
+def _only_the_bank_named(heard: str | None) -> bool:
+    """ "नहीं, मैं AU Small Finance Bank का पूछ रहा हूँ": the LLM looked up the savings rate."""
+    rest, named = _THE_BANK_ITSELF.subn(" ", heard or "")
+    return bool(named) and not _NAMES_A_THING.search(rest) and not names_the_green_fd(rest)
+
+
+def _misheard() -> ToolResult:
+    return ToolResult.refused(
+        ResultStatus.NOT_FOUND, ReasonCode.NO_APPROVED_CONTENT, data={"note": NAME_MISHEARD}
+    )
+
+
 @tool(ToolName.GET_RATE)
 async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     """args: product, variant?, tenure?, amount?. Exact rows from the rates table, or
@@ -427,6 +454,8 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     heard_words = ctx.evidence.last_user_transcript
     if _SINCE_WHEN.search(f"{asked} {heard_words or ''}"):
         return _in_force(ctx)
+    if _only_the_bank_named(heard_words):
+        return _misheard()
     product = store.match_product(str(args.get("product") or "")) or store.match_product(asked)
     if product in store.things:  # an account with the charge as the detail: the charge is asked
         product = store.match_product(asked)
@@ -443,6 +472,8 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         _NON_CALLABLE.search(f"{asked} {heard_words or ''}")
     ):
         product = "Non-callable fixed deposit"
+    if product == "Fixed deposit" and names_the_green_fd(heard_words):
+        product = GREEN_FD
     if product == "Minimum balance" and _OTHER_ROYALES.search(asked) and not NRI.search(asked):
         return _from_the_document(store.business_balances())
     if product == CASH and store.cash_from_an_account(f"{asked} {heard_words or ''}"):
@@ -677,7 +708,8 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     ):
         rows, note = [r for r in rows if r.variant == "regular"], REGULAR_RATE
     note = note or _also_say(rows)
-    if rows[0].category == "loan_interest" and rate_answers.in_general(heard_words):
+    of_several = rows[0].category == "loan_interest" or product == GREEN_FD
+    if of_several and rate_answers.in_general(heard_words):
         note = f"{note} {ONE_FACT_OF_SEVERAL}".strip()
     say = None
     if one_card:

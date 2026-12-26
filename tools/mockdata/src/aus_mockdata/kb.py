@@ -137,11 +137,11 @@ def render_rates(rows: list[RateRow]) -> str:
                 "| --- | --- | --- | --- | --- |",
             ]
             for r in rs:
-                tenure = (
-                    _days(r.tenure_min_days)
-                    if r.tenure_min_days == r.tenure_max_days
-                    else f"{_days(r.tenure_min_days)} to {_days(r.tenure_max_days)}"
-                )
+                low, high = r.tenure_min_days, r.tenure_max_days
+                if low is None:
+                    tenure = "not given"
+                else:
+                    tenure = _days(low) if low == high else f"{_days(low)} to {_days(high)}"
                 variant = r.variant.replace("_", " ")
                 out.append(f"| {r.product} | {variant} | {tenure} | {_value(r)} | {r.note} |")
         else:

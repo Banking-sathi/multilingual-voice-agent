@@ -10,6 +10,7 @@ from aus_bank.control.context import Session, ToolContext
 from aus_bank.control.handlers import knowledge
 from aus_bank.control.handlers.knowledge import get_rate, search_knowledge
 from aus_bank.control.policy import load_policy
+from aus_bank.control.registry import get_handler
 from aus_bank.knowledge.store import (
     KnowledgeStore,
     amount_asked,
@@ -18,6 +19,7 @@ from aus_bank.knowledge.store import (
 )
 from aus_shared.api import TurnEvidence
 from aus_shared.envelope import ReasonCode, ResultStatus
+from aus_shared.tools import ToolName
 
 STORE = KnowledgeStore().load()
 
@@ -943,7 +945,8 @@ async def test_a_processing_fee_asks_only_what_it_must(settings):
     assert r.status is ResultStatus.NEEDS_CLARIFICATION
     assert "Car loan (new)" in r.options and "Personal loan" not in r.options
     r = await look_up(settings, {"product": "commercial vehicle loan processing fee"})
-    assert r.status is ResultStatus.NOT_FOUND  # the sheet leaves this one out
+    assert r.status is ResultStatus.OK and ids(r) == ["P-21"]  # missed until 26 Dec 2026
+    assert r.data["rates"][0]["value"] == "2% to 3%"
 
 
 @pytest.mark.parametrize(
@@ -1214,3 +1217,49 @@ async def test_a_price_that_only_the_document_states(settings, product, line):
 )  # fmt: skip
 async def test_a_price_nobody_states_is_still_not_found(settings, product):
     assert (await look_up(settings, {"product": product})).status is ResultStatus.NOT_FOUND
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        {"product": "AU Planet First"},
+        {"product": "AU Planet First Green Fixed Deposit", "variant": "interest rate"},
+        {"product": "green FD", "tenure": "1 year"},
+        {"product": "fixed deposit", "variant": "planet first"},
+        {"product": "fixed deposit"},  # the name is only in the caller's own words
+    ],
+)
+async def test_the_green_deposit_has_its_own_rate(settings, args):
+    """AU-20261226-008659: it got the ordinary deposit's question about the tenure."""
+    r = await look_up(settings, args, "AU Planet First का interest rate कितना है?")
+    assert r.status is ResultStatus.OK
+    assert [(x["value"], x["unit"]) for x in r.data["rates"]] == [("7.90%", "per year at most")]
+
+
+async def test_an_ordinary_deposit_does_not_get_the_green_rate(settings):
+    r = await look_up(settings, {"product": "fixed deposit", "tenure": "1 year"}, "FD का rate?")
+    assert [x["product"] for x in r.data["rates"]] == ["Fixed deposit"]
+
+
+async def test_the_covid_deposit_does_not_get_the_ordinary_rates(settings):
+    r = await look_up(
+        settings, {"product": "COVID shield deposit"}, "COVID Shield deposit का rate?"
+    )
+    assert r.status is ResultStatus.NOT_FOUND
+
+
+@pytest.mark.parametrize("product", ["interest rate", "savings account interest rate"])
+async def test_the_banks_own_name_is_a_misheard_product(settings, product):
+    r = await look_up(settings, {"product": product}, "नहीं मैं AU Small Finance Bank का पूछ रहा हूँ।")
+    assert r.status is ResultStatus.NOT_FOUND and "misheard" in r.data["note"]
+
+
+async def test_the_bank_and_a_product_is_an_ordinary_question(settings):
+    heard = "AU Small Finance Bank में savings account का interest rate कितना है?"
+    r = await look_up(settings, {"product": "savings account interest rate"}, heard)
+    assert r.status is ResultStatus.OK
+
+
+def test_the_tool_name_leads_to_the_look_up():
+    """The tests here call it directly, so a helper registered in its place went unseen."""
+    assert get_handler(ToolName.GET_RATE) is get_rate

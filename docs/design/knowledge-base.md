@@ -15,7 +15,7 @@ All in `kb/source/`:
 | `casa_td.md` | Six savings accounts, debit and credit cards, lounge access, card controls and blocking, fixed and recurring deposits, TDS, deposit insurance, complaints |
 | `assets.md` | Home, property, car, two-wheeler, personal, gold and business loans; EMIs, prepayment, missed EMIs, closure |
 | `mf_insurance_3in1.md` | Mutual funds, health and life insurance, the 3-in-1 account, and what the phone agent can and cannot do |
-| `rates_at_a_glance.csv` | Every rate and charge on AU Bank's sheet: 233 rows, effective 23 April 2026 |
+| `rates_at_a_glance.csv` | Every rate and charge on AU Bank's sheet, effective 23 April 2026, plus the few found only in its documents (their note says so): 239 rows |
 | `products.csv` | 28 products with feature tags, for recommendations |
 | `glossary.csv` | Hindi and Hinglish banking words mapped to the documents' vocabulary |
 

@@ -103,6 +103,7 @@ F-72,fd_interest,FCNR deposit,CAD,730,1094,,,3.30,3.30,% p.a.,2026-04-23,
 F-73,fd_interest,FCNR deposit,CAD,1095,1459,,,3.00,3.00,% p.a.,2026-04-23,
 F-74,fd_interest,FCNR deposit,CAD,1460,1824,,,3.00,3.00,% p.a.,2026-04-23,
 F-75,fd_interest,FCNR deposit,CAD,1825,1825,,,3.00,3.00,% p.a.,2026-04-23,
+F-76,fd_interest,Planet First Green Fixed Deposit,all,,,,,7.90,7.90,% p.a. at most,,AU Bank's deposits document gives only this highest rate. The rate sheet does not list this deposit
 L-01,loan_interest,Home loan,all,,,,,22,22,% p.a. at most,2026-04-23,The sheet gives the highest rate; the actual rate depends on the customer's profile. Loan amount 2 lakh to 500 lakh
 L-02,loan_interest,Loan against property,all,,,,,22,22,% p.a. at most,2026-04-23,The sheet gives the highest rate; the actual rate depends on the customer's profile. Loan amount 2 lakh to 100 lakh
 L-03,loan_interest,Personal loan,all,,,,,30,30,% p.a. at most,2026-04-23,The sheet gives the highest rate; the actual rate depends on the customer's profile. The loans knowledge base says rates start from about 11%
@@ -143,6 +144,7 @@ P-17,service_charge,Xpress Loan or SmartLoan on a credit card,Pre-closure,,,,,3,
 P-18,service_charge,Loan processing fee,"Commercial banking (business, agri or NBFC)",,,,,3,3,% of the loan amount at most,2026-04-23,
 P-19,service_charge,Loan processing fee,Commercial banking (real estate),,,,,2,2,% of the loan amount at most,2026-04-23,
 P-20,service_charge,Loan processing fee,Commercial banking (financial institutions),,,,,2,2,% of the loan amount at most,2026-04-23,
+P-21,service_charge,Loan processing fee,Commercial vehicle loan,,,,,2,3,% of the loan amount at most,2026-04-23,Commercial vehicle and construction equipment. The sheet has two lines and does not say what divides them: up to 2% with the rate of up to 18% and up to 3% with the rate of up to 26%
 C-01,card_fee,Credit card annual fee,Altura,,,,,199,199,INR per year,2026-04-23,
 C-02,card_fee,Credit card annual fee,Altura Plus,,,,,499,499,INR per year,2026-04-23,Written Altura+ in the sheet
 C-03,card_fee,Credit card annual fee,Vetta,,,,,2999,2999,INR per year,2026-04-23,

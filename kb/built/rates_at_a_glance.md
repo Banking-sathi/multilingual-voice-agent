@@ -122,6 +122,7 @@ Effective 2026-04-23. Every figure the phone agent quotes comes from this sheet.
 | FCNR deposit | CAD | 3 years to 1459 days | 3.00 % p.a. |  |
 | FCNR deposit | CAD | 4 years to 1824 days | 3.00 % p.a. |  |
 | FCNR deposit | CAD | 5 years | 3.00 % p.a. |  |
+| Planet First Green Fixed Deposit | all | not given | 7.90 % p.a. at most | AU Bank's deposits document gives only this highest rate. The rate sheet does not list this deposit |
 
 ## Loan interest
 
@@ -253,6 +254,7 @@ Effective 2026-04-23. Every figure the phone agent quotes comes from this sheet.
 | Loan processing fee | Commercial banking (business, agri or NBFC) | 3 % of the loan amount at most |  |
 | Loan processing fee | Commercial banking (real estate) | 2 % of the loan amount at most |  |
 | Loan processing fee | Commercial banking (financial institutions) | 2 % of the loan amount at most |  |
+| Loan processing fee | Commercial vehicle loan | 2 to 3 % of the loan amount at most | Commercial vehicle and construction equipment. The sheet has two lines and does not say what divides them: up to 2% with the rate of up to 18% and up to 3% with the rate of up to 26% |
 | NEFT transfer | all | 2 INR per transfer | Outward transfers; inward transfers are free |
 | NEFT transfer | all | 10 INR per transfer | Outward transfers; inward transfers are free |
 | RTGS transfer | all | 10 INR per transfer | Outward transfers; inward transfers are free |

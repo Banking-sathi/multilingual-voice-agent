@@ -139,5 +139,7 @@ def test_intents_come_from_the_tool_and_its_arguments():
 def test_the_source_of_a_rate_is_named():
     rates = [{"id": "F-03", "effective_date": "2026-04-23"}]
     assert source_of({"rates": rates}) == "rate sheet F-03, effective 2026-04-23"
+    undated = [{"id": "F-76", "effective_date": ""}]
+    assert source_of({"rates": undated}) == "rate from the bank's documents, F-76"
     assert source_of({"passages": [{"section": "Closing an FD early"}]}) == "Closing an FD early"
     assert source_of({"balance": 1}) is None

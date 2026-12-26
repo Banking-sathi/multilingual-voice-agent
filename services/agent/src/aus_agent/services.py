@@ -25,8 +25,10 @@ PHONE_SAMPLE_RATE = 8000
 # Banking words the speech model should favour (Sarvam allows up to 50; ~10 recommended).
 # Product names first: with only "Royale" listed, "Vetta" and even "AU" came out as "Royal"
 # (finale demo, 22 Dec 2026). Common words it already hears well (balance, block) are left out.
+# Never the bank's own name: speech recognition wrote it for "AU Planet First", four times in one
+# live call (AU-20261226-008659), and for "AU CA", "AU Lite", "AU Traverse" and "Eternity".
 KEYTERMS = [
-    "AU Small Finance Bank",
+    "Planet First",
     "Vetta",
     "Zenith",
     "Zenith+",
