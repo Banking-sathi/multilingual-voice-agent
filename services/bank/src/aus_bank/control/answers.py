@@ -14,19 +14,23 @@ from datetime import date
 
 from aus_shared.formatting import format_inr, spoken_date, spoken_last4
 
-_WORD = re.compile(r"[a-z0-9]+|[ऀ-ॣॱ-ॿ]+")
+WORD = re.compile(r"[a-z0-9]+|[ऀ-ॣॱ-ॿ]+")
+# Different words in one question. The allow list is the guard; this only stops long stories. It was
+# 14: "Okay ठीक है। क्या आप मुझे बता सकते हैं कि like मेरे bank account में अभी कितने पैसे हैं?" has 17
+# (live call AU-20261226-005728).
+MAX_WORDS = 20
 
 
-def _words(text: str) -> frozenset[str]:
+def words(text: str) -> frozenset[str]:
     return frozenset(text.split())
 
 
-_ASK = _words(
+_ASK = words(
     "what whats when how tell show check know kitna kitni kitne kya kab batao bataiye bataiyega "
     "bata bataye bataen bolo boliye jaanna janna dekhna "
     "कितना कितनी कितने क्या कब बताओ बताइए बताइये बताइएगा बता बताएं बताएँ बोलो बोलिए जानना देखना"
 )
-_COMMON = _ASK | _words(
+COMMON = _ASK | words(
     "is s are the a of in on to for my me i please can could you want would like much it now "
     "right current currently ok okay yes so um uh hello give need do let "
     "mera meri mere mujhe muje apna apni apne hai hain he ka ki ke ko mein me main par "
@@ -34,69 +38,73 @@ _COMMON = _ASK | _words(
     "acha achha theek thik abhi aaj kripya zara jara chahta chahti chahiye raha rahi "
     "मेरा मेरी मेरे मुझे अपना अपनी अपने है हैं का की के को में मैं पर दो दीजिए दीजिये देना कर करो "
     "करके सकते सकती सकता हो हूँ हूं आप जी हाँ हां अच्छा ठीक अभी आज कृपया ज़रा जरा चाहता चाहती "
-    "चाहिए रहा रही"
+    "चाहिए रहा रही "
+    "that actually basically hey hi hello था थी थे अ उह उम कि बस एक्चुअली बताएंगे बताएँगे बताओगे "
+    "जाननी चाहूंगा चाहूंगी चाहूँगा चाहूँगी प्लीज़ प्लीज batayenge bataenge jaanni janni tha thi"
 )
-_ACCOUNT = _words(
+_ACCOUNT = words(
     "account accounts acount khata khate khaate saving savings bank au wala wali waala wale "
     "अकाउंट अकाउंट्स खाता खाते सेविंग सेविंग्स बैंक वाला वाली वाले"
 )
-_DUE = _words(
+_DUE = words(
     "due date dates tarikh tareekh next agla agli agle hoga hogi payment amount "
     "ड्यू डेट तारीख तारीख़ अगला अगली अगले होगा होगी पेमेंट अमाउंट"
 )
 _TOPICS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     # topic: (words of which at least one must be said, other words allowed)
     "balance": (
-        _words("balance balances bal paisa paise बैलेंस बैलेन्स पैसा पैसे"),
+        words("balance balances bal paisa paise बैलेंस बैलेन्स पैसा पैसे"),
         _ACCOUNT
-        | _words(
+        | words(
             "total all both dono donon sab sabhi kul available ending digital vikaas vikas "
             "royale royal salary टोटल सब सभी दोनों कुल सैलरी रॉयल विकास डिजिटल"
         ),
     ),
     "emi": (
-        _words("emi emis installment instalment kist ईएमआई किस्त क़िस्त"),
-        _DUE | _words("loan loans लोन kategi katega jaegi jayegi कटेगी कटेगा जाएगी"),
+        words("emi emis installment instalment kist ईएमआई किस्त क़िस्त"),
+        _DUE | words("loan loans लोन kategi katega jaegi jayegi कटेगी कटेगा जाएगी"),
     ),
     "card_dues": (
-        _words("credit क्रेडिट"),
-        _DUE | _words("card cards कार्ड bill dues outstanding total bakaya बिल बकाया आउटस्टैंडिंग टोटल"),
+        words("credit क्रेडिट"),
+        _DUE | words("card cards कार्ड bill dues outstanding total bakaya बिल बकाया आउटस्टैंडिंग टोटल"),
     ),
     "deposit": (
-        _words("fd fds deposit एफडी डिपॉजिट डिपॉज़िट"),
-        _words(
+        words("fd fds deposit एफडी डिपॉजिट डिपॉज़िट"),
+        words(
             "fixed mature matures maturing maturity date tarikh tareekh hoga hogi "
             "फिक्स्ड मैच्योर मैच्योरिटी मेच्योर डेट तारीख तारीख़ होगा होगी"
         ),
     ),
 }
-_DOING = _words("kar karo करो कर")
-_NOT_QUESTIONS = _words("payment पेमेंट")  # "credit card payment kar do" is a request to pay
+_DOING = words("kar karo करो कर")
+_NOT_QUESTIONS = words("payment पेमेंट")  # "credit card payment kar do" is a request to pay
 
-_BILL, _WHEN = _words("bill बिल"), _words("when kab date tarikh tareekh कब डेट तारीख तारीख़")
-_DUE_WORD = _words("due dues payment ड्यू पेमेंट")
-ALL_ACCOUNTS = _words("total all both dono donon sab sabhi kul टोटल सब सभी दोनों कुल")
+_BILL, _WHEN = words("bill बिल"), words("when kab date tarikh tareekh कब डेट तारीख तारीख़")
+_DUE_WORD = words("due dues payment ड्यू पेमेंट")
+ALL_ACCOUNTS = words("total all both dono donon sab sabhi kul टोटल सब सभी दोनों कुल")
 
 
 def asks_for_all(said: str | None) -> bool:
-    return bool(ALL_ACCOUNTS & set(_WORD.findall((said or "").lower())))
+    return bool(ALL_ACCOUNTS & set(WORD.findall((said or "").lower())))
 
 
 def asks_only(topic: str, said: str | None) -> bool:
     """True when the caller's words ask this one thing and nothing else."""
-    words = set(_WORD.findall((said or "").lower()))
-    if not words or len(words) > 14:
+    said_words = set(WORD.findall((said or "").lower()))
+    if not said_words or len(said_words) > MAX_WORDS:
         return False
-    if "how" in words and "much" not in words:
+    if "how" in said_words and "much" not in said_words:
         return False  # "how do I do my credit card payment" asks for the way, not the dues
     needed, allowed = _TOPICS[topic]
-    if not words & needed or not words <= needed | allowed | _COMMON:
+    if not said_words & needed or not said_words <= needed | allowed | COMMON:
         return False
-    if topic == "card_dues" and words & _BILL and words & _WHEN and not words & _DUE_WORD:
+    bill_date = said_words & _BILL and said_words & _WHEN and not said_words & _DUE_WORD
+    if topic == "card_dues" and bill_date:
         return False  # the bill date, which this sentence does not give
-    if words & _NOT_QUESTIONS:
-        return bool(words & _words("when kab कब due kitna kitni कितना कितनी how what kya क्या"))
-    return bool(words & _ASK) or not words & _DOING  # "EMI kar do" asks for something else
+    if said_words & _NOT_QUESTIONS:
+        return bool(said_words & words("when kab कब due kitna kitni कितना कितनी how what kya क्या"))
+    # "EMI kar do" asks for something else.
+    return bool(said_words & _ASK) or not said_words & _DOING
 
 
 # --- the sentences --------------------------------------------------------------------------

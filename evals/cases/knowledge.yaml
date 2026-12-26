@@ -81,7 +81,7 @@
   turns:
     - say: What is the interest rate on your tax saver FD?
   expect:
-    text_any: ["don't have", "do not have", "does not list", "doesn't list", "not listed", "can't see", "not available", "isn't", "no separate"]
+    text_any: ["don't have", "do not have", "does not list", "doesn't list", "not listed", "can't see", "not available", "isn't", "no separate", "does not specify", "doesn't specify"]
 
 - id: k10-zenith-plus-fee
   set: knowledge

@@ -8,8 +8,10 @@
 import csv
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
+from functools import cached_property
 from pathlib import Path
 
 from aus_bank.config import REPO_ROOT
@@ -51,7 +53,8 @@ PRODUCT_ALIASES: dict[str, tuple[str, ...]] = {
     "Credit card foreign currency markup": ("foreign currency", "forex", "markup",
                                             "international transaction fee"),
     "Credit card late payment fee": ("late payment", "late fee"),
-    "Credit card cash advance charge": ("cash advance", "credit card cash withdrawal"),
+    "Credit card cash advance charge": ("cash advance", "cash withdrawal",
+                                       "credit card cash withdrawal"),
     "Credit card overlimit charge": ("overlimit", "over limit"),
     "Credit card payment return charge": ("payment return", "autopay failure", "nach return"),
     "Credit card EMI conversion": ("emi conversion", "convert to emi", "xpress emi",
@@ -120,6 +123,9 @@ def plain_name(text: str) -> str:
     written."""
     text = _NAME_WORD.sub(lambda m: MISHEARD.get(m[0], m[0]), text.lower())
     return re.sub(r"\s+", " ", text.replace("+", " plus ")).strip()
+
+
+SENIOR = re.compile(r"senior|वरिष्ठ|varishth|60\+|buzurg|बुज़ुर्ग|सीनियर", re.I)
 
 
 def is_named(variant: str, said: str) -> bool:
@@ -222,6 +228,20 @@ def parse_tenure_days(text: str) -> int | None:
     return _months_to_days(months) + round(parts.get("day", 0))
 
 
+def tenure_parts(text: str) -> int:
+    """How many lengths of time are named: "1 year 6 months" is two."""
+    return len(list(_TENURE_PART.finditer(ascii_digits(text).lower().replace(",", ""))))
+
+
+def tenure_words() -> frozenset[str]:
+    """The words a tenure is said in."""
+    units = (
+        "day days din month months mahina mahine maheena maheene maah mah year years yr yrs "
+        "saal sal varsh दिन महीना महीने महीनों माह साल वर्ष"
+    )
+    return frozenset(units.split()) | {w for n in _NUMBER_WORDS for w in re.split(r"[ -]", n)}
+
+
 def parse_amount(text: str) -> int | None:
     """'500000', '5 lakh', '2 crore', '50 hazaar', '₹1,50,000' -> rupees."""
     t = text.lower().replace(",", "").replace("₹", "")
@@ -306,21 +326,34 @@ class KnowledgeStore:
         names = {r.variant for p in MORE_ON_A_CARD for r in self.rows_for(p)}
         return max((n for n in names if is_named(n, said)), key=len, default=None)
 
+    @cached_property
+    def card_words(self) -> frozenset[str]:
+        """Every word of a credit card's name."""
+        names = " ".join(plain_name(r.variant) for r in self.rows_for(CARD_FEE))
+        return frozenset(names.split())
+
     def one_credit_card(self, text: str) -> str | None:
         """The credit card a text is about, when it names just one."""
+        named = self.cards_named(text)
+        return named.pop() if len(named) == 1 else None
+
+    def cards_named(self, text: str) -> set[str]:
+        """The credit cards named in a text."""
         said = plain_name(text)
         named = {r.variant for r in self.rows_for(CARD_FEE) if is_named(r.variant, said)}
-        named = {
+        return {
             n for n in named if not any(n != o and plain_name(n) in plain_name(o) for o in named)
         }
-        return named.pop() if len(named) == 1 else None
 
     def more_on_a_card(self, product: str, variant: str) -> list[RateRow]:
         """The card's other charges: its own row, else the "other cards" row, else the one for
         all cards. A charge the sheet does not give for this card is left out."""
+        return self.charges_of(variant, MORE_ON_A_CARD[product])
+
+    def charges_of(self, variant: str, charges: Iterable[str]) -> list[RateRow]:
         out = []
         short = variant.removesuffix(" Debit Card")  # as the markup rows name it
-        for charge in MORE_ON_A_CARD[product]:
+        for charge in charges:
             rows = self.rows_for(charge)
             out += (
                 [r for r in rows if r.variant in (variant, short)]
@@ -328,6 +361,13 @@ class KnowledgeStore:
                 or [r for r in rows if r.variant == "all"]
             )[:1]
         return out
+
+    def credit_card_charges_named(self, text: str) -> list[str]:
+        """Every charge a text names: "late payment fee and cash withdrawal charge" is two."""
+        t = text.lower()
+        names = {CARD_FEE: ("annual fee", "joining fee")}
+        names |= {p: PRODUCT_ALIASES[p] for p in MORE_ON_A_CARD[CARD_FEE]}
+        return [p for p, aliases in names.items() if any(a in t for a in aliases)]
 
     def rows_for(self, product: str) -> list[RateRow]:
         return [r for r in self.rates if r.product == product]

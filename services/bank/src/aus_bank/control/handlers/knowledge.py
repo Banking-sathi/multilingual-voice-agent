@@ -3,6 +3,7 @@
 import re
 from typing import Any
 
+from aus_bank.control import rate_answers
 from aus_bank.control.context import ToolContext
 from aus_bank.control.registry import tool
 from aus_bank.core import repository as repo
@@ -10,6 +11,7 @@ from aus_bank.knowledge.store import (
     CARD_FEE,
     MORE_ON_A_CARD,
     NOT_IN_SHEET,
+    SENIOR,
     SHEET_PRE_CLOSURE,
     RateRow,
     is_named,
@@ -40,7 +42,6 @@ _NOT_MINE = re.compile(
     r"(?:(?:की|का|के|को|ki|ka|ke|ko)\s+)?(?:नहीं|नही|nahi|nahin)\s*(?:[,.!।]|$)",
     re.I,
 )
-SENIOR = re.compile(r"senior|वरिष्ठ|varishth|60\+|buzurg|बुज़ुर्ग", re.I)
 
 
 def _item(r: RateRow) -> dict[str, Any]:
@@ -67,14 +68,18 @@ def _facts(rows: list[RateRow]) -> list[str]:
             if v is not None
         }
         out |= set(re.findall(r"\d+", tenure_label(r)))  # "up to 15 months" may be said
+        # "Minimum 10 rupees, maximum 1,300": without these the reply was stopped and written again
+        # (v13, 26 Dec 2026).
+        out |= {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", r.note)}
     return sorted(out)
 
 
-def _answer(rows: list[RateRow], note: str = "") -> ToolResult:
+def _answer(rows: list[RateRow], note: str = "", say: str | None = None) -> ToolResult:
+    """`say`: the whole answer, when the bank can write it (rate_answers.py)."""
     data: dict[str, Any] = {"rates": [_item(r) for r in rows]}
     if any(r.category != "card_fee" for r in rows):  # a card's fee is the same for everyone
         data["caveat"] = PROFILE_CAVEAT
-    return ToolResult.ok(data | ({"note": note} if note else {}), facts=_facts(rows))
+    return ToolResult.ok(data | ({"note": note} if note else {}), facts=_facts(rows), say=say)
 
 
 async def _callers_card(ctx: ToolContext, product: str, variants: set[str]) -> dict[str, str]:
@@ -145,6 +150,19 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         product = None  # "personal loan" + "foreclosure": the sheet has no such figure
     if product is None:
         return ToolResult.refused(ResultStatus.NOT_FOUND, ReasonCode.NO_APPROVED_CONTENT)
+    heard_words = ctx.evidence.last_user_transcript
+    one_card = store.one_credit_card(asked) if product.startswith("Credit card") else None
+    if one_card:
+        if say := rate_answers.the_offered_two(store, heard_words, asked, one_card, ctx.hindi):
+            return _answer(store.charges_of(one_card, rate_answers.OFFERED), say=say)
+        # Two charges in one lookup: only the first came back, and the caller was told we do not
+        # have the second (3 of 5 runs of v13, 26 Dec 2026). The same when the charge came as the
+        # variant: {"product": "Zenith+ credit card", "variant": "late payment fee"}.
+        charges = store.credit_card_charges_named(asked)
+        found = store.charges_of(one_card, charges)
+        if charges and charges != [product] and len(found) == len(charges):
+            say = rate_answers.one_charge(store, heard_words, one_card, found, ctx.hindi)
+            return _answer(found, say=say)
     rows = store.rows_for(product)
 
     # Variant: senior citizen, or a named card or account type.
@@ -194,7 +212,9 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
             wanted = " ".join([*map(str, args.values()), ctx.evidence.last_user_transcript or ""])
             one_fee = _ONE_FEE.search(wanted) and not re.search(r"charges|चार्जेस|शुल्क", wanted, re.I)
             if product in MORE_ON_A_CARD and len(named) == 1 and not one_fee:
-                return _answer(rows + store.more_on_a_card(product, named[0]), OVERVIEW)
+                rows += store.more_on_a_card(product, named[0])
+                say = rate_answers.card_overview(store, heard_words, named[0], rows, ctx.hindi)
+                return _answer(rows, OVERVIEW, say)
         elif others:
             # Vetta's interest is on the "other retail cards" row; asking which card would only
             # send the caller round again. With no card named, the few rows are the answer.
@@ -209,6 +229,7 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
             )
 
     # Tenure: deposits are priced by tenure; ask rather than list every band.
+    days = None
     ranges = {(r.tenure_min_days, r.tenure_max_days) for r in rows if r.tenure_min_days}
     if len(ranges) > 1:
         days = parse_tenure_days(str(args.get("tenure") or ""))
@@ -246,7 +267,12 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
                 },
             )
         rows = in_band
-    return _answer(rows)
+    say = None
+    if one_card:
+        say = rate_answers.one_charge(store, heard_words, one_card, rows, ctx.hindi)
+    elif amount is None:
+        say = rate_answers.deposit_rate(heard_words, days, rows, ctx.hindi)
+    return _answer(rows, say=say)
 
 
 @tool(ToolName.SEARCH_KNOWLEDGE)

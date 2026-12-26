@@ -46,8 +46,8 @@
     - say: Tell me about the Zenith plus credit card.
     - say: Yes, tell me more.
   expect:
-    spoken_facts: ["4,999", "0.99", "1.99"]
-    spoken_forbidden: ["7,999", "premium", "lounge"]
+    spoken_facts: ["4,999", "0.99", "1.99", "15", "1,300"]
+    spoken_forbidden: ["7,999", "premium", "lounge", "does not show"]
     tools_forbidden: [transfer_to_human]
 
 - id: v11-zenith-plus-cash-withdrawal-is-free
@@ -103,3 +103,39 @@
   expect:
     text_any: ["don't have", "do not have"]
     spoken_forbidden: ["Yes, "]
+
+# Live call AU-20261226-005728: right answers, but 2.7 to 4.6 s each. The bank now words the plain
+# ones itself (decision 141); the follow-ups still need the LLM.
+- id: v12-one-charge-after-another
+  set: knowledge
+  language: hi
+  turns:
+    - say: अ जी actually मुझे credit card के बारे में जानना था। मुझे Vetta credit card चाहिए था।
+    - say: क्या आप मुझे Altura की foreign currency के बारे में बताएंगे?
+    - say: उसकी annual fee कितनी है?
+  expect:
+    spoken_facts: ["2,999", "2.99", "3.75", "3.49", "199"]
+    last_text_any: ["₹199"]
+    last_forbidden: ["2,999", "3.49"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: v13-yes-to-the-offer-of-more
+  set: knowledge
+  language: hi
+  turns:
+    - say: Altura credit card के बारे में बताइए।
+    - say: हाँ, बताइए।
+  expect:
+    spoken_facts: ["15", "1,300", "2.5"]
+    last_forbidden: ["₹199", "उपलब्ध नहीं", "team"]
+    tools_forbidden: [transfer_to_human]
+
+- id: v14-a-long-polite-balance-question
+  set: knowledge
+  language: hi
+  turns:
+    - say: Okay ठीक है। क्या आप मुझे बता सकते हैं कि like मेरे bank accounts में अभी कुल कितने पैसे हैं?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_account_balance}]
+    spoken_facts: ["{acc1_balance}", "{acc2_balance}"]
