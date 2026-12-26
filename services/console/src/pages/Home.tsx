@@ -248,7 +248,7 @@ function Proof() {
             <dd className="num">
               {names.after} of {names.of}
             </dd>
-            <dt>spoken product names understood, up from {names.before} before the last fixes</dt>
+            <dt>difficult product names heard correctly. For the last one, the agent asks.</dt>
           </div>
         </dl>
         <a className="btn primary big" href="#/tests">

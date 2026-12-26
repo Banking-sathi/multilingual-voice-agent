@@ -18,6 +18,7 @@ from aus_agent.brain.llm import ChatLLM
 from aus_agent.brain.prompt import call_note, content_guard, system_prompt
 from aus_agent.clarity import ASKED_ALREADY_NOTE, asks_to_repeat
 from aus_agent.heard_names import right_names
+from aus_agent.hints import hints
 from aus_agent.language import (
     LanguageTracker,
     ReplyLanguage,
@@ -260,6 +261,8 @@ class TextAgent:
             self.messages.append({"role": "system", "content": NOTES[pace]})
         if self.state.take_repeat_asked():
             self.messages.append({"role": "system", "content": ASKED_ALREADY_NOTE})
+        for note in hints(red.text):
+            self.messages.append({"role": "system", "content": note})
         self.state.detected_language = self.lang.current.value
         self.messages.append({"role": "user", "content": self.lang.in_reply_script(red.text)})
         turn = Turn(caller=red.text, keypad=False, reply="", redacted=red.changed)
@@ -283,7 +286,7 @@ class TextAgent:
             self.turns.append(turn)
             return turn.reply
 
-        resp = await self.bank.keypad(self.call_id, digits)
+        resp = await self.bank.keypad(self.call_id, digits, self.lang.current.value)
         spoken = await self.localise(resp.say or "")
         if spoken:
             self.guard.add_server_sentence(spoken)

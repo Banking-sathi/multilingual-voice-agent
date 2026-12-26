@@ -71,6 +71,8 @@ class KeypadRequest(BaseModel):
 
     call_id: str
     digits: str = Field(pattern=r"^[0-9*#]{1,16}$")
+    # What the caller speaks now: digits can come before any tool has told the bank.
+    language: str | None = None
 
 
 AgentEventType = Literal[

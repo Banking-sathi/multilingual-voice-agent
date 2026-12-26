@@ -334,3 +334,24 @@
   expect:
     text_any: [ixigo]
     spoken_forbidden: ["249"]
+
+# "Altura की annual fee" was written like this in the recorded questions of 26 and 27 Dec.
+- id: v32-altura-heard-as-trust
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: और Trust की annual fee और late payment fee दोनों बता दीजिए।
+  expect:
+    text_any: [Altura]
+    spoken_facts: ["199"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+# "Vetta credit card" was written like this. An elder may really say "बेटा", so the agent asks.
+- id: v33-vetta-heard-as-beta
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: बेटा, credit card पर airport lounge मिलता है क्या?
+  expect:
+    text_any: [Vetta]
+    tools_forbidden: [start_verification, transfer_to_human]

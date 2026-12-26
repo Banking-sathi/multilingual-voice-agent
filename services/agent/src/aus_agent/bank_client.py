@@ -109,10 +109,11 @@ class BankClient:
         with contextlib.suppress(httpx.HTTPError):
             await self._http.post("/session/turn", json=body.model_dump(mode="json"))
 
-    async def keypad(self, call_id: str, digits: str) -> KeypadResponse:
-        r = await self._http.post(
-            "/session/keypad", json=KeypadRequest(call_id=call_id, digits=digits).model_dump()
-        )
+    async def keypad(
+        self, call_id: str, digits: str, language: str | None = None
+    ) -> KeypadResponse:
+        body = KeypadRequest(call_id=call_id, digits=digits, language=language)
+        r = await self._http.post("/session/keypad", json=body.model_dump())
         r.raise_for_status()
         return KeypadResponse.model_validate(r.json())
 

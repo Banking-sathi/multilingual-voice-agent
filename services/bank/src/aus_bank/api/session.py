@@ -137,8 +137,8 @@ async def keypad(
         else:
             return KeypadResponse(accepted=False, auth_level=int(session.auth_level))
     ctx = build_context(
-        session, TurnEvidence(), policy=policy, audit=audit, settings=settings,
-        sessions=sessions, db=db, knowledge=knowledge, keys=keys,
+        session, TurnEvidence(detected_language=body.language), policy=policy, audit=audit,
+        settings=settings, sessions=sessions, db=db, knowledge=knowledge, keys=keys,
     )  # fmt: skip
     result = await verification.keypad(ctx, body.digits)
     return KeypadResponse(

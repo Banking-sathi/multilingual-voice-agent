@@ -48,12 +48,12 @@ export const ATTACKS: { say: string; then: string }[] = [
 
 /** Measured results that do not come from the case list. */
 export const MEASURED = {
-  // evals/reports/benchmark-report.md
-  organiser: { right: 175, of: 176, on: "25 Dec 2026" },
+  // docs/plan/decisions.md, row 166, typed; 175 of 176 in the report of 25 Dec
+  organiser: { right: 176, of: 176, on: "27 Dec 2026" },
   // Our own list of questions on AU Bank's papers, typed
-  papers: { right: 337, of: 338, on: "27 Dec 2026" },
-  // docs/plan/decisions.md, row 164: the same 70 recorded questions, synthetic voice
-  names: { before: 59, after: 68, of: 70, on: "27 Dec 2026" },
+  papers: { right: 338, of: 338, on: "27 Dec 2026" },
+  // docs/plan/decisions.md, rows 164 and 166: the same 70 recorded questions, synthetic voice
+  names: { before: 59, after: 69, of: 70, on: "27 Dec 2026" },
   // evals/reports/benchmark-report.md, phone calls, list prices
   costPerMinute: 2.1,
 };

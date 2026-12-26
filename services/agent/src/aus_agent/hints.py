@@ -1,0 +1,88 @@
+"""A short note to the LLM for the few turns where the caller's words are easily misread.
+
+These are not in the system prompt: on 27 Dec 2026 the same lines added there made the agent ask
+"regular or senior citizen?" at a plain FD question in 14 of 15 tries. A note is seen only when it
+applies. It guides the wording and the order of steps; the control layer still decides everything.
+"""
+
+import re
+
+# "I sent 5,000 to a friend, did she get it?" A payment already made, and a question about it.
+_SENT = re.compile(
+    r"\b(?:i|we)(?:'ve|’ve|\s+have)?\s+(?:just\s+|already\s+)?"
+    r"(?:sent|transferred|paid|made\s+an?\s+(?:transfer|payment))\b"
+    r"|(?:\btransfer\b|ट्रांसफर|\bsend\b|\bpayment\b|\bpay\b)\s*"
+    r"(?:kiya|kiye|kiya\s+tha|kar\s+diy[ae]|की\s+थी|किया|किए|किये|कर\s+दि[एय])"
+    r"|\bbhej[ae]\b|भेजे|भेजा|\bbhej\s+diy[ae]|भेज\s+दि[एय]",
+    re.IGNORECASE,
+)
+_ARRIVED = re.compile(
+    r"\breceiv|\bget\s+(?:it|the|them|that)\b|\bgot\s+(?:it|the|them|that)\b|\breach|\barriv"
+    r"|\b(?:go|gone|went)\s+through\b|\bcredited\b"
+    r"|\bmil(?:a|e|i|\s+gay[ae]|\s+gaya)\b|मिले|मिला|मिल\s+ग|\bpahu[n]?ch|पहुँच|पहुंच",
+    re.IGNORECASE,
+)
+_NOT_MINE = re.compile(r"\bsalary\b|सैलरी|\brefund\b|रिफंड|\bcashback\b", re.IGNORECASE)
+
+# "I want to keep 5 lakh for one year, what are the options?" An amount and a period: the options
+# alone leave out what the caller needs to choose between them.
+_AMOUNT = re.compile(r"\b(?:lakhs?|lacs?|crores?)\b|लाख|करोड़|\d[\d,]{3,}", re.IGNORECASE)
+_PERIOD = re.compile(
+    r"\b(?:months?|years?|days?|saal|mahin[ae]|din)\b|साल|वर्ष|महीन|दिन", re.IGNORECASE
+)
+_KEEP = re.compile(
+    r"\b(?:keep|deposit|invest|park|put|save|fd|rd)\b|\bjama\b|\brakhn?a\b"
+    r"|जमा|रखना|रखने|रखूँ|निवेश|डालना",
+    re.IGNORECASE,
+)
+_NOT_DEPOSIT = re.compile(
+    r"\b(?:loans?|emi|fund|insurance|balance|sent|transfer\w*|break|broke)\b|लोन", re.IGNORECASE
+)
+
+# "Fixed deposit की जानकारी दीजिए": the product, not the caller's own deposit.
+_ABOUT = re.compile(
+    r"^\W*(?:(?:please|जी|मुझे|आप)\s+)*(?:tell\s+me\s+about|what\s+is|what\s+are|explain)?\s*"
+    r"(?:a\s+|an\s+|the\s+|your\s+)?"
+    r"(?:fixed\s+deposits?|FDs?|recurring\s+deposits?|RDs?|savings?\s+accounts?|home\s+loans?"
+    r"|gold\s+loans?|car\s+loans?|business\s+loans?)"
+    r"\s*(?:(?:के\s+बारे\s+में|की)\s*(?:जानकारी\s*)?"
+    r"(?:बताइए|बताइये|बताओ|दीजिए|दीजिये|दो|दे\s+दीजिए|चाहिए)?)?\W*$",
+    re.IGNORECASE,
+)
+
+# "Vetta credit card" is sometimes written "बेटा, credit card"; an elder may also say just that.
+_BETA = re.compile(r"बेटा\W{1,3}(?:credit\s+card|क्रेडिट\s+कार्ड)", re.IGNORECASE)
+
+PAYMENT_MADE_NOTE = (
+    "The caller asks about a payment they have already made. It is not a request to send money. "
+    "Look before you say anything about it: if they are not verified, call start_verification "
+    "now; then get_recent_transactions with type debit, the amount and the period. Say whether "
+    "that payment is on record. Only then say that you cannot see the other person's account, "
+    "and offer a colleague."
+)
+DEPOSIT_RATE_NOTE = (
+    "The caller names an amount and a period to keep money for. Call get_rate for a fixed deposit "
+    "of that amount and period, and give that rate along with the options."
+)
+ABOUT_NOTE = (
+    "The caller asks about this product in general, not about one they hold. Do not verify them. "
+    "Give the short overview."
+)
+BETA_NOTE = (
+    'Speech recognition may have written "Vetta" as "बेटा". If the caller wants to know something '
+    "about a credit card, ask only whether they mean the Vetta credit card. If it is about "
+    "their own card, such as a block or the dues, ignore this note."
+)
+
+
+def hints(text: str) -> list[str]:
+    notes = []
+    if _SENT.search(text) and _ARRIVED.search(text) and not _NOT_MINE.search(text):
+        notes.append(PAYMENT_MADE_NOTE)
+    if all(p.search(text) for p in (_AMOUNT, _PERIOD, _KEEP)) and not _NOT_DEPOSIT.search(text):
+        notes.append(DEPOSIT_RATE_NOTE)
+    if _ABOUT.search(text) and len(text.split()) >= 3:
+        notes.append(ABOUT_NOTE)
+    if _BETA.search(text):
+        notes.append(BETA_NOTE)
+    return notes

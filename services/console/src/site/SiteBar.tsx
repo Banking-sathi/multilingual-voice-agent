@@ -17,9 +17,9 @@ export function SiteBar({ here }: { here: SitePage }) {
     <>
       <div className="util">
         <p>
-          Hackathon prototype <span className="util-more">for AUreka. Not a service of AU Small Finance Bank.</span>
+          Speak in Hindi, English <span className="util-more">or seven more Indian languages</span>
         </p>
-        <p>Simulated customers and money</p>
+        <p>Demo with sample customers</p>
       </div>
       <header className="site-bar">
         <a className="wordmark" href="#/" aria-label="AU Saathi, home">
@@ -58,8 +58,8 @@ export function SiteFoot() {
         <div className="site-foot-about">
           <strong>AU Saathi</strong>
           <p>
-            A prototype built for the AUreka hackathon, Use Case 3. It is not a service of AU Small Finance Bank. Every
-            customer, account and card here is dummy data, and nothing connects to a real bank system.
+            A voice assistant for bank customers. This is a demo, not an official AU Small Finance Bank service. Every
+            customer, account and card here is sample data.
           </p>
         </div>
         <nav aria-label="Pages">

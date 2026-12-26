@@ -200,7 +200,7 @@ For NGOs, trusts, societies, associations, clubs, charitable hospitals, register
 
 NRE and NRO savings accounts for NRIs, PIOs and OCIs; NRIs cannot hold regular savings accounts.
 
-- NRE: foreign currency deposits only, freely repatriable, interest tax free.
+- NRE: foreign currency deposits only, so Indian rupees cannot be deposited in it. Freely repatriable, interest tax free.
 - NRO: Indian and foreign currency deposits, repatriation up to USD 1 million a year, interest taxable in India.
 - Both: withdrawal in INR. Up to USD 1 million a calendar year can move from NRO to NRE, subject to regulations.
 - NRIs: Indian citizens abroad for employment, studies, business or vocation; Government, UN or PSU employees deputed overseas; mariners, oil rig workers, foreign-registered airline staff.

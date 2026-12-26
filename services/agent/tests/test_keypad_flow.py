@@ -23,7 +23,7 @@ from aus_shared.tools import ToolStage
 def _call(resp: KeypadResponse | None = None, **state):
     log = SimpleNamespace(spoken=[], notes=[], sent=[])
 
-    async def keypad(call_id, digits):
+    async def keypad(call_id, digits, language=None):
         log.sent.append(digits)
         return resp
 

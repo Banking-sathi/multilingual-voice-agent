@@ -148,7 +148,7 @@ export function Built() {
             </p>
             <p>
               On the same {names.of} recorded questions, {names.before} names came through before and {names.after} do now. The
-              recordings use a clear synthetic voice, so real calls will do a little worse.
+              corrections were written from these recordings and the voice is clear and synthetic, so real calls will do worse.
             </p>
           </div>
         </section>

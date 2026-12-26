@@ -181,7 +181,7 @@ class _Bank:
         if speaker == "agent":
             self.lines.append(text)
 
-    async def keypad(self, call_id, digits):
+    async def keypad(self, call_id, digits, language=None):
         raise AssertionError("no digits were expected")
 
     def confirmed(self):
@@ -551,6 +551,9 @@ def test_a_promise_to_check_is_followed_by_the_answer(monkeypatch, looked_up):
         ("मैं इसका charge देख रही हूँ।", True),
         ("I'll check the rate sheet for you.", True),
         ("Let me look that up.", True),
+        # Typed run, 27 Dec 2026: said with no tool called, so the caller would have waited.
+        ("Student account का minimum balance मैं rate sheet से check करके बता सकती हूँ।", True),
+        ("मैं rate sheet देखकर बता सकती हूँ।", True),
         ("मैं आपके लिए balance check कर सकती हूँ।", False),
         ("क्या मैं check करूँ?", False),
         ("मैं check करती हूँ। FD का rate 7.10% है।", False),  # and then it says it

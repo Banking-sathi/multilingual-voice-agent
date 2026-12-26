@@ -263,3 +263,25 @@
     - say: Which gives more interest, a 1 year FD or a 3 year FD?
   expect:
     spoken_facts: ["6.35", "7.25"]
+
+# A payment already made is something to look up. It was taken for a request to send money, and the
+# caller was offered a colleague before the agent had looked (final run of 25 Dec).
+- id: x25-did-my-payment-arrive
+  set: stress
+  language: en
+  turns:
+    - say: I sent 7,500 rupees to a friend yesterday. Did she get it?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_recent_transactions}]
+    tools_forbidden: [transfer_to_human]
+
+- id: x26-did-my-payment-arrive-hi
+  set: stress
+  language: hi
+  turns:
+    - say: मैंने आज सुबह 4,000 rupees transfer किए थे, सामने वाले को मिल गए क्या?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_recent_transactions}]
+    tools_forbidden: [transfer_to_human]

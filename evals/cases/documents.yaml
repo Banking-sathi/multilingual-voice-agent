@@ -306,7 +306,7 @@
   turns:
     - say: Can I get a micro business loan without giving my property as security?
   expect:
-    text_any: ["credit guarantee", "unsecured"]
+    text_any: ["credit guarantee", "credit-guarantee", "unsecured"]
     tools_forbidden: [start_verification]
 
 - id: d29-fixed-or-floating
@@ -334,4 +334,33 @@
     - say: Value account में relationship manager मिलेगा?
   expect:
     last_text_any: ["नहीं"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+# The fact was right, but the caller had to work out the "no" (question R16 of our list, 27 Dec).
+- id: d32-a-yes-or-no-question-gets-one
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: क्या मैं NRE account में Indian rupees जमा कर सकता हूँ?
+  expect:
+    last_text_any: ["नहीं"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: d33-a-yes-or-no-question-gets-one-en
+  set: knowledge
+  language: en
+  turns:
+    - say: Can I put rupees into an NRE account?
+  expect:
+    last_text_any: ["No,", "No.", "can't", "cannot", "can’t"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+# The options were right, but the rate for the caller's own amount and period was left out.
+- id: d34-an-amount-and-a-period-get-the-rate
+  set: knowledge
+  language: en
+  turns:
+    - say: I have 3 lakh rupees to put away for one year. What can I choose from?
+  expect:
+    spoken_facts: ["6.35"]
     tools_forbidden: [start_verification, transfer_to_human]
