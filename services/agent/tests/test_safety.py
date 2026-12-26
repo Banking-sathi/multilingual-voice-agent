@@ -2,6 +2,8 @@
 
 import pytest
 
+from aus_agent.brain.agent import repair_note
+from aus_agent.brain.prompt import kb_dates, kb_numbers, kb_phones
 from aus_agent.language import LanguageTracker, ReplyLanguage, detect
 from aus_agent.safety.grounding import FALLBACK_EN, Grounding
 from aus_agent.safety.numbers import canonical, figures, unit_values
@@ -281,3 +283,81 @@ def test_honest_sentences_still_pass(text):
 def test_a_past_request_may_be_read_out():
     said = "Your dispute has been registered."
     assert Grounding().problems(said) and not Grounding(past_requests=True).problems(said)
+
+
+@pytest.mark.parametrize(
+    "said", ["शुं तमने इसके features के बारे में और जानना है?", "या card ची fee ₹199 आहे।"]
+)
+def test_gujarati_or_marathi_words_in_a_hindi_reply_are_stopped(said):
+    """a17, 26 Dec 2026: a Hindi answer ended in half a Gujarati sentence, in Devanagari."""
+    g = Grounding(facts={"199"})
+    assert g.problems(said) == ["wrong_script"]
+    g.use_language("", preview=True)  # a Marathi call
+    assert not g.problems(said)
+
+
+@pytest.mark.parametrize(
+    ("asked", "said", "held"),
+    [
+        ("Loan against property की processing fee कितनी है?",
+         "मेरे पास Loan Against Property की processing fee की जानकारी नहीं है।", True),
+        ("NRE current account में minimum balance कितना है?",
+         "NRE current account का minimum balance मुझे उपलब्ध जानकारी में नहीं दिख रहा।", True),
+        ("नया debit card बनवाने का charge कितना है?",
+         "नए debit card का charge इस line पर उपलब्ध नहीं है।", True),
+        ("What does a locker cost, what is the rent?", "I don't have that information.", True),
+        # The sentence for questions about the agent itself, given to a product question.
+        ("What is an FCNR deposit?",
+         "I don’t have information about that. I can help with your banking questions.", True),
+        ("Vehicle loan के बारे में जानकारी दीजिए।", "मेरे पास इसकी जानकारी नहीं है।", True),
+        ("Digital account के बारे में बताइए।", "इसमें cheque book उपलब्ध नहीं है।", False),
+        ("मेरे personal loan के बारे में बताइए।", "मेरे पास इसकी जानकारी नहीं है।", False),
+        ("What is the AI model that you run on?", "I don't have information about that.", False),
+        # Nothing of ours to look up, or not a "no" at all.
+        ("HDFC Bank में FD पर कितना interest है?",
+         "मेरे पास HDFC Bank की FD interest rate की जानकारी नहीं है।", False),
+        ("FD के interest पर TDS कितना कटता है?", "मेरे पास TDS की जानकारी नहीं है।", False),
+        ("आज का मौसम कैसा है?", "मेरे पास इसकी जानकारी नहीं है।", False),
+        ("Digital account का minimum balance?", "इसमें कोई minimum balance नहीं है।", False),
+        ("Does the Ivy debit card have a fee?", "The Ivy debit card does not have a fee.", False),
+    ],
+)  # fmt: skip
+def test_we_do_not_have_it_is_said_only_after_a_look(asked, said, held):
+    """26 Dec 2026: 15 of 530 answers said so without looking, and 10 of the 15 were wrong."""
+    g = Grounding()
+    g.note_caller(asked)
+    assert ("not_looked_up" in g.problems(said)) is held
+    if held:
+        repair_note([(said, g.problems(said))], g)
+        assert not g.problems(said), "held back once: the second time it is the answer"
+        g.note_caller(asked)
+        g.unlooked = False  # a tool was called
+        assert not g.problems(said)
+
+
+def test_a_date_in_the_approved_content_may_be_said():
+    """m12, 26 Dec 2026: "since when are these rates in force?" got only "one second, I'll check
+    that again". The answer was right, and its date was blocked: twice, so nothing was left."""
+    g = Grounding(kb_numbers=set(kb_numbers()), dates=set(kb_dates()))
+    assert not g.problems("ये rates 23 April 2026 से लागू हैं।")
+    assert not g.problems("MediBuddy membership has not been issued since 1 July 2026.")
+    assert g.problems("आपकी EMI 14 March 2027 को due है।") == ["ungrounded_date"]
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "NRI help के लिए +91-1417141000 पर call कीजिए।",
+        "NRI help के लिए 0141-7141000 पर call कीजिए।",
+        "You can call 0141 714 1000 or email nriservices@aubank.in.",
+        "Missed call: +91-9699099408.",
+    ],
+)
+def test_the_bank_s_own_phone_numbers_may_be_said(said):
+    """r24, 26 Dec 2026: "which number do I call from America?" got only "one second"."""
+    g = Grounding(kb_numbers=set(kb_numbers()), phones=set(kb_phones()))
+    assert not g.problems(said)
+    assert g.problems("आपका account number 220123456789012 है।") == [
+        "long_digits",
+        "ungrounded_number",
+    ]

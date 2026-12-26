@@ -223,8 +223,8 @@ async def test_two_charges_in_one_lookup_both_come_back(settings):
         settings=settings, audit=InMemoryAuditWriter(), knowledge=STORE,
     )  # fmt: skip
     for asked, values in (
-        ("Altura credit card late payment fee and cash withdrawal charge", ["15", "2.5"]),
-        ("Zenith+ annual fee and foreign currency markup", ["4999", "0.99"]),
+        ("Altura credit card late payment fee and cash withdrawal charge", ["15%", "2.5%"]),
+        ("Zenith+ annual fee and foreign currency markup", ["₹4,999", "0.99%"]),
     ):
         result = await get_rate(ctx, {"product": asked})
         assert [r["value"] for r in result.data["rates"]] == values
@@ -340,7 +340,7 @@ async def test_the_llm_is_not_handed_what_the_bank_will_say_next(settings):
         audit=InMemoryAuditWriter(), knowledge=STORE,
     )  # fmt: skip
     data = (await get_rate(ctx, {"product": "Vetta"})).data
-    assert [r["value"] for r in data["rates"]] == ["2999", "2.99", "3.75"]
+    assert [r["value"] for r in data["rates"]] == ["₹2,999", "2.99%", "3.75%"]
     assert "Credit card late payment fee" in data["not_said_yet"] and "get_rate" in data["note"]
 
 

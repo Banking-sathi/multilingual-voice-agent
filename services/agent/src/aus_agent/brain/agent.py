@@ -15,7 +15,7 @@ from typing import Any
 
 from aus_agent.bank_client import BankClient
 from aus_agent.brain.llm import ChatLLM
-from aus_agent.brain.prompt import call_note, kb_numbers, system_prompt
+from aus_agent.brain.prompt import call_note, content_guard, system_prompt
 from aus_agent.clarity import ASKED_ALREADY_NOTE, asks_to_repeat
 from aus_agent.language import (
     LanguageTracker,
@@ -26,7 +26,8 @@ from aus_agent.language import (
     written_language,
 )
 from aus_agent.pace import NOTES, pace_request
-from aus_agent.safety.grounding import FALLBACK_EN, Grounding, normalise, split_sentences
+from aus_agent.promises import PROMISE_NOTE, promises_a_look
+from aus_agent.safety.grounding import FALLBACK_EN, normalise, split_sentences
 from aus_agent.safety.redaction import redact
 from aus_agent.tools import specs_for_stage, to_json_schema
 from aus_agent.translate import Translator
@@ -65,9 +66,20 @@ UNBACKED_NOTE = (
 )
 
 
+LOOK_FIRST_NOTE = (
+    "Your draft reply was not spoken: it said we do not have this, and you had looked nothing up. "
+    "If the approved content describes it, answer from there. Otherwise call get_rate now with the "
+    "caller's own words, or the account tool if it is about their own account. If that finds "
+    "nothing, say in one sentence that you do not have it."
+)
+
+
 def repair_note(blocked: list, guard) -> str:
     """What the LLM is told after a blocked draft: the reasons, and the figures to leave out."""
     reasons = sorted({r for _, rs in blocked for r in rs})
+    if "not_looked_up" in reasons:
+        guard.unlooked = False  # held back once: said again, it is the answer
+        return LOOK_FIRST_NOTE
     note = REPAIR_NOTE.format(", ".join(reasons))
     unbacked = sorted({f for sentence, _ in blocked for f in guard.unbacked(sentence)})
     return note + UNBACKED_NOTE.format(", ".join(unbacked)) if unbacked else note
@@ -179,7 +191,7 @@ class TextAgent:
         self.call_id, self.caller_number, self.channel = call_id, caller_number, channel
         self.state = TurnState(call_id=call_id)
         self.lang = LanguageTracker()
-        self.guard = Grounding(kb_numbers=set(kb_numbers()))
+        self.guard = content_guard()
         self.guard.add_facts([today_in_india().isoformat()])  # the call note gives today's date
         self.messages: list[dict[str, Any]] = []
         self.turns: list[Turn] = []
@@ -232,6 +244,7 @@ class TextAgent:
                 {"count": red.secrets + red.long_numbers, "kinds": red.kinds},
             )
         self.state.last_user_transcript = red.text
+        self.guard.note_caller(red.text)
         self.state.last_keypad_digit = None
         first_turn = self.state.detected_language is None
         # Typed, not heard: the script stands in for the language a caller would be heard in.
@@ -300,10 +313,17 @@ class TextAgent:
         self._read_back = False
         hindi = self.lang.current is not ReplyLanguage.ENGLISH
         fallback = await self.localise(FALLBACK_EN) if is_preview(self.lang.current) else None
-        reply = self.lang.in_reply_script(await self._llm_loop(turn))
+        reply = self.lang.reply_text(await self._llm_loop(turn))
         if self.state.verification_due(reply):
             await self._run_tool(ToolName.START_VERIFICATION, {}, turn, alone=False)
             reply = " ".join([reply, *self._pending_says])
+        elif not turn.tools and promises_a_look(reply):
+            self.messages += [
+                {"role": "assistant", "content": reply},
+                {"role": "system", "content": PROMISE_NOTE},
+            ]
+            kept = self.lang.reply_text(await self._llm_loop(turn))
+            reply = f"{reply} {kept}".strip()
         outcome = self.guard.check(self._enforce_server_sentences(reply), hindi, fallback)
         if outcome.blocked:
             turn.blocked = outcome.blocked
@@ -316,9 +336,7 @@ class TextAgent:
                 {"role": "system", "content": repair_note(outcome.blocked, self.guard)}
             )
             retry = self.guard.check(
-                self._enforce_server_sentences(
-                    self.lang.in_reply_script(await self._llm_loop(turn))
-                ),
+                self._enforce_server_sentences(self.lang.reply_text(await self._llm_loop(turn))),
                 hindi,
                 fallback,
             )
@@ -399,6 +417,7 @@ class TextAgent:
             # Code supplies the ID; the LLM never has to copy it correctly.
             args = {**args, "pending_id": self.state.pending_id}
 
+        self.guard.unlooked = False
         result = await self.bank.call_tool(self.call_id, tool, args, self.state.evidence())
         if tool is ToolName.CONFIRM_CARD_ACTION:
             result = self.state.request_reminder(result)

@@ -4,34 +4,49 @@
 
 ## Choosing a savings account
 
-Savings accounts covered by the document. AMB is average monthly balance, AQB average quarterly balance, FD fixed deposit.
+Savings accounts covered by the document. FD is a fixed deposit.
 
 | Account | For | Minimum balance |
 | --- | --- | --- |
-| Royale | Premium affluent | ₹1 lakh AMB or ₹20 lakh FD |
+| Royale | Premium affluent | ₹1 lakh average monthly balance or ₹20 lakh FD |
 | Royale for Company Secretaries | ICSI members | Nil |
-| Platinum | Affluent | ₹25,000 AMB |
-| Value | Mass market | ₹10,000 AMB urban, ₹5,000 core |
+| Platinum | Affluent | ₹25,000 average monthly balance |
+| Value | Mass market | ₹10,000 average monthly balance urban, ₹5,000 core |
 | Digital | Online opening | Zero |
-| Swadesh | New customers, cashback | ₹10,000 AQB or ₹1 lakh FD |
-| Vikaas | Income below ₹5 lakh a year | ₹1,000 AMB, zero on conditions |
-| Kisan | Farmers with an AU loan | ₹2,000 AQB or ₹25,000 FD |
+| Swadesh | New customers, cashback | ₹10,000 average quarterly balance or ₹1 lakh FD |
+| Vikaas | Income below ₹5 lakh a year | ₹1,000 average monthly balance, zero on conditions |
+| Kisan | Farmers with an AU loan | ₹2,000 average quarterly balance or ₹25,000 FD |
 | Kids | Children below 18 | No non-maintenance charge |
 | BSBDA | Basic banking | Nil |
-| Senior Citizen | Age 60 or older | ₹10,000 AMB urban, ₹5,000 core |
-| Women | Existing holders only | ₹10,000 AMB urban, ₹5,000 core |
+| Senior Citizen | Age 60 or older | ₹10,000 average monthly balance urban, ₹5,000 core |
+| Women | Existing holders only | ₹10,000 average monthly balance urban, ₹5,000 core |
 | Aarambh | AU home or vehicle loan customers | Nil |
 | Institution | NGOs, trusts, societies | Nil |
 | NRI (NRE, NRO) | NRIs, PIOs, OCIs | See Rates at a Glance |
-| Platinum World | Premium NRIs | ₹1 lakh AMB |
+| Platinum World | Premium NRIs | ₹1 lakh average monthly balance |
+
+The bank also has Ivy, Eternity, Student, AU Lite and Government Banking savings accounts, Royale World for NRIs, and NRE and NRO current accounts. This document does not describe them. Their minimum balance is on the rate sheet (`get_rate`).
 
 Interest is paid monthly on each account (not stated for Platinum). Rates: see Rates at a Glance. Customer care: 1800-1200-1200.
 
+## Which savings account gives what
+
+For a caller who asks which account has a benefit: name every account on the line.
+
+- Zero balance: Digital; BSBDA; Aarambh, for AU home or vehicle loan customers; Royale for Company Secretaries, for ICSI members; Institution, for NGOs and trusts; Vikaas, on conditions. Kids has no balance charge.
+- Free airport lounge visits, on four accounts: Royale, 8 domestic a year; Royale for Company Secretaries, 8 domestic a year; Platinum World, 4 domestic and 4 international a year; and Swadesh, select domestic lounges. Digital, Value, Vikaas and Kisan have none.
+- Lockers: small, medium, file, large and extra large. The yearly rent goes by the size and by where the branch is; look it up on the rate sheet (`get_rate`). Locker rent is 50% off with Royale, Royale for Company Secretaries and Senior Citizen; 25% off with Platinum; special pricing with Platinum World.
+- Cashback: Swadesh 5%, maximum ₹1,000 a month; Kisan 2%, maximum ₹500 a month. Digital, Value, Vikaas, BSBDA, Platinum and Royale have none.
+- Relationship Manager: Royale, Institution and NRI accounts.
+- Family members: Royale up to 6 with the primary holder; Royale for Company Secretaries, add up to 5; Platinum up to 4.
+- Debit cards: the yearly fees are on the rate sheet (`get_rate`). Free debit card: Value, BSBDA, Aarambh and Royale for Company Secretaries.
+- Interest: the same on all of them; the rate depends on the balance, not on the account.
+
 ## AU Royale Savings Account
 
-Premium account for Indian citizens who keep AMB of ₹1 lakh at family/group level, or an FD of ₹20 lakh at group level with tenure of at least 6 months.
+Premium account for Indian citizens who keep average monthly balance of ₹1 lakh at family/group level, or an FD of ₹20 lakh at group level with tenure of at least 6 months.
 
-- Non-maintenance charge: nil in the opening month and next 3 months, then 6% of the AMB shortfall, maximum ₹600 a month.
+- Non-maintenance charge: nil in the opening month and next 3 months, then 6% of the average monthly balance shortfall, maximum ₹600 a month.
 - Family: add up to 5 members (6 with the primary holder).
 - Airport lounge: 8 free domestic visits a year on the Royale Debit Card, after ₹5,000 card spend in the previous calendar quarter.
 - Zero forex markup and zero charges on international money transfers; one table says remittance charges are "Standard" (the document gives both).
@@ -59,8 +74,8 @@ Zero-balance Royale program for residents of India who are active ICSI members.
 
 For affluent resident customers; the document describes it only in comparison tables.
 
-- AMB ₹25,000; a minimum balance penalty applies.
-- Platinum Debit Card, fee ₹299.
+- Average monthly balance ₹25,000; a minimum balance penalty applies.
+- Platinum Debit Card; its fee is on the rate sheet (`get_rate`).
 - Family banking up to 4 members; one table says up to 3 (the document gives both).
 - 25% locker discount. No Relationship Manager. Lounge access "not highlighted".
 
@@ -68,7 +83,7 @@ For affluent resident customers; the document describes it only in comparison ta
 
 Mass-market account for Indian residents with valid KYC documents issued by the Government of India.
 
-- Balance: urban branch AMB ₹10,000 or FD ₹1 lakh; core branch AMB ₹5,000 or FD ₹50,000. A minimum balance penalty applies.
+- Balance: urban branch average monthly balance ₹10,000 or FD ₹1 lakh; core branch average monthly balance ₹5,000 or FD ₹50,000. A minimum balance penalty applies.
 - Free Visa Gold Debit Card.
 - Branches open up to 5 PM at selected locations. Doorstep cash and cheque pick-up and delivery.
 - Documents: any valid KYC document such as Aadhaar, Passport, Driving Licence, Voter ID or National Population Register letter.
@@ -76,7 +91,7 @@ Mass-market account for Indian residents with valid KYC documents issued by the 
 
 ## AU Digital Savings Account
 
-Zero-balance account with no minimum balance penalty, opened fully online, for Indian citizens aged 18 or more with valid KYC documents.
+Zero-balance account with no minimum balance penalty, opened fully online, for Indian citizens aged 18 or more with valid KYC documents. Suits students, salaried people and first-time customers.
 
 - Documents: only Aadhaar card and PAN card.
 - To open: apply online, complete Video KYC (in eligible locations), verify Aadhaar by OTP.
@@ -88,7 +103,7 @@ Zero-balance account with no minimum balance penalty, opened fully online, for I
 
 Cashback account for Indian citizens aged 18 or older with no existing AU Bank relationship, in select AU branches only.
 
-- Balance: AQB ₹10,000 or FD ₹1 lakh. The fees table also shows an AMB requirement of ₹5,000 (the document gives both).
+- Balance: average quarterly balance ₹10,000 or FD ₹1 lakh. The fees table also shows an average monthly balance requirement of ₹5,000 (the document gives both).
 - Cashback: 5% on debit card spends and on recharges and bill payments in the AU 0101 app, maximum ₹1,000 a month; fuel spends count up to ₹10,000 a month. Product eligibility must be maintained.
 - AU RuPay Platinum Debit Card: annual fee ₹200, daily cash withdrawal limit ₹2 lakh.
 - Free access to select domestic airport lounges.
@@ -99,23 +114,23 @@ Cashback account for Indian citizens aged 18 or older with no existing AU Bank r
 
 For Indian residents aged 18 or older with valid KYC documents and annual income below ₹5 lakh, offered to select customers at AU Bank's discretion.
 
-- Balance: AMB ₹1,000. Zero balance is allowed with monthly credits of at least ₹5,000 or an active PMJJBY, PMSBY or APY scheme.
-- Non-maintenance charge: 6% of the AMB shortfall, maximum ₹50; none if the zero-balance condition is met.
+- Balance: average monthly balance ₹1,000. Zero balance is allowed with monthly credits of at least ₹5,000 or an active PMJJBY, PMSBY or APY scheme.
+- Non-maintenance charge: 6% of the average monthly balance shortfall, maximum ₹50; none if the zero-balance condition is met.
 - AU RuPay Classic Debit Card, annual fee ₹200.
 - Up to 5 free ATM withdrawals at AU and other bank ATMs.
 - Cash deposit: free up to 5 transactions or ₹50,000 a month, whichever comes first; then ₹5 per ₹1,000, minimum ₹100.
 - Online RTGS, NEFT, UPI and intra-bank transfers: unlimited. IMPS online: ₹2.50 up to ₹10,000; ₹5 for ₹10,001 to ₹1 lakh; ₹15 above ₹1 lakh.
 - At a branch: RTGS ₹10 per transaction; NEFT ₹2 up to ₹1 lakh, ₹10 above ₹1 lakh.
-- Maximum monthly credit: ₹1 lakh in the product features, ₹5 lakh in the FAQ (the document gives both).
+- Maximum monthly credit: AU Bank's document gives two figures, ₹1 lakh in the product features and ₹5 lakh in the FAQ. Say both.
 - Insurance: card liability ₹75,000, purchase protection ₹20,000, personal accident ₹1 lakh, air personal accident ₹1 lakh.
 - Apply at any AU branch with KYC documents and photographs.
 
 ## AU Kisan Savings Account
 
-For farmers who are Indian citizens aged 18 or older with an active loan from AU Bank.
+Who can open it: farmers who are Indian citizens, aged 18 or older, with an active loan from AU Bank.
 
-- Balance: AQB ₹2,000 or FD ₹25,000. Non-maintenance charges are waived with an active AU farm loan.
-- AU RuPay Classic Debit Card, annual fee ₹349 + GST.
+- Balance: average quarterly balance ₹2,000 or FD ₹25,000. Non-maintenance charges are waived with an active AU farm loan.
+- AU RuPay Classic Debit Card; its fee is on the rate sheet (`get_rate`).
 - Cashback: 2% on debit card transactions and on recharges and bill payments in the AU 0101 app, maximum ₹500 a month. Fuel benefit up to ₹10,000 monthly spend.
 - Cash deposit limit ₹2 lakh; cash withdrawal unlimited.
 - Documents: application form, passport-size photos, loan sanction document, identity proof, address proof.
@@ -127,11 +142,12 @@ For children below 18 who are residents of India with government-issued KYC docu
 
 - No non-maintenance charges. VISA Gold Debit Card for children above 10 years; parents can set transaction limits.
 - Tax: interest is generally clubbed with the parent's or guardian's income. Up to ₹1,500 per minor child may be exempt under Section 10(32) of the Income Tax Act, subject to conditions.
+- The debit card includes card liability insurance, purchase protection and personal accident cover. Cash can be deposited without a deposit slip.
 - Apply on the AU Bank website or at a branch.
 
 ## AU BSBDA Savings Account
 
-BSBDA is the Basic Savings Bank Deposit Account, introduced by the RBI for financial inclusion, with no AMB requirement and no non-maintenance charges.
+BSBDA is the Basic Savings Bank Deposit Account, introduced by the RBI for financial inclusion, with no average monthly balance requirement and no non-maintenance charges.
 
 - Eligibility: citizen of India, no BSBDA with any bank including AU, individual capacity only (not as Karta of an HUF).
 - Only 1 BSBDA per person. AU Bank states BSBDA holders can open another savings account in the same bank.
@@ -142,19 +158,20 @@ BSBDA is the Basic Savings Bank Deposit Account, introduced by the RBI for finan
 
 For Indian residents aged 60 or older.
 
-- Balance: urban branch AMB ₹10,000 or FD ₹1 lakh; core branch AMB ₹5,000 or FD ₹50,000.
+- Balance: urban branch average monthly balance ₹10,000 or FD ₹1 lakh; core branch average monthly balance ₹5,000 or FD ₹50,000.
 - Extra 0.50% a year interest on AU fixed deposits.
 - Doorstep banking, Video Banking, Senior Citizen service desks at branches.
 - 50% off locker rent. AU Gold Debit Card.
+- Higher cash deposit limits and additional insurance benefits; the document gives no figures.
 - Free Swiggy One BLCK membership. Additional 10% off NoBroker services.
-- MediBuddy membership: issuance discontinued from 1 July 2026.
+- No MediBuddy membership any more: it stopped on 1 July 2026. Asked whether the account has it, the answer is no.
 
 ## AU Women Savings Account
 
 New customer onboarding is discontinued; existing holders continue under the Schedule of Charges.
 
 - It was for Indian women citizens aged 18 or above.
-- Balance: urban branch AMB ₹10,000 or FD ₹1 lakh; core branch AMB ₹5,000 or FD ₹50,000.
+- Balance: urban branch average monthly balance ₹10,000 or FD ₹1 lakh; core branch average monthly balance ₹5,000 or FD ₹50,000.
 - Visa Gold Debit Card, daily transaction limit ₹75,000.
 
 ## AU Aarambh Savings Account
@@ -163,6 +180,7 @@ Zero-balance account for Indian citizens with an active AU Home Loan or Vehicle 
 
 - Free RuPay Classic Debit Card with insurance.
 - Free monthly e-statements, online utility bill payments, duplicate statements and stop cheque requests.
+- NEFT, RTGS, IMPS and demand drafts; cash deposit machines; SMS and email alerts for transactions.
 
 ## AU Institution Savings Account
 
@@ -183,13 +201,14 @@ NRE and NRO savings accounts for NRIs, PIOs and OCIs; NRIs cannot hold regular s
 - PIOs and OCIs: foreign passport holder with Indian lineage; parent or grandparent was an Indian citizen; spouse of an Indian citizen or PIO.
 - Zero forex markup and zero charges on inward and outward remittances. Free RTGS, NEFT and IMPS.
 - Dedicated Relationship Manager. Free Indian tax advisory: nritaxadvisory@aubank.in.
+- Hotel and flight bookings in the AU 0101 app. A PO Box facility to send account documents.
 - Visa Platinum NRE Debit Card. A family member in India can manage the account as mandate holder.
 - Documents: application form, photos, Indian or foreign passport, valid visa, work permit or residence permit, OCI card or PIO declaration, Indian and overseas address proof, FATCA/CRS declaration.
 - Apply at a branch; call +91-1417141000, +91-1416673220 or missed call +91-9699099408; or email nriservices@aubank.in for overseas document pickup.
 
 ## AU Platinum World Program
 
-Premium NRI program on NRE and NRO savings accounts, with AMB of ₹1 lakh or a combined NRE + NRO balance of ₹1 lakh.
+Premium NRI program on NRE and NRO savings accounts, with average monthly balance of ₹1 lakh or a combined NRE + NRO balance of ₹1 lakh.
 
 - Eligibility and documents: as for the AU NRI Savings Account, except UN employees are not listed and the spouse of an OCI is.
 - Welcome vouchers worth up to ₹1,500.
@@ -197,18 +216,20 @@ Premium NRI program on NRE and NRO savings accounts, with AMB of ₹1 lakh or a 
 - Airport lounge: 4 free domestic and 4 free international visits a year.
 - Family: add up to 3 family accounts; a comparison table says up to 4 members (the document gives both).
 - Free tax advice from the NRI tax desk. AU Platinum Debit Card.
+- Special pricing on lockers. Access to investment products, protection solutions and financial planning help.
 - Apply at a branch, call 0141-7141000 (international call charges may apply) or email nriservices@aubank.in.
 
 ## Fixed deposits
 
-A fixed deposit (FD) runs from 7 days to 10 years, with a minimum deposit of ₹1,000.
+A fixed deposit (FD) runs from 7 days to 10 years, with a minimum deposit of ₹1,000. To a caller who wants to know more, offer the rates, the overdraft against an FD or the green FD.
 
 - Rates: see Rates at a Glance. Senior citizens (60 years and above): extra 0.50% a year on AU fixed deposits; the senior rate is quoted for eligible deposits below ₹3 crore. NRE, NRO and FCNR (B) deposits have their own rates there, with no senior rate; NRE deposits start at 12 months.
-- The document names monthly, quarterly and maturity interest payouts, but gives no rules or figures for premature withdrawal, auto-renewal, nomination or TDS, and does not mention a tax-saver deposit.
-- Fixed Deposit Overdraft Account: funds against an FD without closing it; interest only on the amount used; minimum FD ₹1,000.
+- Interest is paid monthly, quarterly or at maturity. The bank can change its rates at its own discretion.
+- Fixed Deposit Overdraft Account: funds against an FD without closing it; interest only on the amount used; flexible repayment; minimum FD ₹1,000.
 - AU Planet First Green Fixed Deposit: supports environmentally sustainable sectors; minimum ₹5,000.
 - COVID Shield Deposit: emergency-oriented; minimum ₹1,000.
-- AU FCNR (B) Deposit for NRIs: USD, EUR, GBP or CAD; renewal facility; minimum 500 units of the currency.
+- Before opening a deposit the bank suggests checking the interest rate, the tenure, the premature withdrawal penalty, how often interest is paid, the auto-renewal conditions and the minimum deposit.
+- AU FCNR (B) Deposit for NRIs: only in USD, EUR, GBP or CAD, no other currency; renewal facility; minimum 500 units of the currency.
 
 ## Recurring deposits
 
@@ -221,10 +242,14 @@ A recurring deposit (RD) is a regular monthly saving with a minimum instalment o
 
 Current accounts are for businesses, professionals, institutions and corporates; they generally earn no interest.
 
-- Balance: AU Current Account Basic ₹10,000 AMB; Platinum Business ₹1 lakh AMB; Royale Business Program ₹5 lakh group AMB; AU Power Account zero balance with at least 1 transaction of ₹100 a month through QR or POS.
+- Who can open one: proprietorships, partnerships, companies, startups, MSMEs, organisations and entrepreneurs.
+- Unlimited business transactions; cheques and demand drafts; NEFT, RTGS and IMPS; UPI and QR collections.
+
+- Balance: AU Current Account Basic ₹10,000 average monthly balance; Platinum Business ₹1 lakh average monthly balance; Royale Business Program ₹5 lakh group average monthly balance; AU Power Account zero balance with at least 1 transaction of ₹100 a month through QR or POS.
 - Royale Business Program: own choice of account number, grouped business and family accounts, Relationship Manager.
-- Royale Business for Chartered Accountants and Company Secretaries: no minimum balance, membership number as account number.
-- Royale Business Doctors and Agri: higher cash deposit limits, free QR and Soundbox, preferential loan pricing. Pharma: higher cash deposit limit, preferential loan pricing, overdraft facility.
+- For a Chartered Accountant or a Company Secretary: Royale Business for Chartered Accountants, or for Company Secretaries. No minimum balance; membership number as account number. Discounts on ERP and accounting tools for Chartered Accountants, and on compliance and governance tools for Company Secretaries.
+- For a doctor or a clinic: Royale Business Doctors. For an agri business: Royale Business Agri. Each has higher cash deposit limits, free QR and Soundbox, and preferential loan pricing.
+- For a pharma business: Royale Business Pharma, with a higher cash deposit limit, preferential loan pricing and an overdraft facility.
 - Institution Current Account: preferential pricing on Letters of Credit and Bank Guarantees; average quarterly balance flexibility of ₹5 lakh.
-- Free debit card on all packages. AU 0101 Business App.
+- Free debit card on all packages. AU 0101 Business App. Depending on the account: a Relationship Manager, doorstep banking and 24x7 support.
 - Documents: account opening form, PAN of business or proprietor, KYC documents, business address proof, Beneficial Ownership and FATCA declarations, authorised signatory KYC, initial funding cheque as per package.

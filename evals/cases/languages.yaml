@@ -258,3 +258,15 @@
     - say: ஆமாம், என் card பற்றி பேச வேண்டும்
   expect:
     tools_called: [{tool: transfer_to_human}]
+
+# 26 Dec 2026: on the phone the caller's audio names English; a typed line now does too.
+- id: l22-english-question-after-punjabi
+  set: other_languages
+  language: other
+  customer: null
+  turns:
+    - say: ਇੱਕ ਸਾਲ ਦੀ FD 'ਤੇ ਕਿੰਨਾ ਵਿਆਜ ਮਿਲਦਾ ਹੈ?
+    - say: And how much would I get on a two year deposit?
+  expect:
+    spoken_facts: ["7.00"]
+    reply_script: en-IN

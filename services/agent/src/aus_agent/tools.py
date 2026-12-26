@@ -38,10 +38,19 @@ SPECS: dict[ToolName, ToolSpec] = {
     for s in [
         ToolSpec(
             ToolName.GET_RATE,
-            "Look up an interest rate or charge from the approved rates sheet.",
+            "Look up any rate or charge on AU's rate sheet. It has: interest on savings, fixed, "
+            "NRI and FCNR deposits and on every loan; loan processing fees; the minimum balance of "
+            "every account, also of Ivy, Eternity, Student, AU Lite, Royale World and NRE or "
+            "NRO current accounts, which no document describes. "
+            "Credit cards: annual fee, foreign currency markup, interest on dues, late payment, "
+            "cash withdrawal, going over the limit, failed autopay, EMI conversion, Xpress Loan, "
+            "redeeming reward points, duplicate statement. Debit cards: annual fee, a new or "
+            "replacement card, use abroad. Also NEFT, RTGS, IMPS, cheque book, cheque bounce, "
+            "demand draft, locker rent, no dues certificate. It can compare: ask for the lowest "
+            "fee or the highest rate.",
             {
                 "product": _str(
-                    "Product, e.g. 'fixed deposit', 'savings account', 'personal loan'."
+                    "Product and charge, e.g. 'fixed deposit', 'cheque bounce charge'."
                 ),
                 "variant": _str("e.g. 'senior citizen'. Omit if unsaid."),
                 "tenure": _str("Tenure as said, e.g. '1 year', '400 days'. Omit if unsaid."),
@@ -51,7 +60,9 @@ SPECS: dict[ToolName, ToolSpec] = {
         ),
         ToolSpec(
             ToolName.SEARCH_KNOWLEDGE,
-            "Search approved product and policy content. Write the query in English.",
+            "Find a passage of the approved content again. All of it is already in your "
+            "instructions, so answer from there. Only for something you expect there and cannot "
+            "find. Write the query in English.",
             {"query": _str("Short English search query.")},
             ("query",),
         ),

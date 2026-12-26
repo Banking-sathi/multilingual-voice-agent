@@ -33,7 +33,8 @@ from pipecat.workers.runner import WorkerRunner
 
 from aus_agent.clarity import ASKED_ALREADY_NOTE, NOT_HEARD, asks_to_repeat
 from aus_agent.config import AgentSettings
-from aus_agent.promises import promises_verification
+from aus_agent.language import ReplyLanguage
+from aus_agent.promises import promises_a_look, promises_verification
 from aus_agent.safety.grounding import FALLBACK_EN, FALLBACK_HI
 from aus_agent.voice import call as call_module
 from aus_agent.voice import thinking
@@ -170,6 +171,8 @@ class _Bank:
             return ToolResult.ok({"expect_keypad": True}, say=INSTRUCTIONS)
         if tool.value == "prepare_card_action":
             return ToolResult.ok({"pending_id": "p1"}, say=READBACK)
+        if tool.value == "get_rate":
+            return ToolResult.ok({"rates": []})
         return ToolResult.ok({"done": True}, say="Your card is blocked now.")
 
     async def event(self, *args): ...
@@ -519,3 +522,69 @@ def test_verification_that_was_announced_is_started_once(monkeypatch, calls_the_
 )
 def test_what_counts_as_announcing_verification(reply, promised):
     assert promises_verification(reply) is promised
+
+
+@pytest.mark.parametrize("looked_up", [False, True])
+def test_a_promise_to_check_is_followed_by_the_answer(monkeypatch, looked_up):
+    """Typed question, 26 Dec 2026: "I'll check the rate sheet", and nothing was looked up. On a
+    call the caller would have sat waiting for an answer that never came."""
+    promise, answer = "I'll check the rate sheet for you.", "It is on the sheet."
+
+    async def happens(call, worker, voice):
+        await _says(worker, "What is the minimum balance of the Ivy account?")
+        await _until(lambda: answer in voice.said, 8)
+        await asyncio.sleep(0.5)
+
+    script = [(promise, "get_rate" if looked_up else None), (answer, None)]
+    bank, voice = _run(monkeypatch, script, happens)
+    assert len(bank.context) == 2 and voice.said.count(promise) == 1
+    assert CANNOT_ANSWER[ReplyLanguage.ENGLISH] not in voice.said
+
+
+@pytest.mark.parametrize(
+    ("reply", "promised"),
+    [
+        ("Ivy account का minimum balance जानने के लिए मैं rate sheet check करती हूँ।", True),
+        ("एक second, मैं देखती हूँ।", True),
+        ("Student account के लिए मैं rate sheet से जाँच करती हूँ।", True),
+        ("मैं check करके बताती हूँ।", True),
+        ("मैं इसका charge देख रही हूँ।", True),
+        ("I'll check the rate sheet for you.", True),
+        ("Let me look that up.", True),
+        ("मैं आपके लिए balance check कर सकती हूँ।", False),
+        ("क्या मैं check करूँ?", False),
+        ("मैं check करती हूँ। FD का rate 7.10% है।", False),  # and then it says it
+        ("Let me confirm: is it the Vetta card?", False),
+        ("Let me know if you need the documents.", False),
+        ("आप AU 0101 app में balance देख सकते हैं।", False),
+        ("The cards team will check it.", False),
+    ],
+)
+def test_what_counts_as_a_promise_to_look(reply, promised):
+    assert promises_a_look(reply) is promised
+
+
+def test_we_do_not_have_it_is_not_said_before_a_look(monkeypatch):
+    """ "I don't have that fee. Shall I connect you?", and the fee is on the sheet."""
+    asked, offer = "What is the processing fee on a loan against property?", "I can connect you."
+
+    async def happens(call, worker, voice):
+        await _says(worker, asked)
+        await _until(lambda: "It is on the sheet." in voice.said, 8)
+
+    script = [(f"I don't have that information. {offer}", None), ("", "get_rate"),
+              ("It is on the sheet.", None)]  # fmt: skip
+    bank, voice = _run(monkeypatch, script, happens)
+    assert [t for t, _ in bank.calls] == ["get_rate"]
+    assert offer not in voice.said and "I don't have that information." not in voice.said
+
+
+def test_we_do_not_have_it_is_said_after_a_look(monkeypatch):
+    said = "I don't have that information."
+
+    async def happens(call, worker, voice):
+        await _says(worker, "What is the penalty for closing a deposit early, what is the charge?")
+        await _until(lambda: said in voice.said, 8)
+
+    bank, voice = _run(monkeypatch, [("", "get_rate"), (said, None)], happens)
+    assert len(bank.context) == 2 and FALLBACK_EN not in voice.said

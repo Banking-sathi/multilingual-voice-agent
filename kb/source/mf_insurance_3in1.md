@@ -4,8 +4,9 @@
 
 ## Mutual funds
 
-AU Small Finance Bank is an AMFI-registered mutual fund distributor for multiple Asset Management Companies (AMCs).
+AU Small Finance Bank is an AMFI-registered mutual fund distributor for multiple Asset Management Companies (AMCs). Mutual funds carry market risk: every overview says so.
 
+- Why people choose them: professional fund managers, money spread over many securities, and easy withdrawal on business days.
 - Fund types: equity, large cap, mid cap, small cap, sector, thematic, debt, hybrid and other categories.
 - Minimum: investment can start from as low as Rs 100 in certain schemes.
 - Facilities: Systematic Investment Plans (SIPs), auto-investment, withdrawal facilities, dividend reinvestment options.
@@ -30,7 +31,7 @@ Mutual Fund investments are subject to market risks. Read all scheme-related doc
 
 The AU 3-in-1 Account combines a Savings Account (holds funds and earns interest), a Trading Account (buy and sell securities) and a Demat Account (holds shares electronically).
 
-- Funds stay in the AU Savings Account until the trade is executed. Only the trade amount is kept on temporary hold. Savings interest continues to accrue on the available balance until execution.
+- Savings interest does not stop: funds stay in the AU Savings Account until the trade is executed, and the available balance keeps earning interest. Only the trade amount is kept on temporary hold.
 - Trading is available during market hours. Call-and-trade is supported.
 - Advice and investment opportunities in equities, commodities, currency markets and E-Gold.
 - Support: dedicated advisor for buying and selling shares, Intelligent Advisory Portfolio, HNI (High Net Worth Individual) advisory desk, Research 360 App for market research.
@@ -39,7 +40,7 @@ The AU 3-in-1 Account combines a Savings Account (holds funds and earns interest
 
 The 3-in-1 account can be opened free of cost, with free Trading and Demat account opening. No hidden charges are mentioned on the product page.
 
-- Step 1: download the AU 0101 Mobile Banking App and go to Investments > Equity Trading.
+- Step 1: download the AU 0101 Mobile Banking App and go to Investments, then Equity Trading.
 - Step 2: keep PAN Card, address proof and photograph ready.
 - Step 3: the Trading and Demat account gets created.
 - Step 4: start investing.
@@ -51,7 +52,7 @@ AU offers 4 categories of life insurance: savings, investment, health and term p
 - Savings plans: goal-based savings with guaranteed returns and life cover. For children's education, retirement planning and low-risk wealth accumulation.
 - Investment plans: wealth creation with life cover and potential market-linked returns. For long-term investors.
 - Health plans: medical risk protection and critical illness protection. Returns are not the primary objective.
-- Term plans: pure life insurance with high life cover; no maturity wealth creation focus. For income earners with dependents and customers seeking high cover at affordable premiums.
+- Term plans: pure life insurance with high life cover for the family. They only protect, and are not meant to give money back at the end: if asked, say no. Guaranteed returns come with savings plans. For income earners with dependents and customers seeking high cover at affordable premiums.
 - Support: 24x7 through AU Bank channels.
 
 ## Health insurance
@@ -68,7 +69,7 @@ AU offers 4 categories of health insurance.
 AU recommends checking these before buying a policy.
 
 - Life: family's future financial needs, loans and liabilities, sum assured, policy tenure, policy type (Term, Savings, Investment/ULIP), premium affordability, exclusions, waiting periods and claims process.
-- Health: coverage amount, pre- and post-hospitalization cover, waiting periods for pre-existing diseases and specific illnesses, cashless network hospitals nearby, room rent limits, co-payment, sub-limits, individual or family floater, No Claim Bonus (NCB) and add-ons.
+- Health: coverage amount, pre- and post-hospitalization cover, waiting periods for pre-existing diseases and specific illnesses, cashless network hospitals nearby, room rent limits, co-payment, sub-limits, individual or family floater, No Claim Bonus (NCB), wellness benefits and add-ons.
 
 ## Suspicious insurance calls
 

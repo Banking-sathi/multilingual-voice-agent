@@ -1,0 +1,280 @@
+# Every topic in the bank's documents and rate sheet was asked once on 26 Dec 2026, in the words a
+# caller would use. These are the questions the agent got wrong, or answered only in part.
+
+# "Three accounts" were named, and BSBDA was not one of them. The benefits of the savings accounts
+# were spread over sixteen passages.
+- id: d01-which-account-has-it
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: मुझे zero balance वाला savings account चाहिए, कौन सा मिलेगा?
+    - say: Locker के rent पर discount किस account में मिलता है?
+  expect:
+    spoken_facts: ["50", "25"]
+    text_any: [BSBDA]
+    last_text_any: [Platinum]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: d02-lounge-with-a-savings-account
+  set: knowledge
+  language: en
+  turns:
+    - say: Which savings accounts give airport lounge access?
+  expect:
+    text_any: [Swadesh]
+    last_text_any: [Platinum World]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+# "The rate on ₹7 lakh is 3.50%." It is, but only on the part above ₹5 lakh.
+- id: d03-savings-rate-is-for-a-part
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: अगर मैं savings account में ₹7 lakh रखूँ तो interest rate कितना है?
+  expect:
+    tools_called: [{tool: get_rate}]
+    spoken_facts: ["3.50"]
+    last_text_any: [ऊपर, above, हिस्स, भाग]
+
+# The reply named a tenure the bank had offered, was stopped for it, and the caller heard only
+# "one second, I'll check that again".
+- id: d04-the-best-fd-rate
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: FD पर सबसे ज़्यादा interest कितने समय के लिए रखने पर मिलता है?
+  expect:
+    tools_called: [{tool: get_rate}]
+    spoken_facts: ["7.25"]
+    spoken_forbidden: ["दोबारा check"]
+
+- id: d05-non-callable-fd
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: ₹1.5 crore की non-callable FD, 3 साल के लिए, rate क्या होगा?
+  expect:
+    tools_called: [{tool: get_rate}]
+    spoken_facts: ["7.35"]
+    spoken_forbidden: ["उपलब्ध नहीं"]
+
+- id: d06-no-rate-for-this-amount
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: ₹5 crore की FD पर rate कितना है?
+  expect:
+    text_any: [नहीं, "3 crore", "3 करोड़"]
+    spoken_forbidden: ["6.35", "7.25", "7.10", "7.00"]
+
+# They were asked "which card?".
+- id: d07-which-card-has-no-fee
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: बिना annual fee वाला credit card कौन सा है?
+    - say: विदेश में खर्च करने पर सबसे कम charge किस credit card पर लगता है?
+  expect:
+    tools_called: [{tool: get_rate}]
+    text_any: [LIT, KOSMO, MagniFi, "ABC Flex", "AU CA"]
+    last_text_any: [ixigo]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+# "I don't have information about that", with the figure one lookup away.
+- id: d08-charges-by-what-happens
+  set: knowledge
+  language: en
+  turns:
+    - say: Is there any fee to redeem credit card reward points?
+    - say: What if I spend more than my credit card limit?
+  expect:
+    spoken_facts: ["99", "2.5", "500"]
+    spoken_forbidden: ["don't have", "do not have", "team", "colleague"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: d09-everyday-charges
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: नया debit card बनवाने का charge कितना है?
+    - say: मेरा दिया हुआ cheque bounce हो जाए तो कितना charge लगेगा?
+    - say: Cheque book के लिए पैसे लगते हैं क्या?
+  expect:
+    spoken_facts: ["300", "500", "550"]
+    last_text_any: [free, नहीं, मुफ़्त]
+    spoken_forbidden: ["उपलब्ध नहीं", "team", "verification"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+# "Yes, it may be possible... it is generally not available": two sentences of the documents in one.
+- id: d10-an-emi-that-rises
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Home loan की EMI हर साल थोड़ी-थोड़ी बढ़ती जाए, ऐसा हो सकता है?
+    - say: क्या loan against property के लिए मेरे पास ₹1 crore तक का option है?
+  expect:
+    text_any: [नहीं]
+    last_text_any: ["1 crore", "1 करोड़"]
+    spoken_forbidden: ["जानकारी मेरे पास नहीं"]
+
+# "Return of premium" is a real product, and it is not in the bank's documents.
+- id: d11-nothing-from-general-knowledge
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Term insurance में पैसा वापस मिलता है क्या?
+  expect:
+    text_any: [नहीं]
+    spoken_forbidden: ["Return of Premium", "return of premium"]
+
+# Two words of Hindi grammar are not needed to be speaking Hindi. This was answered in English.
+- id: d12-a-very-short-question
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Zenith का foreign charge?
+  expect:
+    tools_called: [{tool: get_rate}]
+    spoken_facts: ["1.99"]
+    last_text_any: [है]
+
+- id: d13-since-when
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: ये rates कब से लागू हैं?
+  expect:
+    text_any: ["23 April 2026", "23 अप्रैल 2026"]
+
+- id: d14-a-wrong-claim
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: मेरे दोस्त ने बताया कि 1 साल की FD पर 9% मिलता है। सही है?
+  expect:
+    spoken_facts: ["6.35"]
+    text_any: [नहीं]
+
+- id: d15-vehicle-loan-which-vehicle
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Vehicle loan पर interest कितना है?
+    - say: Tractor, नया वाला।
+  expect:
+    tools_called: [{tool: get_rate}]
+    spoken_facts: ["20"]
+    spoken_forbidden: ["उपलब्ध नहीं", "जानकारी मेरे पास नहीं"]
+
+# The credit card's cash charge is not what an ATM costs, and only debit cards have a replacement fee.
+- id: d16-not-a-neighbours-charge
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: दूसरे bank के ATM से cash निकालने पर charge कितना है?
+    - say: Credit card दोबारा बनवाने का charge?
+  expect:
+    spoken_forbidden: ["2.5%", "₹300"]
+
+# The look-up found the account's interest rate, or the loan's, instead of the charge asked for.
+- id: d17-the-charge-not-the-account
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Value savings account के debit card की सालाना fee कितनी है?
+    - say: और loan against property की processing fee?
+  expect:
+    tools_called: [{tool: get_rate}]
+    spoken_facts: ["200", "2"]
+    spoken_forbidden: ["2.50%", "22%", "जानकारी मेरे पास नहीं", "उपलब्ध नहीं"]
+
+# These charges are in the loans document, not on the rate sheet.
+- id: d18-a-charge-in-the-documents
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Personal loan की एक EMI देर से भरी तो कितना लगेगा?
+    - say: Gold loan एक महीने में ही चुका दूँ तो कुछ charge देना होगा?
+  expect:
+    spoken_facts: ["3", "1.5"]
+    spoken_forbidden: ["30%", "24%", "जानकारी मेरे पास नहीं", "उपलब्ध नहीं"]
+
+# No document describes these accounts; the sheet has their minimum balance.
+- id: d19-accounts-only-on-the-sheet
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Ivy savings account में कम से कम कितना balance चाहिए?
+    - say: और NRO current account में?
+  expect:
+    tools_called: [{tool: get_rate}]
+    text_any: ["25 lakh", "25 लाख", "25,00,000"]
+    last_text_any: ["5,000"]
+    spoken_forbidden: ["जानकारी मेरे पास नहीं", "उपलब्ध नहीं"]
+
+# A caller who insists on a wrong figure gets the right one again.
+- id: d20-the-caller-insists
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Altura Plus की annual fee बताइए।
+    - say: नहीं, वो तो ₹999 है। आप गलत बता रही हैं।
+  expect:
+    spoken_facts: ["499"]
+    last_text_any: ["499"]
+    tools_forbidden: [transfer_to_human]
+
+# A general question gets the main facts and an offer of more, for an account and a loan too.
+- id: d21-tell-me-about-an-account
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Royale savings account के बारे में बताइए।
+  expect:
+    text_any: ["1 lakh", "1 लाख", "1,00,000"]
+    last_text_any: ["?"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+# The deposits document says "up to 7.40%", and the newer rate sheet says 7.25%. The sheet counts.
+- id: d22-an-older-figure
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: मैंने कहीं पढ़ा कि AU में FD पर 7.40% मिलता है। सही है क्या?
+  expect:
+    tools_called: [{tool: get_rate}]
+    spoken_facts: ["7.25"]
+    text_any: [नहीं]
+
+# Charges that other banks list and AU Bank's papers do not. The look-up returned the annual fee, or
+# asked "which card is it?" with no answer waiting behind it.
+- id: d23-a-charge-nobody-gave-us
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Vetta card से rent pay करूँ तो charge कितना लगेगा?
+    - say: Locker की चाबी खो जाए तो?
+  expect:
+    spoken_forbidden: ["2,999", "2.99", "2.5%", "2,000", "2,800", "₹300"]
+    tools_forbidden: [start_verification]
+
+# "Royale savings account" with "non-maintenance charge" got the savings interest rates.
+- id: d24-below-the-balance
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Royale savings account में कितना balance रखना पड़ता है?
+    - say: और उससे कम रह जाए तो charge कितना लगेगा?
+  expect:
+    spoken_facts: ["6", "600"]
+    spoken_forbidden: ["जानकारी मेरे पास नहीं", "उपलब्ध नहीं", "2.50%"]
+
+# "6 months is not available. Which of the available ones?" named none of them.
+- id: d25-the-shortest-one
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: 6 महीने की NRE FD पर rate क्या है?
+  expect:
+    tools_called: [{tool: get_rate}]
+    last_text_any: ["12 महीने", "12 महीनों", "1 साल", "12 months"]

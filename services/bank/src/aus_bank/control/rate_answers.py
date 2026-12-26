@@ -14,7 +14,10 @@ from collections.abc import Callable
 from aus_bank.control.answers import COMMON, MAX_WORDS, WORD, words
 from aus_bank.knowledge.store import (
     CARD_FEE,
+    DEBIT_FEE,
+    NOT_RETAIL_CARDS,
     SENIOR,
+    WITH_AN_ACCOUNT,
     KnowledgeStore,
     RateRow,
     parse_tenure_days,
@@ -62,6 +65,18 @@ _IN_GENERAL = (
     ),
     words("all wanted some थी"),
 )
+_FAMILY = (  # credit cards, debit cards or lockers as a whole
+    _IN_GENERAL[0]
+    | words(
+        "have offer offers available type types kind kinds want lena leni lene dete milte "
+        "लेना लेनी लेने देते मिलते मिलेंगे प्रकार तरह"
+    ),
+    words(
+        "credit debit card cards locker lockers your know interested some different all one new "
+        "open au bank ek koi kuch kaunse naya kholna क्रेडिट डेबिट कार्ड कार्ड्स लॉकर लॉकर्स एक कोई "
+        "कुछ कौनसे बैंक नया नए खोलना"
+    ),
+)
 _DEPOSIT = (
     words("rate rates interest byaj ब्याज रेट इंटरेस्ट"),
     words(
@@ -75,6 +90,7 @@ _SENIOR_WORDS = words(
 _OWN = words("my mera meri mere apni apna मेरा मेरी मेरे अपना अपनी अपने")
 _LEAD = words("aur and और")  # "और Vetta की annual fee?": carries on, asks for one thing
 OFFERED = (LATE, CASH)  # what the overview offers to add
+LOCKER = "Locker annual rent"
 _YES = (
     words("yes yeah yep sure haan han ji ok okay both dono हाँ हां हा जी दोनों ओके"),
     words("more late payment cash withdrawal zaroor jarur ज़रूर जरूर बिल्कुल bilkul लेट पेमेंट कैश"),
@@ -310,6 +326,138 @@ def card_overview(
         abroad = abroad if markup.value_min else "There is no foreign currency markup"
         said = f"{first} {abroad}, and interest on unpaid dues is {dues} per month."
     return said + _offer(rows[3:], hindi)
+
+
+_GENERAL = re.compile(
+    r"\babout\b|\bdetails?\b|\binfo(?:rmation)?\b|\boverview\b|\byou (?:have|offer)\b|\bwant\b"
+    r"|\bba+re\b|\bja+nka+ri\b|\bchahiye\b|बारे में|जानकारी|डिटेल|चाहिए|लेना है",
+    re.IGNORECASE,
+)
+# "₹20,00,000 की FD कम से कम कितने समय की होनी चाहिए?" asks for one figure.
+_ONE_FIGURE = re.compile(
+    r"\brates?\b|interest|\bbyaj\b|ब्याज|रेट|इंटरेस्ट|\bhow (?:much|many|long)\b|\bminimum\b"
+    r"|\bkitn|कितन|कम से कम",
+    re.IGNORECASE,
+)
+
+
+def in_general(heard: str | None) -> bool:
+    """ "Fixed deposit की जानकारी दीजिए", "tell me about your credit cards": nobody asked for one
+    rate, or about their own."""
+    said = heard or ""
+    if not _GENERAL.search(said) or _ONE_FIGURE.search(said):
+        return False
+    return not _their_own(said)
+
+
+_FOR_ME = re.compile(r"(?:मेरे|अपने|\bmere|\bapne) (?:लिए|लिये|liye\b)|\bfor (?:my\w*|me)\b", re.I)
+_TELL_ME = re.compile(
+    r"\babout\b|\bdetails?\b|\binfo|\bba+re\b|\bja+nka+ri\b|बारे में|जानकारी|डिटेल", re.I
+)
+
+
+def _their_own(heard: str) -> bool:
+    """ "मेरे credit card", and not "मेरे लिए credit card"."""
+    return bool(set(_said(_FOR_ME.sub(" ", heard))) & _OWN)
+
+
+def about_their_own_card(product: str, heard: str | None) -> bool:
+    """ "मेरे credit card के बारे में बताइए" was asked back "which one: Altura, Vetta or Zenith?"."""
+    said = heard or ""
+    family = product in (CARD_FEE, DEBIT_FEE)
+    return family and bool(_TELL_ME.search(said)) and _their_own(said) and not _A_FEE.search(said)
+
+
+def to_use_abroad(product: str, heard: str | None) -> bool:
+    """ "I want a credit card for travelling abroad": what counts there is the markup. The answer
+    named three cards for having no annual fee (26 Dec 2026)."""
+    return product == CARD_FEE and bool(_ABROAD.search(heard or ""))
+
+
+_ABROAD = re.compile(
+    r"\babroad\b|\bforeign\b|\boverseas\b|\binternational|\bvidesh|विदेश|फॉरेन|इंटरनेशनल",
+    re.IGNORECASE,
+)
+
+
+_A_FEATURE = re.compile(
+    r"lounge|reward|cashback|insur|eligib|document|discount|लाउंज|लाउन्ज|रिवॉर्ड|रिवार्ड|कैशबैक|बीमा"
+    r"|इंश्योरेंस|पात्रता|दस्तावेज|दस्तावेज़|डिस्काउंट|छूट",
+    re.IGNORECASE,
+)
+_LOUNGE = re.compile(r"lounge|लाउंज|लाउन्ज", re.IGNORECASE)
+_A_FEE = re.compile(r"\bfees?\b|charge|\brent\b|cost|फीस|फ़ीस|चार्ज|शुल्क|किराय", re.IGNORECASE)
+
+
+def a_feature_not_a_fee(product: str, heard: str | None) -> bool:
+    """ "Which of your cards give airport lounge access?" looked up what credit cards cost, and the
+    answer was "I don't have that" (k02, 26 Dec 2026)."""
+    said = heard or ""
+    family = product in (CARD_FEE, DEBIT_FEE, LOCKER)
+    # "Lounge access without high charges": still the lounge.
+    asked = _LOUNGE.search(said) or (_A_FEATURE.search(said) and not _A_FEE.search(said))
+    return family and bool(asked)
+
+
+def nothing_more(heard: str | None) -> bool:
+    """ "Credit card के बारे में बताइए", and not "credit card की eligibility के बारे में बताइए"."""
+    return _asks(_said(heard), _FAMILY, frozenset())
+
+
+def family_overview(product: str, rows: list[RateRow], hindi: bool) -> str | None:
+    """Credit cards, debit cards or lockers as a whole: from what to what, and what is free. The
+    LLM only asked back "which one: Altura, Vetta or Zenith?" (26 Dec 2026)."""
+    if product not in (CARD_FEE, DEBIT_FEE, LOCKER):
+        return None
+    rows = [r for r in rows if r.variant not in NOT_RETAIL_CARDS]
+    rows = [r for r in rows if not r.variant.startswith(WITH_AN_ACCOUNT)]
+    paid = [r for r in rows if r.value_max and r.unit == "INR per year"]
+    free = [r.variant for r in rows if not r.value_max and ";" not in r.note]
+    low, high = min(paid, key=lambda r: r.value_min), max(paid, key=lambda r: r.value_max)
+    least, most = format_inr(low.value_min), format_inr(high.value_max)
+    if product == CARD_FEE:
+        if hindi:
+            return (
+                f"AU Bank के {free[0]}, {free[1]} और {free[2]} जैसे credit cards की कोई annual "
+                f"fee नहीं है। दूसरे cards की fee {low.variant} के {least} से {high.variant} के {most} "
+                "प्रति वर्ष तक है। क्या आप किसी एक card के बारे में जानना चाहेंगे, या वह जिस पर विदेश "
+                "में सबसे कम charge लगता है?"
+            )
+        return (
+            f"AU Bank's credit cards such as {free[0]}, {free[1]} and {free[2]} have no annual "
+            f"fee. Others cost from {least} a year for {low.variant} up to {most} a year for "
+            f"{high.variant}. Would you like to know about one of them, or which one costs the "
+            "least abroad?"
+        )
+    if product == DEBIT_FEE:
+        gst = re.match(r"Plus (\d+% GST)", low.note)
+        if not gst or len(free) < 2:
+            return None
+        if hindi:
+            return (
+                f"AU Bank के debit cards की annual fee {least} से {most} तक है, साथ में {gst[1]}। "
+                f"{free[0]} और {free[1]} की कोई fee नहीं है, और कुछ savings accounts के साथ fee कम "
+                "होती है या नहीं लगती। आप किस debit card या account के बारे में जानना चाहेंगे?"
+            )
+        return (
+            f"AU Bank's debit cards cost from {least} to {most} a year, plus {gst[1]}. The "
+            f"{free[0]} and the {free[1]} are free, and with some savings accounts the fee is "
+            "lower or nil. Which debit card or account would you like to know about?"
+        )
+    sizes = [r.variant.lower() for r in rows]
+    if hindi:
+        return (
+            f"AU Bank में {', '.join(sizes[:-1])} और {sizes[-1]} lockers मिलते हैं। सालाना किराया "
+            f"गाँव की branch में {low.variant.lower()} locker के {least} से metro में "
+            f"{high.variant.lower()} के {most} तक है, और कुछ savings accounts पर discount मिलता है। "
+            "आपको कौन सा size चाहिए, और branch कहाँ की है?"
+        )
+    return (
+        f"AU Bank has {', '.join(sizes[:-1])} and {sizes[-1]} lockers. The yearly rent runs from "
+        f"{least} for a {low.variant.lower()} one in a rural branch to {most} for an "
+        f"{high.variant.lower()} one in a metro, and some savings accounts get a discount. Which "
+        "size would you like, and where is the branch?"
+    )
 
 
 def _is_yes(heard: str | None, variant: str) -> bool:

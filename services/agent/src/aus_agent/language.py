@@ -190,7 +190,11 @@ def detect(text: str) -> ReplyLanguage | None:
     latin = [w.lower() for w in words if re.match(r"[A-Za-z]", w)]
     if devanagari and devanagari >= len(latin):
         return ReplyLanguage.HINDI
-    if devanagari >= 2 and any(w in HINDI_GRAMMAR for w in words):
+    # "Vetta की fee?", "Zenith का foreign charge?": one Hindi word holds a list of names together.
+    # An English sentence has English grammar in it (26 Dec 2026).
+    english = (_ENGLISH_GRAMMAR - {"please"}) & set(latin)
+    hindi = any(w in HINDI_GRAMMAR for w in words)
+    if hindi and devanagari and (devanagari >= 2 or not english):
         return ReplyLanguage.HINGLISH
     hindi_hits = sum(1 for w in latin if w in HINDI_ROMAN)
     if hindi_hits >= 2 or (latin and hindi_hits / len(latin) >= 0.25):
@@ -411,7 +415,11 @@ _OWN_WORDS = {
     ReplyLanguage.MARATHI: _word_set(
         "आहे आहेत आहात मला माझा माझी माझे माझं माझ्या तुम्ही तुमचा तुमची तुमचे काय किती कसे कसं कसा कधी "
         "सांगा करा करायचं करायचे पाहिजे हवा हवी हवे हवंय नाही झाला झालं झाली झाले आणि च्या चा ची चे चं "
-        "हरवलं हरवले शकता"
+        "हरवलं हरवले शकता "
+        # A question about a product (26 Dec 2026)
+        "एका मिळतं मिळते मिळतो मिळेल मिळतात मिळणार लागतं लागते लागतो लागेल लागतात असतं असते असतो "
+        "असेल असतात होईल साठी वर्षाच्या वर्षाची वर्षाचा वर्षाचे महिन्याच्या महिन्याची महिन्याचा "
+        "खात्यात खात्याचा खात्याची खातं कोणतं कोणते कोणता कोणती"
     ),
     ReplyLanguage.PUNJABI: _word_set(
         "ਦਾ ਦੀ ਦੇ ਦੀਆਂ ਨੂੰ ਮੈਨੂੰ ਵਿੱਚ ਵਿਚ ਕਿੰਨਾ ਕਿੰਨੀ ਕਿੰਨੇ ਦੱਸੋ ਦੱਸ ਤੁਸੀਂ ਤੁਹਾਡਾ ਚਾਹੀਦਾ ਚਾਹੀਦੀ ਕਿਵੇਂ ਕਦੋਂ ਗੁੰਮ "
@@ -465,7 +473,7 @@ def written_language(text: str) -> str | None:
             return lang.value
     if len(_OWN_WORDS[ReplyLanguage.MARATHI] & set(_TOKEN.findall(text))) >= 2:
         return ReplyLanguage.MARATHI.value
-    return None
+    return ReplyLanguage.ENGLISH.value if detect(text) is ReplyLanguage.ENGLISH else None
 
 
 def from_preference(value: str | None) -> ReplyLanguage | None:
@@ -478,6 +486,28 @@ def from_preference(value: str | None) -> ReplyLanguage | None:
         if v in (lang.value.lower(), lang.value[:2], p.name.lower()):
             return lang
     return None
+
+
+# "₹6.75%", and marks nobody can say ("।_rates"): one reply each in 1,500 (26 Dec 2026)
+_RUPEE_PERCENT = re.compile(r"₹\s*(?=[\d.,]+\s*%)")
+_MARKS = re.compile(r"[_*`]+")
+# "bete, मैं आपको deposits team से connect कर सकती हूँ" (C14, 26 Dec 2026): a bank does not call its
+# caller "son". Only as a form of address: "आपके भाई" stays.
+_TOO_FAMILIAR = re.compile(
+    r"(^|[।.?!]\s+)(?:bete|beta|beti|bhai|bhaiya|yaar|dear|बेटे|बेटा|बेटी|भाई|भैया|यार)\s*,\s*", re.I
+)
+# A Gujarati or Marathi "note" left alone after the end of a Hindi answer (26 Dec 2026).
+_LONE_NOTE = re.compile(r"(?<![\u0900-\u0963])नों[धद](?![\u0900-\u0963])[:.।]?\s*$")
+# The offer of a person, in English at the end of a Hindi answer: 3 replies in 326 when a whole
+# section of questions was asked in one call.
+_TEAM_IN_ENGLISH = re.compile(
+    r"\bI can (?:also )?connect you (?:to|with) (?:an? |the |our )?([a-z ]+?)[.?!]*(?=\s*$)", re.I
+)
+
+
+def _team_in_hindi(m: re.Match[str]) -> str:
+    whom = "किसी colleague" if m[1] == "colleague" else m[1].replace("colleague", "team")
+    return f"मैं आपको {whom} से जोड़ सकती हूँ।"
 
 
 class LanguageTracker:
@@ -552,6 +582,14 @@ class LanguageTracker:
         """The caller's words as they should be shown and passed on. Once the call is back in
         Hindi, a line still written in the old language's script is moved to Devanagari."""
         return transcript if is_preview(self.current) else to_devanagari(transcript)
+
+    def reply_text(self, sentence: str) -> str:
+        """The LLM's own words, put right before they are spoken: the script of the call, no
+        rupee sign on a percentage, no stray marks, no English offer in a Hindi call."""
+        if self.current in (ReplyLanguage.HINDI, ReplyLanguage.HINGLISH):
+            sentence = _LONE_NOTE.sub("", _TEAM_IN_ENGLISH.sub(_team_in_hindi, sentence))
+        sentence = _TOO_FAMILIAR.sub(r"\1", sentence)
+        return _MARKS.sub(" ", _RUPEE_PERCENT.sub("", self.in_reply_script(sentence)))
 
     @property
     def note(self) -> str:

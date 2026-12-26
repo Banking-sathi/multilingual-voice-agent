@@ -26,6 +26,7 @@ from aus_agent.language import (
     sounds_hindi,
     speech_code,
     voice_code,
+    written_language,
 )
 from aus_agent.pace import SLOW, pace_request
 from aus_agent.promises import promises_verification
@@ -307,8 +308,32 @@ def test_hindi_with_many_english_words_is_not_english(said):
 
 
 @pytest.mark.parametrize(
-    "said", ["My name is राहुल शर्मा, please check my balance", "What is the rate on a रुपे card?"]
-)
+    "said",
+    ["Zenith का foreign charge?", "Vetta की fee?", "FD का rate?", "NEFT का charge?",
+     "credit card का late payment charge please", "Locker का rent?"],
+)  # fmt: skip
+def test_one_hindi_word_between_product_names_is_not_english(said):
+    """26 Dec 2026: "Zenith का foreign charge?" was answered in English."""
+    assert detect(said) is R.HINGLISH
+    call = LanguageTracker()
+    call.observe(said)
+    assert call.current is not R.ENGLISH
+
+
+@pytest.mark.parametrize(
+    "said",
+    ["एका वर्षाच्या FD वर किती व्याज मिळतं?", "Locker साठी किती पैसे लागतात?",
+     "Vetta card ची annual fee किती असते?", "माझ्या debit card ची fee किती आहे?"],
+)  # fmt: skip
+def test_typed_marathi_is_told_from_hindi(said):
+    """n01, 26 Dec 2026: it was read as Hindi, and the caller was asked to say it again."""
+    assert written_language(said) == R.MARATHI.value
+
+
+@pytest.mark.parametrize(
+    "said", ["My name is राहुल शर्मा, please check my balance", "What is the rate on a रुपे card?",
+             "What is the fee of the card की?"]
+)  # fmt: skip
 def test_an_english_line_with_a_hindi_name_stays_english(said):
     assert detect(said) is R.ENGLISH
 
@@ -710,3 +735,50 @@ def test_a_date_with_a_native_month_must_match_the_bank():
     g.use_language(TAMIL, True)
     assert g.problems("உங்கள் FD 14 ஜூன் 2027 அன்று முடியும்.") == []
     assert g.problems("உங்கள் FD 14 ஜூலை 2027 அன்று முடியும்.") == ["ungrounded_date"]
+
+
+@pytest.mark.parametrize(
+    ("written", "spoken"),
+    [
+        ("सबसे ज़्यादा rate ₹6.75% प्रति वर्ष है।", "सबसे ज़्यादा rate 6.75% प्रति वर्ष है।"),
+        ("The fee is ₹ 1% of the amount.", "The fee is 1% of the amount."),
+        ("Fee ₹99 और GST 18% है।", "Fee ₹99 और GST 18% है।"),
+        ("₹1,00,000 पर 7.25% मिलता है।", "₹1,00,000 पर 7.25% मिलता है।"),
+        ("देखना चाहिए।_rates या Green FD?", "देखना चाहिए। rates या Green FD?"),
+        ("उपलब्ध नहीं है। I can connect you to the loans team.",
+         "उपलब्ध नहीं है। मैं आपको loans team से जोड़ सकती हूँ।"),
+        ("I can connect you to an accounts colleague.",
+         "मैं आपको accounts team से जोड़ सकती हूँ।"),
+        ("I can connect you to a colleague.", "मैं आपको किसी colleague से जोड़ सकती हूँ।"),
+        ("जानकारी नहीं है। bete, मैं आपको connect कर सकती हूँ।",
+         "जानकारी नहीं है। मैं आपको connect कर सकती हूँ।"),
+        ("बेटा, FD का rate 6.35% है।", "FD का rate 6.35% है।"),
+        ("आपके भाई, जो NRI हैं, NRE account खोल सकते हैं।",
+         "आपके भाई, जो NRI हैं, NRE account खोल सकते हैं।"),
+    ],
+)  # fmt: skip
+def test_the_llm_s_slips_of_the_pen_are_not_spoken(written, spoken):
+    """p12 and p9, 26 Dec 2026."""
+    assert LanguageTracker(R.HINGLISH).reply_text(written) == spoken
+
+
+def test_a_lone_foreign_note_after_the_answer_is_left_out():
+    """U4, 26 Dec 2026: "Vikaas account में maximum monthly credit ₹1 लाख है। नोंध"."""
+    lang = LanguageTracker(ReplyLanguage.HINDI)
+    assert lang.reply_text("Maximum monthly credit ₹1 लाख है। नोंध").strip().endswith("है।")
+    assert not lang.reply_text("नोंध").strip()
+    assert "नोंदणी" in lang.reply_text("यह नोंदणी है।")
+
+
+def test_an_english_call_keeps_its_english_offer():
+    said = "I don't have that. I can connect you to the loans team."
+    assert LanguageTracker(R.ENGLISH).reply_text(said) == said
+
+
+def test_a_typed_english_question_leaves_a_preview_language_as_a_spoken_one_does():
+    """n8: on a phone call the ear names English; a typed line had no such label."""
+    line = "What is the interest rate on a one year FD?"
+    assert heard_language(written_language(line), 1.0, line, R.PUNJABI) is R.ENGLISH
+    for stays in ("okay, thank you", "debit card block", "Digital account"):
+        code = written_language(stays)
+        assert code is None or heard_language(code, 1.0, stays, R.PUNJABI) is None

@@ -42,6 +42,7 @@ from pipecat.turns.user_mute import BaseUserMuteStrategy
 
 from aus_agent.clarity import asks_to_repeat
 from aus_agent.language import ReplyLanguage
+from aus_agent.promises import promises_a_look
 from aus_agent.safety.grounding import FALLBACK_EN, FALLBACK_HI
 from aus_agent.safety.redaction import ENDS_ON_SECRET, redact
 from aus_agent.voice.ear import HEARD, UNOFFERED
@@ -247,8 +248,12 @@ class PreSpeechChecks(FrameProcessor):
             elif not self._wrote:
                 self.create_task(self._nothing_said(self._began), name="empty-reply")
             await self.push_frame(frame, direction)
-            if not self._used_tool and self.call.state.verification_due(self._said):
+            if self._used_tool:
+                return
+            if self.call.state.verification_due(self._said):
                 await self.call.start_verification()
+            elif not self._blocked and promises_a_look(self._said):
+                await self.call.on_promise_only()
         elif isinstance(frame, InterruptionFrame):
             self._buffer, self._cut_off_at = "", time.monotonic()
             await self.push_frame(frame, direction)
@@ -275,8 +280,12 @@ class PreSpeechChecks(FrameProcessor):
             # Observed 12 Dec: the outcome of a card block was played twice.
             self._kept += 1  # not a failure: the content was delivered
             return
+        if any("not_looked_up" in reasons for _, reasons in self._blocked):
+            return  # "Shall I connect you?" after a "we do not have it" that was held back
         # A Hindi word in a neighbouring script is the right word: move it, don't lose the answer.
-        sentence = self.call.lang.in_reply_script(sentence)
+        sentence = self.call.lang.reply_text(sentence)
+        if not sentence.strip():
+            return
         problems = self.call.guard.problems(sentence)
         if problems:
             logger.warning(f"Pre-speech check blocked a sentence: {problems}")

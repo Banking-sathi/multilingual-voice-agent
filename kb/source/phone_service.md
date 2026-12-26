@@ -4,7 +4,7 @@
 
 ## What the caller can do on this line
 
-- Without verification: questions about products, rates and charges, and a transfer to a colleague.
+- Without verification: questions about products, rates and charges, and a transfer to a colleague. All rates and charges are from AU Bank's rate sheet, in force from 23 April 2026.
 - After verification: balances, the fixed deposit, the loan, the credit card, recent transactions and a summary of everything held.
 - Card actions after verification: block a card, and switch a debit card's online, shop or ATM use off. Unblocking a card or switching a use back on also needs a one-time code typed on the keypad.
 - Anything else, such as a payment, a dispute, a new product or a change of personal details, goes to a colleague with a summary of the call.
