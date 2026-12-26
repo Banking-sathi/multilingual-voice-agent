@@ -26,6 +26,8 @@ from aus_shared.formatting import format_inr
 
 MARKUP, INTEREST = "Credit card foreign currency markup", "Credit card finance charge"
 LATE, CASH = "Credit card late payment fee", "Credit card cash advance charge"
+OVER, RETURN = "Credit card overlimit charge", "Credit card payment return charge"
+REDEEM = "Credit card reward redemption fee"
 
 _CARD = words(
     "credit card cards charge charges lagta lagti lagega lagegi laga rate its this that these "
@@ -77,9 +79,30 @@ _YES = (
     words("yes yeah yep sure haan han ji ok okay both dono हाँ हां हा जी दोनों ओके"),
     words("more late payment cash withdrawal zaroor jarur ज़रूर जरूर बिल्कुल bilkul लेट पेमेंट कैश"),
 )
+# "और बताइए", "what else?": about the card being talked about, and nothing else.
+_MORE = (
+    words("more else other others rest further additional aur baki baaki alawa और बाकी बाक़ी अलावा"),
+    _IN_GENERAL[0]
+    | _IN_GENERAL[1]
+    | words(
+        "any anything something everything there fee fees kuch kuchh koi bhi thoda go on "
+        "कुछ कोई भी थोड़ा थोड़ी सब फीस फ़ीस"
+    ),
+)
 _NOTE_RANGE = re.compile(r"^Minimum ([\d,]+) rupees, maximum ([\d,]+) rupees$")
 _NOTE_MIN = re.compile(r"^Or ([\d,]+) rupees, whichever is higher")
-PLAIN_NOTES = ("", "Plus applicable taxes", "Lifetime free", "Written Altura+ in the sheet")
+_NOTE_LEAST = re.compile(r"^Minimum ([\d,]+) rupees$")
+PLAIN_NOTE = re.compile(
+    r"^(Plus applicable taxes|No annual fee|Written Altura\+ in the sheet"
+    r"|Lifetime free(\. Listed as [\w ]+)?)?$"
+)
+ALL_SAID_HI = "इस card के मुख्य charges मैं बता चुकी हूँ। किसी एक के बारे में फिर से सुनना चाहेंगे?"
+ALL_SAID_EN = "Those are the main charges on this card. Would you like to hear any of them again?"
+
+
+def _names(variant: str) -> frozenset[str]:
+    """The words of this card's own name. Not every card's: "cashback" is one of those."""
+    return _CARD | frozenset(plain_name(variant).split())
 
 
 def _said(heard: str | None) -> list[str]:
@@ -105,66 +128,128 @@ def _card(variant: str) -> str:
     return f"{variant.replace('+', ' Plus')} credit card"
 
 
-def _annual(row: RateRow, card: str, hindi: bool) -> str | None:
-    if row.note not in PLAIN_NOTES:
-        return None  # a joining fee, a free card with paid features: the LLM explains
+# In the sentences below `card` is None once the card has been named: "इस पर", "this card".
+_THIS = {"की": "इसकी", "पर": "इस पर", "से": "इससे"}
+
+
+def _hi(card: str | None, post: str) -> str:
+    return f"{card} {post}" if card else _THIS[post]
+
+
+def _en(card: str | None) -> str:
+    return f"the {card}" if card else "this card"
+
+
+def _start(sentence: str) -> str:
+    return sentence[0].upper() + sentence[1:]
+
+
+def _rupees(note: re.Match) -> list[str]:
+    return [format_inr(int(n.replace(",", ""))) for n in note.groups()]
+
+
+def _annual(row: RateRow, card: str | None, hindi: bool) -> str | None:
+    if not PLAIN_NOTE.match(row.note):
+        return None  # a joining or monthly fee, a free card with paid features: the LLM explains
     if not row.value_min:
+        free = row.note.startswith("Lifetime free")
         if hindi:
-            return f"{card} lifetime free है, इसकी कोई annual fee नहीं है।"
-        return f"The {card} is lifetime free, with no annual fee."
+            if free and card:
+                return f"{card} lifetime free है, इसकी कोई annual fee नहीं है।"
+            return f"{_hi(card, 'की')} कोई annual fee नहीं है।"
+        return _start(f"{_en(card)} {'is lifetime free, with' if free else 'has'} no annual fee.")
     fee, taxed = format_inr(row.value_min), row.note.startswith("Plus")
     if hindi:
-        return f"{card} की annual fee {fee} है{', और taxes अलग से' if taxed else ''}।"
-    return f"The {card} has an annual fee of {fee}{', plus taxes' if taxed else ''}."
+        return f"{_hi(card, 'की')} annual fee {fee} है{', और taxes अलग से' if taxed else ''}।"
+    return _start(f"{_en(card)} has an annual fee of {fee}{', plus taxes' if taxed else ''}.")
 
 
-def _markup(row: RateRow, card: str, hindi: bool) -> str | None:
+def _markup(row: RateRow, card: str | None, hindi: bool) -> str | None:
     if not row.value_min:
         if hindi:
-            return f"{card} पर कोई foreign currency markup नहीं लगता।"
-        return f"The {card} has no foreign currency markup."
+            return f"{_hi(card, 'पर')} कोई foreign currency markup नहीं लगता।"
+        return _start(f"{_en(card)} has no foreign currency markup.")
     if hindi:
-        return f"{card} पर foreign currency markup {_pct(row)} है।"
-    return f"The foreign currency markup on the {card} is {_pct(row)}."
+        return f"{_hi(card, 'पर')} foreign currency markup {_pct(row)} है।"
+    return f"The foreign currency markup on {_en(card)} is {_pct(row)}."
 
 
-def _interest(row: RateRow, card: str, hindi: bool) -> str | None:
+def _interest(row: RateRow, card: str | None, hindi: bool) -> str | None:
     if hindi:
-        return f"{card} पर बकाया रकम का interest {_pct(row)} प्रति माह है।"
-    return f"Interest on unpaid dues on the {card} is {_pct(row)} per month."
+        return f"{_hi(card, 'पर')} बकाया रकम का interest {_pct(row)} प्रति माह है।"
+    return f"Interest on unpaid dues on {_en(card)} is {_pct(row)} per month."
 
 
-def _cash(row: RateRow, card: str, hindi: bool) -> str | None:
+def _cash(row: RateRow, card: str | None, hindi: bool) -> str | None:
     if not row.value_min:
         if hindi:
-            return f"{card} से cash निकालने पर कोई fee नहीं लगती।"
-        return f"The {card} has no cash withdrawal fee."
+            return f"{_hi(card, 'से')} cash निकालने पर कोई fee नहीं लगती।"
+        return _start(f"{_en(card)} has no cash withdrawal fee.")
     if (least := _NOTE_MIN.match(row.note)) is None:
         return None
-    low = format_inr(int(least[1].replace(",", "")))
-    if hindi:
-        return f"{card} से cash निकालने पर {_pct(row)} या {low} charge लगता है, जो भी ज़्यादा हो।"
-    return f"Withdrawing cash on the {card} costs {_pct(row)} or {low}, whichever is higher."
-
-
-def _late(row: RateRow, card: str, hindi: bool) -> str | None:
-    if (limits := _NOTE_RANGE.match(row.note)) is None:
-        return None
-    low, high = (format_inr(int(n.replace(",", ""))) for n in limits.groups())
+    (low,) = _rupees(least)
     if hindi:
         return (
-            f"{card} पर late payment fee कुल due amount का {_pct(row)} है, कम से कम {low} और ज़्यादा से "
-            f"ज़्यादा {high}।"
+            f"{_hi(card, 'से')} cash निकालने पर {_pct(row)} या {low} charge लगता है, जो भी ज़्यादा हो।"
+        )
+    return f"Withdrawing cash on {_en(card)} costs {_pct(row)} or {low}, whichever is higher."
+
+
+def _late(row: RateRow, card: str | None, hindi: bool) -> str | None:
+    if (limits := _NOTE_RANGE.match(row.note)) is None:
+        return None
+    low, high = _rupees(limits)
+    if hindi:
+        return (
+            f"{_hi(card, 'पर')} late payment fee कुल due amount का {_pct(row)} है, कम से कम {low} "
+            f"और ज़्यादा से ज़्यादा {high}।"
         )
     return (
-        f"The late payment fee on the {card} is {_pct(row)} of the total due, from {low} up to "
+        f"The late payment fee on {_en(card)} is {_pct(row)} of the total due, from {low} up to "
         f"{high}."
     )
 
 
-_SENTENCE: dict[str, Callable[[RateRow, str, bool], str | None]] = {
-    CARD_FEE: _annual, MARKUP: _markup, INTEREST: _interest, LATE: _late,
-    CASH: _cash,
+def _over(row: RateRow, card: str | None, hindi: bool) -> str | None:
+    if (least := _NOTE_LEAST.match(row.note)) is None:
+        return None
+    pct, (low,) = _pct(row), _rupees(least)
+    if hindi:
+        on = _hi(card, "पर")
+        return f"{on} limit से ज़्यादा खर्च होने पर, ऊपर की रकम का {pct} charge लगता है, कम से कम {low}।"
+    return f"Going over the limit on {_en(card)} costs {pct} of the extra amount, at least {low}."
+
+
+def _return(row: RateRow, card: str | None, hindi: bool) -> str | None:
+    if (least := _NOTE_MIN.match(row.note)) is None:
+        return None
+    (low,) = _rupees(least)
+    if hindi:
+        on = f"{card} पर cheque" if card else "Cheque"
+        return (
+            f"{on} या autopay fail होने पर कुल due amount का {_pct(row)} या {low} लगता है, जो भी "
+            "ज़्यादा हो।"
+        )
+    return (
+        f"If a cheque or autopay payment{f' on {_en(card)}' if card else ''} fails, the charge is "
+        f"{_pct(row)} of the total due or {low}, whichever is higher."
+    )
+
+
+def _redeem(row: RateRow, card: str | None, hindi: bool) -> str | None:
+    if row.note != "Plus GST":
+        return None
+    fee = format_inr(row.value_min)
+    if hindi:
+        on = f"{card} के reward" if card else "Reward"
+        return f"{on} points redeem करने पर हर बार {fee} लगते हैं, और GST अलग से।"
+    on = f" on {_en(card)}" if card else ""
+    return f"Redeeming reward points{on} costs {fee} plus GST each time."
+
+
+_SENTENCE: dict[str, Callable[[RateRow, str | None, bool], str | None]] = {
+    CARD_FEE: _annual, MARKUP: _markup, INTEREST: _interest, LATE: _late, CASH: _cash,
+    OVER: _over, RETURN: _return, REDEEM: _redeem,
 }  # fmt: skip
 
 
@@ -184,9 +269,21 @@ def one_charge(
     if _names_another(store, heard or "", variant):
         return None
     row = rows[0]
-    if not _asks(_said(heard), _ONE_CHARGE[row.product], _CARD | store.card_words):
+    if not _asks(_said(heard), _ONE_CHARGE[row.product], _names(variant)):
         return None
     return _SENTENCE[row.product](row, _card(variant), hindi)
+
+
+def _offer(left: list[RateRow], hindi: bool) -> str:
+    if not left:
+        return ""
+    if [r.product for r in left[:2]] == list(OFFERED):
+        if hindi:
+            return " क्या आप late payment या cash withdrawal का charge भी जानना चाहेंगे?"
+        return " Would you like to know the late payment or the cash withdrawal charge too?"
+    if hindi:
+        return " क्या मैं बाकी charges भी बताऊँ?"
+    return " Shall I go on with its other charges?"
 
 
 def card_overview(
@@ -195,42 +292,65 @@ def card_overview(
     """What a card costs, in three facts and an offer of two more."""
     if _names_another(store, heard or "", variant):
         return None
-    if not _asks(_said(heard), _IN_GENERAL, _CARD | store.card_words):
+    if not _asks(_said(heard), _IN_GENERAL, _names(variant)):
         return None
-    by = {r.product: r for r in rows}
-    if not {CARD_FEE, MARKUP, INTEREST, LATE, CASH} <= by.keys():
+    if [r.product for r in rows[:3]] != [CARD_FEE, MARKUP, INTEREST]:
         return None
-    fee, markup = by[CARD_FEE], by[MARKUP]
-    if not fee.value_min or not markup.value_min or fee.note not in PLAIN_NOTES:
+    fee, markup, interest = rows[:3]
+    if (first := _annual(fee, _card(variant), hindi)) is None:
         return None
-    first = _annual(fee, _card(variant), hindi)
+    dues = _pct(interest)
     if hindi:
-        return (
-            f"{first} Foreign currency markup {_pct(markup)} है, और बकाया रकम पर interest "
-            f"{_pct(by[INTEREST])} प्रति माह है। क्या आप late payment या cash withdrawal का "
-            "charge भी जानना चाहेंगे?"
+        abroad = f"{_pct(markup)} है" if markup.value_min else "नहीं लगता"
+        said = (
+            f"{first} Foreign currency markup {abroad}, और बकाया रकम पर interest {dues} प्रति माह है।"
         )
-    return (
-        f"{first} The foreign currency markup is {_pct(markup)}, and interest on unpaid dues is "
-        f"{_pct(by[INTEREST])} per month. Would you like to know the late payment or the cash "
-        "withdrawal charge too?"
-    )
+    else:
+        abroad = f"The foreign currency markup is {_pct(markup)}"
+        abroad = abroad if markup.value_min else "There is no foreign currency markup"
+        said = f"{first} {abroad}, and interest on unpaid dues is {dues} per month."
+    return said + _offer(rows[3:], hindi)
 
 
-def the_offered_two(
-    store: KnowledgeStore, heard: str | None, asked: str, variant: str, hindi: bool
-) -> str | None:
-    """A plain "yes" to the overview's offer: both charges, whichever the LLM looked up."""
-    if not set(store.credit_card_charges_named(asked)) & set(OFFERED):
-        return None
+def _is_yes(heard: str | None, variant: str) -> bool:
+    """A plain yes to an offer. "Yes, the late payment one" asks for one thing."""
     said = _said(heard)
-    if _names_another(store, heard or "", variant) or not _asks(said, _YES, _CARD):
-        return None
-    if ("late" in said) != ("cash" in said):
-        return None  # "yes, the late payment one"
-    rows = store.charges_of(variant, OFFERED)
-    both = [_SENTENCE[r.product](r, _card(variant), hindi) for r in rows]
-    return " ".join(both) if len(both) == len(OFFERED) and all(both) else None
+    return _asks(said, _YES, _names(variant)) and ("late" in said) == ("cash" in said)
+
+
+def yes_to_the_offer(store: KnowledgeStore, heard: str | None, asked: str, variant: str) -> bool:
+    """The LLM looked up one or both of the two charges offered, after a plain yes."""
+    offered = set(store.credit_card_charges_named(asked)) & set(OFFERED)
+    return bool(offered) and _is_yes(heard, variant)
+
+
+def wants_more(store: KnowledgeStore, heard: str | None, variant: str) -> bool:
+    """More about the card being talked about: "और बताइए", "what else?", or a yes to an offer. Not
+    when the caller names the charge they want."""
+    if set(WORD.findall(plain_name(heard or ""))) & _MORE[0]:
+        return not store.credit_card_charges_named(heard or "")
+    return _is_yes(heard, variant)
+
+
+def next_charges(
+    store: KnowledgeStore, heard: str | None, variant: str, rest: list[RateRow], hindi: bool
+) -> tuple[list[RateRow], str | None]:
+    """The next two charges the caller has not heard (or the last three), and the bank's sentence
+    for them when the question is as plain as "tell me more"."""
+    now = rest if len(rest) <= 3 else rest[:2]
+    said = WORD.findall(plain_name(heard or ""))
+    plain = _asks(said, _MORE, _names(variant)) or _is_yes(heard, variant)
+    if not plain or _names_another(store, heard or "", variant):
+        return now, None
+    if not rest:
+        if hindi:
+            return now, ALL_SAID_HI
+        return now, ALL_SAID_EN
+    names = [_card(variant), *[None] * (len(now) - 1)]
+    lines = [_SENTENCE[r.product](r, c, hindi) for r, c in zip(now, names, strict=True)]
+    if not all(lines):
+        return now, None
+    return now, " ".join(lines) + _offer(rest[len(now) :], hindi)
 
 
 def _tenure(days: int, hindi: bool) -> str:

@@ -24,6 +24,7 @@ from pipecat.frames.frames import (
     LLMMessagesAppendFrame,
     LLMRunFrame,
     LLMSetToolsFrame,
+    OutputAudioRawFrame,
     TTSSpeakFrame,
 )
 from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
@@ -34,7 +35,9 @@ from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
     LLMUserAggregatorParams,
 )
+from pipecat.processors.frame_processor import FrameProcessor
 from pipecat.services.llm_service import FunctionCallParams, LLMService
+from pipecat.services.openai.llm import OpenAILLMService
 from pipecat.services.settings import ServiceSettings
 from pipecat.services.stt_service import STTService
 from pipecat.transports.base_transport import BaseTransport
@@ -103,6 +106,8 @@ from aus_agent.voice.processors import (
     SpeechMonitor,
     fallback_sentence,
 )
+from aus_agent.voice.thinking import RATE as SOUND_RATE
+from aus_agent.voice.thinking import Thinking
 from aus_agent.voice.turns import (
     BackchannelAwareStartStrategy,
     PatientExternalStopStrategy,
@@ -229,6 +234,8 @@ FILLER_TOOLS = {
 # started, and never for two lookups in a row. Live call, 25 Dec 2026: it was said on nearly every
 # lookup, nine times in one call and three times in seven seconds.
 FILLER_AFTER = 1.2
+WARM_UP_SECONDS = 6.0  # the early request to the LLM is given up after this
+THINK_AFTER = 0.1  # seconds from the end of the caller's turn to a "hmm" (voice/thinking.py)
 STATE_CHANGING = {ToolName.CONFIRM_CARD_ACTION, ToolName.TRANSFER_TO_HUMAN}
 # Channels with a Plivo line to move on transfer (eval_audio = the Plivo simulator).
 PHONE_LINE = {CallChannel.PHONE, CallChannel.EVAL_AUDIO}
@@ -278,6 +285,11 @@ class VoiceCall:
         self._filler_task: asyncio.Task | None = None  # "one moment", if the answer is slow
         self._fillers_said = 0
         self._filler_last_time = False  # the lookup before this one had one
+        # "Hmm", "अच्छा" while the LLM works (voice/thinking.py).
+        hums = settings.thinking_sounds and sample_rate == SOUND_RATE
+        self.thinking = Thinking(voice_for(settings, self.lang.current) if hums else "")
+        self._line_out: FrameProcessor | None = None
+        self._llm: OpenAILLMService | None = None  # sent one request early (see _warm_up)
         self._preparing = False  # a card action is being prepared: one read-back at a time
         self.usage = Usage()
         self._started_at: float | None = None
@@ -400,6 +412,30 @@ class VoiceCall:
         self.guard.add_server_sentence(greeting)
         self.note_agent_text(greeting)
         await self.worker.queue_frame(TTSSpeakFrame(greeting))
+        if self._llm is not None:
+            self.worker.create_task(self._warm_up(self._llm), name="llm-warm-up")
+
+    async def _warm_up(self, llm: OpenAILLMService) -> None:
+        """One small request while the greeting plays, with the same prompt and tools. The first
+        request of a call is slower than the ones after it, so the caller's first question should
+        not be the one that waits for it (decision 146)."""
+        context = LLMContext(
+            messages=[*self._opening_notes(), {"role": "user", "content": "Hello"}],
+            tools=schemas(ToolStage.PUBLIC),
+        )
+        try:
+            async with asyncio.timeout(WARM_UP_SECONDS):
+                async for chunk in await llm.get_chat_completions(context):
+                    if chunk.usage:
+                        self.usage.add_request(chunk.usage)
+        except Exception as exc:  # the call does not need it
+            logger.info(f"Call {self.call_id}: LLM warm-up did not finish: {type(exc).__name__}")
+
+    def _opening_notes(self) -> list[dict[str, str]]:
+        return [
+            {"role": "system", "content": call_note(self.recognised)},
+            {"role": "system", "content": VOICE_NOTE},
+        ]
 
     # --- pipeline ------------------------------------------------------------------
     def build(self, transport: BaseTransport) -> PipelineWorker:
@@ -414,16 +450,12 @@ class VoiceCall:
                 timeout_secs=8.0,
             )
 
-        for service in getattr(llm, "llms", [llm]):
+        services = getattr(llm, "llms", [llm])
+        for service in services:
             self._count_calls(service)
+        self._llm = services[0] if isinstance(services[0], OpenAILLMService) else None
 
-        context = LLMContext(
-            messages=[
-                {"role": "system", "content": call_note(self.recognised)},
-                {"role": "system", "content": VOICE_NOTE},
-            ],
-            tools=schemas(ToolStage.PUBLIC),
-        )
+        context = LLMContext(messages=self._opening_notes(), tools=schemas(ToolStage.PUBLIC))
         user_agg, assistant_agg = LLMContextAggregatorPair(
             context,
             user_params=LLMUserAggregatorParams(
@@ -469,8 +501,10 @@ class VoiceCall:
 
         @user_agg.event_handler("on_user_turn_stopped")
         async def _turn_over(aggregator, strategy, message) -> None:
-            if not (message.content or "").strip():
+            if (said := (message.content or "").strip()) == "":
                 await self.on_no_words()
+            else:
+                await self.think(said)
 
         @user_agg.event_handler("on_user_turn_idle")
         async def _idle(aggregator) -> None:
@@ -493,6 +527,7 @@ class VoiceCall:
                 self.first_response_ms = seconds * 1000
             logger.info(f"user -> bot latency {seconds * 1000:.0f} ms")
 
+        self._line_out = transport.output()
         pipeline = Pipeline(
             [
                 transport.input(),
@@ -504,7 +539,7 @@ class VoiceCall:
                 llm,
                 PreSpeechChecks(self),
                 tts,
-                transport.output(),
+                self._line_out,
                 SpeechMonitor(self),
                 assistant_agg,
             ]
@@ -562,6 +597,29 @@ class VoiceCall:
             await run(function_calls)
 
         service.run_function_calls = counted
+
+    async def think(self, said: str) -> None:
+        """The caller's turn is over and the answer is a second or two away: now and then, a
+        "hmm". It goes straight to the line as plain sound, so nothing takes it for speech."""
+        state = self.state
+        heard_at = state.last_words_at
+        await asyncio.sleep(THINK_AFTER)
+        busy = (
+            self._answered
+            or state.last_words_at != heard_at  # there was more: the end of that turn counts
+            or state.caller_speaking
+            or state.ended
+            or state.transfer_phase
+            or state.readback_phase
+            or state.readback_text  # a yes or no is being acted on: not even an "okay"
+            or state.awaiting_keypad
+            or state.agent_speaking
+        )
+        if busy or (sound := self.thinking.sound_for(said, self.lang.current)) is None:
+            return
+        logger.info(f"thinking sound: {sound.name}")
+        self.note_agent_text(sound.text)
+        await self._line_out.queue_frame(OutputAudioRawFrame(sound.audio, SOUND_RATE, 1))
 
     def answer_is_due(self, llm: LLMService) -> None:
         """A lookup began: if its answer is slow to start, say "one moment" (once)."""

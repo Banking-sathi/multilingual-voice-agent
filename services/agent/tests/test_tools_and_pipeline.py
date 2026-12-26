@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 from pydantic import SecretStr
 
@@ -67,6 +69,51 @@ async def test_pipeline_builds_with_dummy_keys(fallback, rate):
         call = VoiceCall(bank, settings, "c1", None, CallChannel.BROWSER, sample_rate=rate)
         worker = call.build(_FakeTransport())
         assert worker is not None and call.worker is worker
+    finally:
+        await bank.aclose()
+
+
+async def test_the_llm_is_asked_once_while_the_greeting_plays(monkeypatch):
+    """A call's first request is its slowest (decision 146). The early one has the same prompt
+    and tools as the call, is counted in its cost, and may fail without harm."""
+    from openai.types import CompletionUsage
+    from pipecat.services.openai.llm import OpenAILLMService
+
+    asked = []
+
+    async def answers(service, context):
+        asked.append((service, context))
+
+        async def chunks():
+            yield SimpleNamespace(usage=None)
+            yield SimpleNamespace(
+                usage=CompletionUsage(
+                    prompt_tokens=20_000, completion_tokens=9, total_tokens=20_009
+                )
+            )
+
+        return chunks()
+
+    monkeypatch.setattr(OpenAILLMService, "get_chat_completions", answers)
+    keys = {"sarvam_api_key": SecretStr("dummy"), "openai_api_key": SecretStr("dummy")}
+    bank = BankClient("http://localhost:1", "t")
+    try:
+        call = VoiceCall(bank, AgentSettings(_env_file=None, **keys), "c1", None, CallChannel.PHONE)
+        call.build(_FakeTransport())
+        await call._warm_up(call._llm)
+        ((service, context),) = asked
+        assert service is call._llm  # the call's own connection
+        assert [t.name for t in context.tools.standard_tools] == [
+            t.name for t in schemas(ToolStage.PUBLIC).standard_tools
+        ]
+        assert context.messages[:-1] == call._opening_notes()
+        assert (call.usage.prompt_tokens, call.usage.llm_calls) == (20_000, 1)
+
+        async def fails(service, context):
+            raise RuntimeError("no network")
+
+        monkeypatch.setattr(OpenAILLMService, "get_chat_completions", fails)
+        await call._warm_up(call._llm)
     finally:
         await bank.aclose()
 

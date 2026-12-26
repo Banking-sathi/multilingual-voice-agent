@@ -6,6 +6,7 @@ docs/research/speech-models.md and docs/research/telephony.md, and decision 98 f
 
 from dataclasses import dataclass, field
 
+from openai.types import CompletionUsage
 from pipecat.metrics.metrics import LLMUsageMetricsData, MetricsData, TTSUsageMetricsData
 
 from aus_shared.events import CallChannel
@@ -44,6 +45,14 @@ class Usage:
                 self.completion_tokens += d.value.completion_tokens
             elif isinstance(d, TTSUsageMetricsData):
                 self.tts_characters += d.value
+
+    def add_request(self, usage: CompletionUsage) -> None:
+        """An LLM request made outside the pipeline, so in no metrics frame."""
+        self.llm_calls += 1
+        self.prompt_tokens += usage.prompt_tokens
+        self.completion_tokens += usage.completion_tokens
+        if details := usage.prompt_tokens_details:
+            self.cached_tokens += details.cached_tokens or 0
 
 
 def cost_parts(usage: Usage, seconds: float, channel: CallChannel, tier: str) -> dict[str, float]:

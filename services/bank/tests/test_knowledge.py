@@ -64,7 +64,8 @@ async def test_tenure_bands_are_named_in_months(settings):
     "args",
     [
         {"product": "car insurance"},
-        {"product": "NRE fixed deposit", "tenure": "1 year"},
+        {"product": "NRI home loan"},
+        {"product": "NRE fixed deposit", "tenure": "6 months"},  # they start at 12 months
         {"product": "FD", "tenure": "1 year", "amount": "5 crore"},
     ],
 )
@@ -72,6 +73,54 @@ async def test_what_the_sheet_does_not_price_gets_no_figure(settings, args):
     r = await get_rate(ctx(settings), args)
     assert r.status is ResultStatus.NOT_FOUND
     assert not r.facts
+
+
+@pytest.mark.parametrize(
+    ("args", "values"),
+    [
+        ({"product": "NRE FD", "tenure": "1 year"}, {"NRE": "6.35"}),
+        ({"product": "fixed deposit", "variant": "NRO", "tenure": "6 months"}, {"NRO": "5.25"}),
+        ({"product": "NRI FD", "tenure": "3 years"}, {"NRO": "7.25", "NRE": "7.25"}),
+        # Senior citizens get no more on these. The resident senior rate was one slip away.
+        ({"product": "NRO FD", "variant": "senior citizen", "tenure": "1 year"}, {"NRO": "6.35"}),
+        ({"product": "FCNR deposit", "variant": "USD", "tenure": "2 years"}, {"USD": "4.65"}),
+        ({"product": "FCNR", "variant": "British pound", "tenure": "18 months"}, {"GBP": "5.00"}),
+        ({"product": "NRE account minimum balance"}, {"NRE": "10000"}),
+        ({"product": "NRE savings account", "variant": "minimum balance"}, {"NRE": "10000"}),
+        ({"product": "NRO current account minimum balance"}, {"NRO current account": "5000"}),
+        ({"product": "Royale World minimum balance"}, {"Royale World": "500000"}),
+        ({"product": "Royale account minimum balance"}, {"Royale": "100000"}),
+    ],
+)
+async def test_what_the_sheet_gives_for_nris(settings, args, values):
+    """Left out of our table until 26 Dec 2026, though the sheet has a page of it."""
+    r = await get_rate(ctx(settings), args)
+    assert {i["variant"]: i["value"] for i in r.data["rates"]} == values
+
+
+async def test_an_nri_who_only_said_fd_is_not_given_the_resident_rates(settings):
+    c = ctx(settings)
+    c.evidence = TurnEvidence(last_user_transcript="मेरी NRE FD पर 1 साल का rate क्या है?")
+    r = await get_rate(c, {"product": "FD", "tenure": "1 year"})
+    assert [i["variant"] for i in r.data["rates"]] == ["NRE"]
+
+
+async def test_a_large_fcnr_deposit_has_its_own_rate(settings):
+    ask = {"product": "FCNR deposit", "variant": "USD", "tenure": "1 year"}
+    for amount, rate in (("50,000", "5.30"), ("6 lakh", "5.35")):
+        r = await get_rate(ctx(settings), ask | {"amount": amount})
+        assert [i["value"] for i in r.data["rates"]] == [rate]
+
+
+async def test_a_tenure_not_offered_says_what_is(settings):
+    r = await get_rate(ctx(settings), {"product": "NRE FD", "tenure": "6 months"})
+    assert r.options[0] == "12 months"
+
+
+async def test_a_question_may_come_as_the_variant(settings):
+    """{"product": "home loan", "variant": "processing fee"} came back with the interest rate."""
+    r = await get_rate(ctx(settings), {"product": "home loan", "variant": "processing fee"})
+    assert [(i["product"], i["value"]) for i in r.data["rates"]] == [("Loan processing fee", "2")]
 
 
 @pytest.mark.parametrize(
@@ -152,6 +201,11 @@ async def test_zenith_and_zenith_plus_are_told_apart(said, fee, settings):
         ({"product": "LIT card"}, "0"),
         ({"product": "ixigo"}, "0"),
         ({"product": "Kosmo card"}, "0"),
+        ({"product": "Excite Ace card"}, "749"),
+        ({"product": "Cosmo"}, "0"),
+        ({"product": "ABC next card"}, "0"),
+        ({"product": "Instapay credit card"}, "0"),
+        ({"product": "business cashback"}, "99"),
     ],
 )
 async def test_a_credit_card_is_found_by_its_name_alone(args, fee, settings):
@@ -162,10 +216,21 @@ async def test_a_credit_card_is_found_by_its_name_alone(args, fee, settings):
     assert r.data["rates"][0]["value"] == fee
 
 
-@pytest.mark.parametrize("product", ["Ananta", "Laksya card", "Vetta insurance", "Royale card"])
+@pytest.mark.parametrize(
+    "product",
+    ["Ananta", "Laksya card", "Vetta insurance", "Royale card", "corporate salary account"],
+)
 async def test_a_name_without_a_credit_card_fee_gets_no_figure(product, settings):
     r = await get_rate(ctx(settings), {"product": product})
     assert r.reason is ReasonCode.NO_APPROVED_CONTENT and not r.facts
+
+
+async def test_a_purchase_is_not_the_purchase_card(settings):
+    args = {"product": "credit card foreign currency markup", "variant": "foreign purchase"}
+    assert (await get_rate(ctx(settings), args)).status is ResultStatus.NEEDS_CLARIFICATION
+    for card in ("AU Purchase", "Corporate"):  # as the options name them
+        r = await get_rate(ctx(settings), {"product": "credit card annual fee", "variant": card})
+        assert [i["variant"] for i in r.data["rates"]] == [card]
 
 
 async def test_a_card_name_inside_another_word_is_not_a_name(settings):
@@ -292,7 +357,7 @@ async def ask(settings, product: str, heard: str = "") -> tuple[dict, dict]:
 
 async def test_a_card_in_general_gets_all_the_sheet_has_on_it(settings):
     """Live call AU-20261226-005468: "tell me about Vetta" got the annual fee and nothing else."""
-    got, data = await ask(settings, "Vetta", "आप मुझे Vetta credit card के बारे में बताएंगे?")
+    got, data = await ask(settings, "Vetta", "आप मुझे Vetta credit card समझाएंगे?")
     assert list(got.items())[:3] == [
         ("Credit card annual fee", "2999"),
         ("Credit card foreign currency markup", "2.99"),
@@ -323,17 +388,42 @@ async def test_one_charge_asked_for_gets_that_charge_only(settings, product, hea
 
 @pytest.mark.parametrize("card", [r.variant for r in STORE.rows_for("Credit card annual fee")])
 async def test_no_card_is_given_another_cards_figure(settings, card):
-    got, _ = await ask(settings, card)
+    got, _ = await ask(settings, f"{card} credit card")
     sheet = {r.product: str(r.value_min) for r in STORE.rates if r.variant == card}
     assert sheet.items() <= got.items()
     markup = "Credit card foreign currency markup"
     assert (markup in got) is (markup in sheet)
-    assert got["Credit card finance charge"] == ("1.99" if card == "Zenith+" else "3.75")
+    own = {"Zenith+": "1.99", "AU CA": "2.99"}
+    if card in ("Corporate", "AU Purchase"):  # 3.75% is for "all other AU retail cards"
+        assert "Credit card finance charge" not in got
+    else:
+        assert got["Credit card finance charge"] == own.get(card, "3.75")
 
 
-async def test_a_charge_the_sheet_does_not_give_for_a_card_is_not_its_namesakes(settings):
-    r = await get_rate(ctx(settings), {"product": "Xcite Ace foreign currency markup"})
+@pytest.mark.parametrize(
+    "asked",
+    [
+        "Insta Pay card foreign currency markup",
+        "Corporate card foreign currency markup",
+        "Corporate card interest finance charge",  # the 3.75% is for retail cards
+    ],
+)
+async def test_a_charge_the_sheet_does_not_give_for_a_card_is_not_another_cards(settings, asked):
+    r = await get_rate(ctx(settings), {"product": asked})
     assert r.status is ResultStatus.NOT_FOUND and not r.facts
+
+
+@pytest.mark.parametrize("card", ["Xcite Ace", "Xcite Ultra", "AU SPONT", "Business Cashback"])
+async def test_the_markup_the_sheet_gives_for_a_series(settings, card):
+    """The sheet says "AU SPONT & SwipeUp - Xcite Series of Cards: 3.49%". We told callers with
+    these cards that it had no figure (our table was incomplete until 26 Dec 2026)."""
+    r = await get_rate(ctx(settings), {"product": f"{card} foreign currency markup"})
+    assert [(i["variant"], i["value"]) for i in r.data["rates"]] == [(card, "3.49")]
+
+
+async def test_a_monthly_fee_is_not_called_yearly(settings):
+    got = await get_rate(ctx(settings), {"product": "Business Cashback card annual fee"})
+    assert [(i["value"], i["unit"]) for i in got.data["rates"]] == [("99", "INR per month")]
 
 
 async def test_a_debit_card_in_general_gets_its_other_charges(settings):
@@ -343,6 +433,11 @@ async def test_a_debit_card_in_general_gets_its_other_charges(settings):
         "Debit card cross-currency markup": "2.50",
         "Debit card replacement": "300",
     }
+
+
+async def test_a_search_for_a_corporate_card_finds_it(settings):
+    r = await search_knowledge(ctx(settings), {"query": "Corporate credit card fees"})
+    assert r.data["rates"][0]["variant"] == "Corporate"
 
 
 async def test_a_search_that_names_two_cards_still_reads_the_documents(settings):

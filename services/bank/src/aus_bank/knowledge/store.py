@@ -11,7 +11,6 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
-from functools import cached_property
 from pathlib import Path
 
 from aus_bank.config import REPO_ROOT
@@ -24,6 +23,8 @@ KB_BUILT = REPO_ROOT / "kb" / "built"
 PRODUCT_ALIASES: dict[str, tuple[str, ...]] = {
     "Fixed deposit": ("fixed deposit", "fd", "term deposit", "सावधि जमा", "एफडी", "sawadhi"),
     "Non-callable fixed deposit": ("non-callable", "non callable", "non callable fd"),
+    "NRI fixed deposit": ("nri deposit", "nre deposit", "nro deposit", "nri term deposit"),
+    "FCNR deposit": ("fcnr", "foreign currency deposit", "एफसीएनआर"),
     "Savings account": ("savings account", "savings", "saving account", "bachat", "बचत खाता"),
     "Minimum balance": ("minimum balance", "min balance", "amb", "average monthly balance",
                         "monthly balance", "balance maintain", "न्यूनतम"),
@@ -40,6 +41,8 @@ PRODUCT_ALIASES: dict[str, tuple[str, ...]] = {
     "Education loan": ("education loan", "educational loan", "student loan"),
     "Business loan": ("business loan", "business", "msme"),
     "Micro business loan": ("micro business", "mbl"),
+    "Commercial banking loan": ("commercial banking", "agri banking", "business banking",
+                                "nbfc", "real estate"),
     "Loan processing fee": ("processing fee", "processing fees", "processing charge"),
     "Xpress Loan or SmartLoan on a credit card": ("xpress loan", "smartloan", "smart loan"),
     "Debit card annual fee": ("debit card annual fee", "debit card fee", "debit card charge",
@@ -61,6 +64,8 @@ PRODUCT_ALIASES: dict[str, tuple[str, ...]] = {
                                    "instant emi"),
     "Credit card reward redemption fee": ("reward redemption", "redemption fee"),
     "Credit card duplicate statement": ("duplicate statement", "statement copy"),
+    "Credit card transfer charge": ("card transfer",),
+    "Outstation cheque charge": ("outstation cheque", "outstation check"),
     "NEFT transfer": ("neft",),
     "RTGS transfer": ("rtgs",),
     "IMPS transfer": ("imps",),
@@ -93,10 +98,22 @@ MORE_ON_A_CARD = {
 NOT_IN_SHEET = re.compile(
     r"tax[\s-]*sav|80\s*c\b|recurring|\brd\b|आवर्ती|foreclos|pre[\s-]?pay|pre[\s-]?clos|part[\s-]pay"
     r"|premature|break(ing)? (the |my )?(fd|deposit)"
-    # Review, 26 Dec 2026: "car insurance" got the car loan rate, "NRE FD" the resident rate.
-    r"|insurance|bima\b|बीमा|इंश्योरेंस|इन्शुरन्स|\bnr[eoi]\b|\bfcnr\b|एनआर[ईओआ]",
+    # Review, 26 Dec 2026: "car insurance" got the car loan rate.
+    r"|insurance|bima\b|बीमा|इंश्योरेंस|इन्शुरन्स",
     re.IGNORECASE,
 )
+# Said of a non-resident. The sheet has its own deposit rates for them; of the other figures, only
+# these are theirs too. "NRI home loan" must not get the resident rate.
+NRI = re.compile(r"\bnr[eoi]\b|\bfcnr\b|non[\s-]?resident|एनआर[ईओआ]|एफसीएनआर", re.IGNORECASE)
+FOR_NRIS = {
+    "NRI fixed deposit", "FCNR deposit", "Non-callable fixed deposit", "Savings account",
+    "Minimum balance", "Outstation cheque charge", "Demand draft cancellation", "Cheque book",
+    "Debit card annual fee", "Debit card cross-currency markup", "Debit card replacement",
+}  # fmt: skip
+# {"product": "home loan", "variant": "processing fee"}: the variant is what is being asked.
+ASKED_AS_VARIANT = {"Loan processing fee", "Minimum balance"}
+# "All other AU retail cards: 3.75%". These two are for companies, by their names.
+NOT_RETAIL_CARDS = {"Corporate", "AU Purchase"}
 SHEET_PRE_CLOSURE = re.compile(r"xpress loan|smart\s?loan", re.IGNORECASE)  # the one it does give
 
 # Card names as speech recognition writes them -> the name in the passages. Found in the
@@ -107,12 +124,19 @@ MISHEARD = {
     "janith": "zenith", "jenith": "zenith", "zenit": "zenith", "xenith": "zenith",
     "जेनिथ": "zenith", "जनिथ": "zenith", "ज़ेनिथ": "zenith", "ज़ीनिथ": "zenith",
     "ultura": "altura", "altira": "altura", "अल्टुरा": "altura", "अलटुरा": "altura",
-    "लिट": "lit", "इक्सिगो": "ixigo", "ixxigo": "ixigo",
+    "लिट": "lit", "इक्सिगो": "ixigo", "ixxigo": "ixigo", "magnify": "magnifi",
+    "excite": "xcite", "exite": "xcite", "एक्साइट": "xcite", "cosmo": "kosmo", "कॉस्मो": "kosmo",
+    "कोस्मो": "kosmo", "travers": "traverse", "instapay": "insta pay",
     "royal": "royale", "royel": "royale", "रॉयल": "royale",
     # The two card names in the provided customer data.
     "lakshya": "laksya", "laksh": "laksya", "lakshay": "laksya", "लक्ष्य": "laksya",
     "anant": "ananta", "anantha": "ananta", "ananth": "ananta", "अनंत": "ananta",
     "अनंता": "ananta",
+    # Non-resident accounts, and the currencies of an FCNR deposit.
+    "एनआरई": "nre", "एनआरओ": "nro", "एनआरआई": "nri",
+    "dollar": "usd", "dollars": "usd", "pound": "gbp", "pounds": "gbp", "sterling": "gbp",
+    "euro": "eur", "euros": "eur", "canadian": "cad", "डॉलर": "usd", "पाउंड": "gbp",
+    "यूरो": "eur",
 }  # fmt: skip
 
 _NAME_WORD = re.compile(r"[\wऀ-ॿ]+")
@@ -122,18 +146,26 @@ def plain_name(text: str) -> str:
     """'Zenith+' and 'zenith plus' are the same card, and 'Vita' is Vetta, however it was said or
     written."""
     text = _NAME_WORD.sub(lambda m: MISHEARD.get(m[0], m[0]), text.lower())
-    return re.sub(r"\s+", " ", text.replace("+", " plus ")).strip()
+    text = text.replace("+", " plus ").replace("cad usd", "cad")  # "Canadian dollar"
+    text = text.replace("abc next", "abc nxt")
+    return re.sub(r"\s+", " ", text).strip()
 
 
 SENIOR = re.compile(r"senior|वरिष्ठ|varishth|60\+|buzurg|बुज़ुर्ग|सीनियर", re.I)
 
 
+_CASHBACK_CARD = re.compile(r"\bbusiness cash\s?back\b", re.IGNORECASE)  # not a business loan
+
+
 def is_named(variant: str, said: str) -> bool:
     """Is this card or account type named in `said` (a `plain_name`)? As a whole word: "LIT" is
-    not in "eligibility". "AU" may be left out: "Kosmo", "ixigo"."""
+    not in "eligibility". "AU" may be left out ("Kosmo", "ixigo"), but not of an everyday word: "a
+    foreign purchase" is not the AU Purchase card, nor "corporate salary" the Corporate card."""
     name = plain_name(variant)
+    if name == "corporate":
+        return bool(re.search(r"\bcorporate (?:credit )?card\b", said))
     short = re.sub(r"^au | au$", "", name)
-    name = short if len(short) >= 4 else name
+    name = short if len(short) >= 4 and short != "purchase" else name
     return bool(re.search(rf"(?<!\w){re.escape(name)}(?:'?s)?(?!\w)", said))
 
 
@@ -275,6 +307,8 @@ def tenure_label(r: RateRow) -> str:
     if over:  # "45 months 1 day to less than 60 months"
         return f"over {over} months, under {_months(high + 1)} months"
     start = f"{_months(low)} months" if _months(low) else f"{low} days"
+    if under := _months(high + 1):  # "1 year & above but < 2 years"
+        return f"{start} to under {under} months"
     return f"{start} to {top} months" if top else f"{start} to {high} days"
 
 
@@ -304,7 +338,7 @@ class KnowledgeStore:
 
     # --- rates -----------------------------------------------------------------
     def match_product(self, text: str) -> str | None:
-        t = f" {text.lower()} "
+        t = _CASHBACK_CARD.sub(" ", f" {text.lower()} ")
         if NOT_IN_SHEET.search(t) and not SHEET_PRE_CLOSURE.search(t):
             return None
         best, best_len = None, 0
@@ -325,12 +359,6 @@ class KnowledgeStore:
         said = plain_name(text)
         names = {r.variant for p in MORE_ON_A_CARD for r in self.rows_for(p)}
         return max((n for n in names if is_named(n, said)), key=len, default=None)
-
-    @cached_property
-    def card_words(self) -> frozenset[str]:
-        """Every word of a credit card's name."""
-        names = " ".join(plain_name(r.variant) for r in self.rows_for(CARD_FEE))
-        return frozenset(names.split())
 
     def one_credit_card(self, text: str) -> str | None:
         """The credit card a text is about, when it names just one."""
@@ -355,6 +383,8 @@ class KnowledgeStore:
         short = variant.removesuffix(" Debit Card")  # as the markup rows name it
         for charge in charges:
             rows = self.rows_for(charge)
+            if variant in NOT_RETAIL_CARDS:
+                rows = [r for r in rows if not r.variant.endswith("retail cards")]
             out += (
                 [r for r in rows if r.variant in (variant, short)]
                 or [r for r in rows if r.variant.startswith("Other ")]

@@ -5,12 +5,17 @@ from typing import Any
 
 from aus_bank.control import rate_answers
 from aus_bank.control.context import ToolContext
+from aus_bank.control.rate_answers import INTEREST
 from aus_bank.control.registry import tool
 from aus_bank.core import repository as repo
 from aus_bank.knowledge.store import (
+    ASKED_AS_VARIANT,
     CARD_FEE,
+    FOR_NRIS,
     MORE_ON_A_CARD,
     NOT_IN_SHEET,
+    NOT_RETAIL_CARDS,
+    NRI,
     SENIOR,
     SHEET_PRE_CLOSURE,
     RateRow,
@@ -32,6 +37,20 @@ OVERVIEW = (
     "This is all the sheet has on this card. If the caller asked about the card in general, say "
     "the first three in short, then ask if they want the rest, naming two of them. Do not mention "
     "rewards, benefits or a team unless they asked. If they asked for one thing, say only that."
+)
+MORE = (
+    "The caller has heard the charges in already_told. These are the others, the most useful "
+    "first: say the first two in short, then ask if they want the rest. If they asked for one "
+    "thing, say only that. Do not mention rewards, benefits, eligibility or a team unless they "
+    "asked."
+)
+ALL_TOLD = (
+    "The caller has heard all of these. Say that these are the card's main charges, and ask if "
+    "they want to hear one again. Do not read them out."
+)
+NEXT = (
+    "The charges in not_said_yet are on the sheet too. When the caller wants more, call get_rate "
+    "again with the card's name alone."
 )
 PROFILE_CAVEAT = "Final rate and terms depend on the customer's profile."
 # "Not my card", "मेरे card की नहीं": the card they hold is not the one they ask about. The "no"
@@ -74,9 +93,11 @@ def _facts(rows: list[RateRow]) -> list[str]:
     return sorted(out)
 
 
-def _answer(rows: list[RateRow], note: str = "", say: str | None = None) -> ToolResult:
+def _answer(
+    rows: list[RateRow], note: str = "", say: str | None = None, **extra: Any
+) -> ToolResult:
     """`say`: the whole answer, when the bank can write it (rate_answers.py)."""
-    data: dict[str, Any] = {"rates": [_item(r) for r in rows]}
+    data: dict[str, Any] = {"rates": [_item(r) for r in rows]} | extra
     if any(r.category != "card_fee" for r in rows):  # a card's fee is the same for everyone
         data["caveat"] = PROFILE_CAVEAT
     return ToolResult.ok(data | ({"note": note} if note else {}), facts=_facts(rows), say=say)
@@ -128,6 +149,44 @@ async def _turned_down_card(ctx: ToolContext, asked: str) -> ToolResult | None:
     )
 
 
+def _more_about(ctx: ToolContext, card: str, asked: str) -> ToolResult | None:
+    """The charges of a card this caller has not heard yet, when that is what they want. Live call
+    AU-20261226-005960: "tell me more about it" got the same annual fee twice again, and "I have
+    no information on rewards", which nobody had asked for."""
+    store, heard = ctx.knowledge, ctx.evidence.last_user_transcript
+    offered = rate_answers.yes_to_the_offer(store, heard, asked, card)
+    told = {charge for name, charge in ctx.session.told if name == card}
+    # The card's name alone. "और EMI conversion का charge?" has "और" in it and asks for one thing.
+    general = store.match_product(asked) in (None, CARD_FEE)
+    general = general and not store.credit_card_charges_named(asked)
+    if not offered and not (told and general and rate_answers.wants_more(store, heard, card)):
+        return None
+    rows = store.charges_of(card, (CARD_FEE, *MORE_ON_A_CARD[CARD_FEE]))
+    rest = [r for r in rows if r.product not in told]
+    if offered:  # these two, whatever was said before
+        rest = store.charges_of(card, rate_answers.OFFERED) + [
+            r for r in rest if r.product not in rate_answers.OFFERED
+        ]
+    now, say = rate_answers.next_charges(store, heard, card, rest, ctx.hindi)
+    _tell(ctx, card, now)
+    if say and rest:
+        return _said_now(rest, len(now), say)
+    return _answer(rest or rows, MORE if rest else ALL_TOLD, say, already_told=sorted(told))
+
+
+def _said_now(rows: list[RateRow], n: int, say: str) -> ToolResult:
+    """The bank says the first `n`. The LLM is given only the names of the others: with the figures
+    in hand it answered the caller's "yes" itself, and left out the limits (v15, 26 Dec 2026)."""
+    left = [r.product for r in rows[n:]]
+    return _answer(rows[:n], NEXT if left else "", say, **({"not_said_yet": left} if left else {}))
+
+
+def _tell(ctx: ToolContext, card: str | None, rows: list[RateRow]) -> None:
+    """Remember what the caller has now heard about this card."""
+    if card:
+        ctx.session.told |= {(card, r.product) for r in rows}
+
+
 @tool(ToolName.GET_RATE)
 async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     """args: product, variant?, tenure?, amount?. Exact rows from the rates table, or
@@ -144,8 +203,17 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     if refused := await _turned_down_card(ctx, asked):
         return refused
     product = store.match_product(str(args.get("product") or "")) or store.match_product(asked)
+    question = store.match_product(str(args.get("variant") or "")) or ""
+    if question in ASKED_AS_VARIANT or (product == CARD_FEE and question.startswith("Credit card")):
+        product = question
     if product is None and store.names_a_credit_card(asked):
         product = CARD_FEE
+    nri = NRI.search(f"{asked} {ctx.evidence.last_user_transcript or ''}")
+    if product == "Fixed deposit" and nri:  # the resident rates are not theirs
+        product = "FCNR deposit" if "fcnr" in nri[0].lower() else "NRI fixed deposit"
+        asked = f"{asked} {nri[0]}"
+    elif product and NRI.search(asked) and product not in FOR_NRIS:
+        product = product if product.startswith("Credit card") else None
     if NOT_IN_SHEET.search(asked) and not SHEET_PRE_CLOSURE.search(asked):
         product = None  # "personal loan" + "foreclosure": the sheet has no such figure
     if product is None:
@@ -153,14 +221,15 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     heard_words = ctx.evidence.last_user_transcript
     one_card = store.one_credit_card(asked) if product.startswith("Credit card") else None
     if one_card:
-        if say := rate_answers.the_offered_two(store, heard_words, asked, one_card, ctx.hindi):
-            return _answer(store.charges_of(one_card, rate_answers.OFFERED), say=say)
+        if more := _more_about(ctx, one_card, asked):
+            return more
         # Two charges in one lookup: only the first came back, and the caller was told we do not
         # have the second (3 of 5 runs of v13, 26 Dec 2026). The same when the charge came as the
         # variant: {"product": "Zenith+ credit card", "variant": "late payment fee"}.
         charges = store.credit_card_charges_named(asked)
         found = store.charges_of(one_card, charges)
         if charges and charges != [product] and len(found) == len(charges):
+            _tell(ctx, one_card, found)
             say = rate_answers.one_charge(store, heard_words, one_card, found, ctx.hindi)
             return _answer(found, say=say)
     rows = store.rows_for(product)
@@ -197,10 +266,14 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
             )
             for v in named
         ]
-        others = [r for r in rows if r.variant.startswith("Other ") or r.variant == "all"]
-        others = others if len(variants) > 1 else []
+        if not named and product == "Minimum balance" and NRI.search(asked):
+            named = [r.variant for r in rows if NRI.search(f"{r.variant} {r.note}")]
         card = store.card_named(said) if product.startswith("Credit card") else None
-        if card and card not in variants and "all" not in variants and not others:
+        others = [r for r in rows if r.variant.startswith("Other ") or r.variant == "all"]
+        if len(variants) == 1 or (card in NOT_RETAIL_CARDS and product == INTEREST):
+            others = []
+        by_card = variants & {r.variant for r in store.rows_for(CARD_FEE)}  # not an EMI's type
+        if card and by_card and card not in variants and "all" not in variants and not others:
             # "Xcite Ace" must not get the markup of "Xcite".
             return ToolResult.refused(
                 ResultStatus.NOT_FOUND,
@@ -213,8 +286,9 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
             one_fee = _ONE_FEE.search(wanted) and not re.search(r"charges|चार्जेस|शुल्क", wanted, re.I)
             if product in MORE_ON_A_CARD and len(named) == 1 and not one_fee:
                 rows += store.more_on_a_card(product, named[0])
+                _tell(ctx, one_card, rows[:3])
                 say = rate_answers.card_overview(store, heard_words, named[0], rows, ctx.hindi)
-                return _answer(rows, OVERVIEW, say)
+                return _said_now(rows, 3, say) if say else _answer(rows, OVERVIEW, say)
         elif others:
             # Vetta's interest is on the "other retail cards" row; asking which card would only
             # send the caller round again. With no card named, the few rows are the answer.
@@ -233,12 +307,13 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     ranges = {(r.tenure_min_days, r.tenure_max_days) for r in rows if r.tenure_min_days}
     if len(ranges) > 1:
         days = parse_tenure_days(str(args.get("tenure") or ""))
+        regular = [r for r in rows if r.variant != "senior_citizen"] or rows
+        offered = list(dict.fromkeys(tenure_label(r) for r in regular))
         if days is None:
-            regular = [r for r in rows if r.variant != "senior_citizen"] or rows
             return ToolResult(
                 status=ResultStatus.NEEDS_CLARIFICATION,
                 reason=ReasonCode.AMBIGUOUS,
-                options=[tenure_label(r) for r in regular],
+                options=offered,
                 data={"product": product, "question": "which tenure"},
             )
         rows = [r for r in rows if r.tenure_min_days <= days <= r.tenure_max_days]
@@ -246,6 +321,7 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
             return ToolResult.refused(
                 ResultStatus.NOT_FOUND,
                 ReasonCode.NO_APPROVED_CONTENT,
+                options=offered,
                 data={"product": product, "tenure_days": days, "offered": "see options"},
             )
 
@@ -269,6 +345,7 @@ async def get_rate(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         rows = in_band
     say = None
     if one_card:
+        _tell(ctx, one_card, rows)
         say = rate_answers.one_charge(store, heard_words, one_card, rows, ctx.hindi)
     elif amount is None:
         say = rate_answers.deposit_rate(heard_words, days, rows, ctx.hindi)
@@ -282,7 +359,7 @@ async def search_knowledge(ctx: ToolContext, args: dict[str, Any]) -> ToolResult
     if card := ctx.knowledge.one_credit_card(query):
         # The passages hold every card's fees in one page; the LLM read it and said "I have no
         # benefits" instead of the figures (v01, 26 Dec 2026). The card's own rows are shorter.
-        return await get_rate(ctx, {"product": card})
+        return await get_rate(ctx, {"product": f"{card} credit card"})
     passages = ctx.knowledge.search(query, k=3)
     if not passages:
         return ToolResult.refused(ResultStatus.NOT_FOUND, ReasonCode.NO_APPROVED_CONTENT)

@@ -112,6 +112,8 @@ class PhoneSim:
         self._ws = None
         self._tasks: list[asyncio.Task] = []
         self.turns: list[AgentTurn] = []
+        # The whole call as it sounds, for save(): (when it plays, whose, audio).
+        self._tape: list[tuple[float, str, bytes]] = []
         self.closed_at: float | None = None  # when the agent closed the line
         self.last_audio_at: float | None = None
 
@@ -168,6 +170,23 @@ class PhoneSim:
             finally:
                 await self._ws.close()
 
+    def save(self, path: str) -> None:
+        """Both sides of the call in one WAV, with the silences as the caller heard them."""
+        start = min(at for at, _, _ in self._tape)
+        length = max(at + len(audio) / SAMPLE_RATE for at, _, audio in self._tape) - start
+        sides = {side: bytearray(int(length * SAMPLE_RATE + 1) * 2) for side in ("agent", "caller")}
+        for at, side, audio in self._tape:
+            i = int((at - start) * SAMPLE_RATE) * 2
+            sides[side][i : i + len(audio) * 2] = audioop.ulaw2lin(audio, 2)
+        size = min(map(len, sides.values()))
+        with wave.open(path, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(SAMPLE_RATE)
+            w.writeframes(
+                audioop.add(bytes(sides["agent"][:size]), bytes(sides["caller"][:size]), 2)
+            )
+
     # --- internals -------------------------------------------------------------------
     async def _agent_turn(
         self, since: float, quiet: float = 3.5, max_wait: float = 30.0
@@ -207,22 +226,29 @@ class PhoneSim:
             except websockets.ConnectionClosed:
                 return  # the agent hung up
             if from_queue:
+                self._tape.append((next_at, "caller", frame))
                 self._outgoing.task_done()
             next_at += 0.02
             await asyncio.sleep(max(0.0, next_at - time.monotonic()))
 
     async def _recv_loop(self) -> None:
+        plays_until = 0.0  # the agent sends faster than it is heard
         try:
             async for raw in self._ws:
                 msg = json.loads(raw)
                 if msg.get("event") == "playAudio":
                     audio = base64.b64decode(msg["media"]["payload"])
                     self._incoming.append((time.monotonic(), audio))
+                    begins = max(time.monotonic(), plays_until)
+                    self._tape.append((begins, "agent", audio))
+                    plays_until = begins + len(audio) / SAMPLE_RATE
                     if audio.strip(b"\xff\x7f"):  # speech, not the silence sent at the end
                         start = max(time.monotonic(), self.last_audio_at or 0.0)
                         self.last_audio_at = start + len(audio) / SAMPLE_RATE
                 elif msg.get("event") == "clearAudio":
                     self._incoming.append((time.monotonic(), b""))
+                    plays_until = time.monotonic()
+                    self._tape = [t for t in self._tape if t[1] != "agent" or t[0] < plays_until]
         except websockets.ConnectionClosed:
             pass
         self.closed_at = time.monotonic()
