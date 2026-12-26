@@ -105,6 +105,8 @@ ANSWERED_BY_BANK = frozenset(
         ToolName.GET_LOAN_DETAILS,
         ToolName.GET_CREDIT_CARD,
         ToolName.GET_FIXED_DEPOSIT,
+        ToolName.GET_RATE,
+        ToolName.SEARCH_KNOWLEDGE,  # hands a question about one card to get_rate
     }
 )
 

@@ -166,7 +166,7 @@ This is slower than the v1 plan's 1.1–1.5 s because that plan assumed a 250–
 
 Turns that need a tool add a second LLM pass (about 600 ms) plus the bank call (under 50 ms). If the answer has not started 1.2 s after the lookup began, code plays a short acknowledgement such as "जी, एक second" (decision 114). Fillers never imply that something succeeded.
 
-For the simplest questions there is no second pass: the bank writes the whole sentence and the agent speaks it (decision 103).
+For the simplest questions there is no second pass: the bank writes the whole sentence and the agent speaks it (decision 103). Since 26 December this covers card charges, card overviews and fixed deposit rates too (decision 141).
 
 ## Failure handling
 

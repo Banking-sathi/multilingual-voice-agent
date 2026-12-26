@@ -44,6 +44,11 @@ SCRIPTS = {
     # The bank writes these answers itself: no second LLM call, no "one moment".
     "direct": [("say", "Meri EMI kitni hai?"), ("key", "{dob}#"),
                ("say", "Credit card ka bill kitna hai?"), ("say", "Meri FD kab mature hogi?")],
+    # The rate questions of live call AU-20261226-005728, 2.7 to 4.6 s each there.
+    "cards": [("say", "मुझे Vetta credit card के बारे में जानना था।"),
+              ("say", "क्या आप मुझे Altura की foreign currency के बारे में बताएंगे?"),
+              ("say", "उसकी annual fee कितनी है?"),
+              ("say", "एक साल की FD पर interest rate कितना है?")],
     # Live call, 25 Dec 2026: English asked for mid-call was half taken up. After the second
     # line, every reply must be in English. Speech-to-text rewrites it in Tamil or Telugu.
     "tamil-to-english": [("say", "क्या आप मुझसे तमिल में बात कर सकते हैं?"),
