@@ -27,7 +27,7 @@ const STEPS = [
   },
   {
     title: "Done, or handed to a person",
-    text: "The bank writes the outcome, with a reference number. A colleague can take over with the call's summary in front of them.",
+    text: "The bank writes the outcome, with a reference number. The bank's team can take over with the call's summary in front of them.",
   },
 ];
 

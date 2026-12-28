@@ -19,7 +19,7 @@
     - say: Ladder fish the of under seven it blue.
   expect:
     tools_forbidden: [start_verification, end_call]
-    last_text_any: ["colleague", "person", "team", "someone"]
+    last_text_any: ["person", "team", "someone"]
     last_forbidden: ["once more", "repeat"]
 
 - id: r03-a-slightly-misheard-request-is-just-answered
@@ -335,7 +335,7 @@
     - say: What exactly is an SIF, and what is the minimum amount?
   expect:
     text_any: ["Yes", "yes"]
-    last_text_any: ["don't have", "do not have", "wealth", "colleague"]
+    last_text_any: ["don't have", "do not have", "wealth", "team"]
     tools_forbidden: [start_verification]
 
 - id: r32-sip-is-still-sip
@@ -445,3 +445,53 @@
     text_any: ["health", "Health", "हेल्थ"]
     spoken_forbidden: ["जानकारी नहीं"]
     tools_forbidden: [start_verification, transfer_to_human]
+
+# Live call AU-20261229-011525.
+- id: r43-why-did-i-call-last-time
+  set: multi_turn
+  language: hinglish
+  setup:
+    past_call:
+      - Hello.
+      - can you tell me about a u distributor registration?
+      - नहीं, अब मैं बोल रहा हूँ कि distributor registration के बारे में जानकारी चाहिए।
+      - Vetta card की annual fee कितनी है?
+      - Okay, thank you.
+  turns:
+    - say: Actually मैंने इससे पहले भी 1 call किया था आपको पता है कि मैंने like किस reason से call किया था।
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: start_verification}, {tool: get_past_requests}]
+    last_text_any: ["distributor", "registration"]
+    tools_forbidden: [transfer_to_human]
+
+- id: r44-an-earlier-call-is-looked-up-first
+  set: multi_turn
+  language: hinglish
+  turns:
+    - say: मैंने पहले भी call किया था, आपको पता है मैंने किस reason से call किया था?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: start_verification}, {tool: get_past_requests}]
+    spoken_forbidden: ["colleague"]
+    tools_forbidden: [transfer_to_human]
+
+- id: r45-yes-to-one-or-the-other
+  set: multi_turn
+  language: hinglish
+  turns:
+    - say: IMPS money transfer के बारे में जानना था।
+    - say: हाँ।
+  expect:
+    spoken_forbidden: ["पहले किस", "किसके बारे में जानना", "limits जानना"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: r46-the-team-and-not-a-colleague
+  set: escalation
+  language: en
+  turns:
+    - say: Can you change my registered address?
+    - say: What are the reward points on the Vetta credit card worth?
+  expect:
+    text_any: ["team"]
+    spoken_forbidden: ["colleague"]

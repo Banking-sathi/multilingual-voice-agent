@@ -175,11 +175,11 @@ SAY_YES_OR_NO = {
 }
 CANNOT_ANSWER = {
     ReplyLanguage.ENGLISH: "Sorry, I couldn't get that answer just now. You can ask me again, or "
-    "I can connect you to a colleague.",
+    "I can connect you to our team.",
     ReplyLanguage.HINDI: "माफ़ कीजिए, मैं यह अभी नहीं बता पाई। आप दोबारा पूछ सकते हैं, या मैं आपको "
-    "किसी colleague से जोड़ सकती हूँ।",
+    "अपनी team से जोड़ सकती हूँ।",
     ReplyLanguage.HINGLISH: "माफ़ कीजिए, मैं यह अभी नहीं बता पाई। आप दोबारा पूछ सकते हैं, या मैं आपको "
-    "किसी colleague से जोड़ सकती हूँ।",
+    "अपनी team से जोड़ सकती हूँ।",
 }
 RATING_THANKS = {
     ReplyLanguage.ENGLISH: "Thank you for your rating. Have a good day!",
@@ -877,6 +877,8 @@ class VoiceCall:
         notes += hints(whole if whole.endswith(red.text) else red.text)
         if again := self.state.attempts.heard(red.text):
             notes.append(again)
+        if both := self.state.attempts.yes_to_both(red.text):
+            notes.append(both)
         self.guard.known = self.state.attempts.section
         return "\n".join(notes) or None
 
@@ -961,7 +963,7 @@ class VoiceCall:
         else:
             await self.append_system(
                 f"Keypad entry not accepted ({resp.status}). The caller has been told. If it "
-                "cannot be tried again, offer a new code or a colleague.",
+                "cannot be tried again, offer a new code or our team.",
                 run_llm=resp.status in KEYPAD_OVER,
             )
 
@@ -1041,7 +1043,7 @@ class VoiceCall:
 
     async def recover(self, note: str | None = None, quietly: bool = False) -> None:
         """The turn produced nothing the caller can hear: a blocked reply or an LLM error. Try
-        once more by itself, then say so and offer a colleague. Before 24 Dec the caller heard
+        once more by itself, then say so and offer our team. Before 24 Dec the caller heard
         "I'll check that again" and then silence, or nothing at all."""
         if self.state.ended or self.state.transfer_phase or self.state.readback_phase:
             return

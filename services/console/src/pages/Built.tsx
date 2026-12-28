@@ -137,7 +137,7 @@ export function Built() {
             </p>
             <p>
               Before a sentence is spoken, its figures are checked against what the bank just returned. If one has no source,
-              the caller never hears it. If the papers do not say, the agent says so and offers a colleague.
+              the caller never hears it. If the papers do not say, the agent says so and offers the bank's team.
             </p>
           </div>
           <div className="band-head">
@@ -242,7 +242,7 @@ export function Built() {
               {COST.minutes} minutes is a small sample. The phone company bills in 30-second steps, and the
               greeting is always spoken, so a call under a minute costs more a minute and is left out here. This demo runs the language model on OpenAI's
               Fast tier for quicker replies, which adds ₹{COST.fastTierExtra.toFixed(2)} a minute. Not included: tax, the server, the database, ₹200 a month for the phone number, and the time
-              of a colleague who takes over a call.
+              of the team member who takes over a call.
             </p>
           </div>
         </section>

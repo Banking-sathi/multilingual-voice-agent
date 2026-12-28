@@ -32,7 +32,7 @@ AU Small Finance Bank is itself a registered Mutual Fund Distributor and SIF Dis
 - ARN number: ARN-124591.
 - Initial registration date: 23 June 2017.
 - Current ARN validity: 30 June 2029.
-- This is everything the bank's document says about SIF. It does not explain SIF or give an amount for it, so a caller who wants more about SIF needs the wealth desk: offer that, not more details.
+- This is everything the bank's document says about SIF. It does not explain SIF or give an amount for it, so for that there is only the wealth desk.
 
 ## 3-in-1 account
 

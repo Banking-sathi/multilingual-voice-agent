@@ -7,7 +7,7 @@ import { useLive } from "../live";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   ringing: { label: "Ringing", cls: "verify" },
-  accepted: { label: "With a colleague", cls: "accent" },
+  accepted: { label: "With the team", cls: "accent" },
   resolved: { label: "Resolved", cls: "allow" },
   failed: { label: "Not answered", cls: "deny" },
   callback: { label: "Callback needed", cls: "deny" },
@@ -71,7 +71,7 @@ export function AgentDesk() {
       <div className="page-head">
         <div>
           <h1>Agent desk</h1>
-          <p className="lede">What a colleague sees when a transfer rings their phone, so the caller never repeats themselves.</p>
+          <p className="lede">What the team sees when a transfer rings their phone, so the caller never repeats themselves.</p>
         </div>
         <Segmented
           label="Traffic"

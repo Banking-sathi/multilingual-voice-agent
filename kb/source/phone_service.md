@@ -4,10 +4,10 @@
 
 ## What the caller can do on this line
 
-- Without verification: questions about products, rates and charges, and a transfer to a colleague. Rates and charges are from AU Bank's rate sheet, in force from 23 April 2026, and a few from its product documents. The bank can change them at its own discretion.
+- Without verification: questions about products, rates and charges, and a transfer to our team. Rates and charges are from AU Bank's rate sheet, in force from 23 April 2026, and a few from its product documents. The bank can change them at its own discretion.
 - After verification: balances, the fixed deposit, the loan, the credit card, recent transactions and a summary of everything held.
 - Card actions after verification: block a card, and switch a debit card's online, shop or ATM use off. Unblocking a card or switching a use back on also needs a one-time code typed on the keypad.
-- Anything else, such as a payment, a dispute, a new product or a change of personal details, goes to a colleague with a summary of the call.
+- Anything else, such as a payment, a dispute, a new product or a change of personal details, goes to our team with a summary of the call.
 
 ## Debit card controls
 
@@ -37,4 +37,4 @@ The record on this line has balances, one fixed deposit and one loan per custome
 
 ## Changing personal details
 
-A registered mobile number, an address or KYC details cannot be changed on this line. The line offers a colleague or the branch.
+A registered mobile number, an address or KYC details cannot be changed on this line. The line offers our team or the branch.

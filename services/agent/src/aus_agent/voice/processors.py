@@ -53,6 +53,7 @@ if TYPE_CHECKING:
 
 _SENTENCE_END = re.compile(r"[.!?।]\s")
 # "Final rate and terms depend on your profile": true once, and tiresome after every rate.
+_OFFERS_THE_TEAM = re.compile(r"\bconnect\b|जोड़|\bteam\b|\bdesk\b", re.I)
 _PROFILE_LINE = re.compile(
     r"(?:^|(?<=\S)\s*[;,—]\s*(?:और |and |but )?)\s*(?:the )?(?:final|अंतिम|rate|terms)\b"
     r"(?![^.।?;]*(?:eligib|approv|पात्र))[^.।?;\d]*(?:profile|प्रोफ़ाइल|प्रोफाइल)[^.।?;\d]*(?=[.।]?\s*$)",
@@ -291,6 +292,8 @@ class PreSpeechChecks(FrameProcessor):
             return
         if any({"not_looked_up", "we_have_this"} & set(reasons) for _, reasons in self._blocked):
             return  # "Shall I connect you?" after a "we do not have it" that was held back
+        if self._blocked and not self._kept and _OFFERS_THE_TEAM.search(sentence):
+            return  # it was to follow the answer, and the answer was held back
         # A Hindi word in a neighbouring script is the right word: move it, don't lose the answer.
         sentence = self.call.lang.reply_text(sentence)
         sentence = self._profile_line_once(self.call.thinking.said_twice(sentence))

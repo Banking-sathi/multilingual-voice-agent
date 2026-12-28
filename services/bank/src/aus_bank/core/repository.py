@@ -159,6 +159,22 @@ async def past_handoffs(conn, cif_id: str, call_id: str, test_call: bool) -> lis
     return [dict(r) for r in rows]
 
 
+async def last_call_lines(conn, cif_id: str, call_id: str, test_call: bool) -> list[Row]:
+    """What the caller said on their last three calls, newest call first, as redacted when it was
+    stored. "Do you know why I called last time?" (AU-20261229-011525)."""
+    rows = await conn.fetch(
+        "WITH calls AS (SELECT i.interaction_id, i.started_at FROM audit.interactions i"
+        " JOIN control.sessions s USING (call_id) WHERE s.cif_id = $1"
+        + _EARLIER.format(when="i.started_at")
+        + " ORDER BY i.started_at DESC LIMIT 3)"
+        " SELECT c.interaction_id, (c.started_at AT TIME ZONE 'Asia/Kolkata')::date AS day,"
+        " t.text_redacted AS said FROM calls c JOIN audit.turns t USING (interaction_id)"
+        " WHERE t.speaker = 'caller' ORDER BY c.started_at DESC, t.seq",
+        cif_id, call_id, test_call,
+    )  # fmt: skip
+    return [dict(r) for r in rows]
+
+
 async def past_card_actions(conn, cif_id: str, call_id: str, test_call: bool) -> list[Row]:
     """Card actions done for this customer on earlier calls, newest first."""
     rows = await conn.fetch(

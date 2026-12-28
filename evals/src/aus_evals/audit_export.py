@@ -22,7 +22,7 @@ CHANNELS = {
     "eval_audio": "simulated phone call through the full voice pipeline",
     "eval_text": "typed test conversation, through the same agent and control layer as a call",
 }
-SPEAKERS = {"caller": "Caller", "agent": "Agent", "human": "Colleague"}
+SPEAKERS = {"caller": "Caller", "agent": "Agent", "human": "Bank team"}
 
 
 def _json(value):

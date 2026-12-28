@@ -60,7 +60,7 @@ PAYMENT_MADE_NOTE = (
     "Look before you say anything about it: if they are not verified, call start_verification "
     "now; then get_recent_transactions with type debit, the amount and the period. Say whether "
     "that payment is on record. Only then say that you cannot see the other person's account, "
-    "and offer a colleague."
+    "and offer our team."
 )
 DEPOSIT_RATE_NOTE = (
     "The caller names an amount and a period to keep money for. Call get_rate for a fixed deposit "
@@ -116,11 +116,29 @@ LIT_NOTE = (
     "If their words fit one of these, answer about that loan and name it in full. If they do not, "
     "ask which of the three they mean."
 )
+# "Do you know why I called last time?" got "I cannot see that", with no look (29 Dec 2026).
+_EARLIER_CALL = re.compile(
+    r"\b(?:last|previous|earlier|yesterday|before|pehle|pichhl[ie]|kal)\b.{0,40}\bcall(?:ed)?\b"
+    r"|\bcall(?:ed)?\b.{0,30}\b(?:last time|before|earlier|yesterday|pehle|kal)\b"
+    r"|(?:पहले|पिछली|पिछले|पिछला|कल|last).{0,30}(?:\bcall\b|कॉल)"
+    r"|(?:\bcall\b|कॉल).{0,20}(?:पहले|पिछली|कल(?![\u0900-\u0963]))"
+    r"|(?:शिकायत|\b(?:complaint|complained|dispute|shikayat)\b).{0,40}"
+    r"(?:क्या हुआ|\bstatus\b|\bthi\b|थी|\bkya hua\b|\bhappened\b|\byesterday\b|\blast week\b)"
+    r"|\b(?:status|happened)\b.{0,30}\b(?:complaint|dispute)\b",
+    re.I,
+)
+EARLIER_CALL_NOTE = (
+    "If the caller asks about an earlier call, complaint or request of theirs, the bank has the "
+    "record. This is a clear question: do not ask them to say it again. If they are not "
+    "verified yet, call start_verification now; once they are, call get_past_requests and answer "
+    "from it. Never say you cannot see it before you have looked."
+)
 _SIF = re.compile(r"\bSIF\b|\bdistributor", re.I)
 NO_MORE_ON_SIF_NOTE = (
     "About SIF the approved content has only this: the bank is a registered SIF distributor, with "
     "its ARN number and dates. Do not offer SIF details or ask if they want to know more about "
-    "SIF. If they want to know what it is, say we do not have that and offer the wealth desk."
+    "SIF, and do not mention the wealth desk unless they ask for more. If they want to know what "
+    "SIF is, say we do not have that and offer the wealth desk."
 )
 
 
@@ -132,6 +150,8 @@ def hints(text: str) -> list[str]:
         notes.append(SAY_IT_IN_THIS_LANGUAGE_NOTE)
     if _LIT_IS_NO_LOAN.search(text):
         notes.append(LIT_NOTE)
+    if _EARLIER_CALL.search(text):
+        notes.append(EARLIER_CALL_NOTE)
     if _SIF.search(text):
         notes.append(NO_MORE_ON_SIF_NOTE)
     if _SENT.search(text) and _ARRIVED.search(text) and not _NOT_MINE.search(text):

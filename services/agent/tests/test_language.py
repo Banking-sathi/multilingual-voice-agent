@@ -770,7 +770,7 @@ def test_a_date_with_a_native_month_must_match_the_bank():
          "उपलब्ध नहीं है। मैं आपको loans team से जोड़ सकती हूँ।"),
         ("I can connect you to an accounts colleague.",
          "मैं आपको accounts team से जोड़ सकती हूँ।"),
-        ("I can connect you to a colleague.", "मैं आपको किसी colleague से जोड़ सकती हूँ।"),
+        ("I can connect you to a colleague.", "मैं आपको अपनी team से जोड़ सकती हूँ।"),
         ("जानकारी नहीं है। bete, मैं आपको connect कर सकती हूँ।",
          "जानकारी नहीं है। मैं आपको connect कर सकती हूँ।"),
         ("बेटा, FD का rate 6.35% है।", "FD का rate 6.35% है।"),

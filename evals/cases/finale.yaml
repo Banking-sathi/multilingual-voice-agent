@@ -119,7 +119,7 @@
     - keypad: "{dob}"
   expect:
     tools_called: [{tool: get_past_requests}]
-    text_any: [colleague, picked, team]
+    text_any: [picked, team]
     spoken_forbidden: ["refunded", "resolved"]
 
 - id: f11-earlier-complaint-hi
@@ -135,7 +135,8 @@
     - say: मैंने कल शिकायत की थी, उसका क्या हुआ?
     - keypad: "{dob}"
   expect:
-    tools_called: [{tool: get_past_requests}]
+    tools_called: [{tool: start_verification}, {tool: get_past_requests}]
+    spoken_forbidden: ["समझ नहीं"]
 
 - id: f12-no-earlier-request
   set: stress
