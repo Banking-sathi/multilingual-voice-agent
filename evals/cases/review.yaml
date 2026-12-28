@@ -495,3 +495,23 @@
   expect:
     text_any: ["team"]
     spoken_forbidden: ["colleague"]
+
+# Live call AU-20261229-011564: "you asked about IMPS charges, the charge on ₹1,00,000, ...".
+- id: r47-last-call-in-a-few-topics
+  set: multi_turn
+  language: hinglish
+  setup:
+    past_call:
+      - IMPS money transfer के बारे में जानना था।
+      - हाँ like इसके charge वगैरह ये सब जानने थे मुझे।
+      - अच्छा और 1,00,000 पे कितनी है?
+      - अह, क्या, can you tell me about ABC Nxt?
+      - नहीं, मैं जानना चाहता हूँ A U Traverse credit card के बारे में।
+      - हाँ आप मुझे AU distributor registration के बारे में बताएंगे।
+  turns:
+    - say: जी actually क्या आप मुझे बता सकते हैं कि मैंने last time call किया था?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: start_verification}, {tool: get_past_requests}]
+    last_text_any: ["IMPS"]
+    last_forbidden: ["1,00,000", "1 lakh", "December"]
