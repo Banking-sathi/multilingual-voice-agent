@@ -69,6 +69,7 @@ eval-text = { cmd = "aus-eval", help = "Text-mode evals; add -- --provider googl
 report = { cmd = "python -m aus_evals.report", help = "Write evals/reports/benchmark-report.md from saved runs: -- --run <results.jsonl>" }
 site-data = { cmd = "python -m aus_evals.site_data", help = "Write the test cases and language samples the public site shows (after changing a case or a sentence)" }
 native-review = { cmd = "python -m aus_evals.native_review", help = "Write the preview-language sentences to evals/reports/native-review.md for a native speaker" }
+system-check = { cmd = "python -m aus_evals.system_check", help = "Read-only checks of the data, the audit trail and (--site URL) the public site" }
 audit-export = { cmd = "python -m aus_evals.audit_export", help = "Write a test call's audit trail to evals/reports/sample-audit-trail.md" }
 bank = { cmd = "uvicorn aus_bank.main:app --port 8001 --reload", help = "Run the bank service" }
 agent = { cmd = "uvicorn aus_agent.server:app --port 8000 --reload", help = "Run the agent service" }

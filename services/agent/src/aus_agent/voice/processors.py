@@ -52,6 +52,12 @@ if TYPE_CHECKING:
     from aus_agent.voice.call import VoiceCall
 
 _SENTENCE_END = re.compile(r"[.!?।]\s")
+# "Final rate and terms depend on your profile": true once, and tiresome after every rate.
+_PROFILE_LINE = re.compile(
+    r"(?:^|(?<=\S)\s*[;,—]\s*(?:और |and |but )?)\s*(?:the )?(?:final|अंतिम|rate|terms)\b"
+    r"(?![^.।?;]*(?:eligib|approv|पात्र))[^.।?;\d]*(?:profile|प्रोफ़ाइल|प्रोफाइल)[^.।?;\d]*(?=[.।]?\s*$)",
+    re.I,
+)
 # A pause this long ends an entry typed without '#': shorter when it could be a whole one.
 KEYPAD_SUBMIT_AFTER_SECONDS = 5.0
 KEYPAD_PART_SECONDS = 10.0
@@ -222,6 +228,7 @@ class PreSpeechChecks(FrameProcessor):
         self._wrote = False  # this reply had any text at all
         self._cut_off_at = 0.0  # when the caller last cut a reply off
         self._said, self._used_tool = "", False  # what was let through, and any tool call
+        self._profile_line_said = False  # in this call
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
@@ -286,6 +293,7 @@ class PreSpeechChecks(FrameProcessor):
             return  # "Shall I connect you?" after a "we do not have it" that was held back
         # A Hindi word in a neighbouring script is the right word: move it, don't lose the answer.
         sentence = self.call.lang.reply_text(sentence)
+        sentence = self._profile_line_once(self.call.thinking.said_twice(sentence))
         if not sentence.strip():
             return
         problems = self.call.guard.problems(sentence)
@@ -302,6 +310,19 @@ class PreSpeechChecks(FrameProcessor):
         await push_speech_switch(self, self.call)
         self.call.note_agent_text(sentence)
         await self.push_frame(LLMTextFrame(sentence), direction)
+
+
+    def _profile_line_once(self, sentence: str) -> str:
+        """Without the line about their profile, if this caller has heard it. When it is all the
+        reply says, they asked about it."""
+        m = _PROFILE_LINE.search(sentence)
+        if m is None:
+            return sentence
+        if self._profile_line_said and (self._said.strip() or m.start() > 0):
+            before = sentence[: m.start()].rstrip()
+            return before + sentence[m.end() :] if before else ""
+        self._profile_line_said = True
+        return sentence
 
 
 class SpeechMonitor(FrameProcessor):
@@ -324,6 +345,7 @@ class SpeechMonitor(FrameProcessor):
         super().__init__(**kwargs)
         self.call = call
         self._sentence_at = 0.0  # when text-to-speech began the sentence now playing
+        self._spoke = False  # words, not only a "hmm", since the agent last stopped
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
@@ -332,6 +354,7 @@ class SpeechMonitor(FrameProcessor):
             state.agent_speaking, state.agent_sound_at = True, time.monotonic()
         elif isinstance(frame, TTSStartedFrame):
             self._sentence_at = time.monotonic()
+            self._spoke, state.humming = True, False
         elif isinstance(frame, TTSTextFrame):
             if frame.text_type == READBACK and state.readback_phase == "queued":
                 state.readback_phase = "speaking"
@@ -341,8 +364,12 @@ class SpeechMonitor(FrameProcessor):
                 state.transfer_phase = "speaking"
         elif isinstance(frame, BotStoppedSpeakingFrame):
             state.agent_speaking, state.agent_sound_at = False, time.monotonic()
+            state.humming = False
             self.call.flush_agent_turn()
             self._sentence_played()
+            if self._spoke:
+                self._spoke = False
+                self.create_task(self.call.after_speaking(), name="said-over-us")
         elif isinstance(frame, TTSStoppedFrame) and state.agent_sound_at > self._sentence_at:
             # The same moment for a voice that sends the text after its audio. A sentence that
             # made no sound also gets here, and it was not heard.

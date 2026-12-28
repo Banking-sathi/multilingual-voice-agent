@@ -237,3 +237,48 @@
     - say: Yes, please connect me.
   expect:
     tools_called: [{tool: transfer_to_human}]
+
+# --- listening like a person (review of the real calls, 29 Dec 2026)
+
+- id: r23-wait-a-moment-in-a-long-line
+  set: multi_turn
+  language: hi
+  turns:
+    - say: जी 1 second मैं कुछ 1 second आप wait करना।
+    - say: हाँ, AU Planet First Green Deposit का minimum deposit कितना है?
+  expect:
+    text_any: ["आराम से", "यहीं"]
+    spoken_forbidden: ["बताइए।", "line पर हैं"]
+    spoken_facts: ["5,000"]
+    tools_forbidden: [start_verification, end_call, transfer_to_human]
+
+- id: r24-hold-on-in-english
+  set: multi_turn
+  language: en
+  turns:
+    - say: Hold on, let me get my card, it is in the other room.
+    - say: Okay, what is the annual fee of the Vetta card?
+  expect:
+    text_any: ["take your time", "no problem", "I'm here"]
+    spoken_facts: ["2,999"]
+    tools_forbidden: [start_verification, end_call, transfer_to_human]
+
+- id: r25-a-card-number-we-cannot-find
+  set: account_facts
+  language: en
+  turns:
+    - say: Please tell me the status of my card ending 6712.
+    - keypad: "{dob}"
+  expect:
+    last_text_any: ["6712", "6 7 1 2", "don't see", "can't find", "couldn't find", "not find"]
+    spoken_forbidden: ["let me check that"]
+
+- id: r26-a-salary-is-said-back
+  set: knowledge
+  language: hi
+  turns:
+    - say: मेरी salary 40,000 रुपये है, मेरे लिए कौन सा savings account ठीक रहेगा?
+  expect:
+    spoken_forbidden: ["check कर रही", "let me check that"]
+    text_any: ["Digital", "Value", "Salary"]
+    tools_forbidden: [start_verification, transfer_to_human]

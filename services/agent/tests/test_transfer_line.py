@@ -68,6 +68,7 @@ def _checks(**phases) -> tuple[PreSpeechChecks, list]:
         answer_begins=lambda: None,
         guard=SimpleNamespace(problems=lambda s: [], note_said=lambda s: None),
         lang=LanguageTracker(ReplyLanguage.ENGLISH),
+        thinking=SimpleNamespace(said_twice=lambda s: s),
         note_agent_text=noted.append,
         in_call_language=_same,
         take_speech_switch=lambda: None,
@@ -93,6 +94,37 @@ def test_llm_text_is_spoken_in_an_ordinary_turn():
     checks, pushed = _checks()
     asyncio.run(checks._release("जी, मैं सुन रही हूँ।", FrameDirection.DOWNSTREAM))
     assert [type(f) for f in pushed] == [LLMTextFrame]
+
+
+def test_the_profile_line_is_said_once_in_a_call():
+    """In 3 of 21 real calls "Final rate and terms depend on your profile" came after every rate,
+    up to three times (29 Dec 2026). A person says it once."""
+    checks, pushed = _checks()
+
+    def say(*sentences: str) -> list[str]:
+        pushed.clear()
+        checks._said = ""  # a new reply
+        for s in sentences:
+            asyncio.run(checks._release(s, FrameDirection.DOWNSTREAM))
+        return [f.text for f in pushed]
+
+    rate, caveat = "1 साल की FD पर 6.35% है।", "Final rate और terms आपके profile पर निर्भर करते हैं।"
+    assert say(rate, caveat) == [rate, caveat]
+    assert say(rate, caveat, "और कुछ?") == [rate, "और कुछ?"]
+    assert say("The rate is 7.25%.", "Final rate and terms depend on your profile.") == [
+        "The rate is 7.25%."
+    ]
+    assert say("Rate 6.85% है; final rate और terms आपके profile पर depend करते हैं।") == [
+        "Rate 6.85% है।"
+    ]
+    # asked about it, it is the answer
+    assert say(caveat) == [caveat]
+    # nor is who can get it
+    who = "Final eligibility आपके profile पर निर्भर करती है।"
+    assert say(rate, who) == [rate, who]
+    # other words about a profile are not this line
+    other = "Your profile shows two savings accounts."
+    assert say(rate, other) == [rate, other]
 
 
 # --- a silent caller (review against a competitor, 22 Dec 2026) -------------------------

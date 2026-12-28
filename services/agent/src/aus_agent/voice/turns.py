@@ -11,6 +11,11 @@ agent off mid-sentence. Here, while the agent speaks:
 When the agent is quiet, any word starts the caller's turn ("haan" may be an answer).
 Review against a competitor, 22 Dec 2026; their word lists are data in the same spirit.
 
+Words that do not interrupt are kept, not lost (review of the real calls, 29 Dec 2026). A "haan"
+said over the last words of "would you like to know the late payment fee?" was dropped, and the
+caller sat in silence for 15 seconds. So was a single "balance" said over the greeting. They are
+handed to the call (`ignored`), which answers them once the agent has stopped.
+
 The other half of this file is the end of a turn: a sentence the caller has not finished is
 waited for. Live call, 25 Dec 2026 (AU-20261225-004404): "और मेरे debit card के ऊपर" ... "और जो
 e-commerce" ... "Shopping on है कि off है?" was answered three times, piece by piece, and the
@@ -25,6 +30,8 @@ import re
 from collections.abc import Callable
 
 from pipecat.frames.frames import (
+    BotStartedSpeakingFrame,
+    BotStoppedSpeakingFrame,
     Frame,
     InterimTranscriptionFrame,
     ProposedUserStartedSpeakingFrame,
@@ -32,7 +39,7 @@ from pipecat.frames.frames import (
     UserStartedSpeakingFrame,
     VADUserStartedSpeakingFrame,
 )
-from pipecat.turns.user_start import MinWordsUserTurnStartStrategy
+from pipecat.turns.user_start import MinWordsUserTurnStartStrategy, VADUserTurnStartStrategy
 from pipecat.turns.user_stop import ExternalUserTurnStopStrategy, SpeechTimeoutUserTurnStopStrategy
 
 BACKCHANNELS = {
@@ -53,6 +60,13 @@ STOP_WORDS = {
     "না", "থামুন", "শুনুন", "হ্যালো", "இல்லை", "வேண்டாம்", "நிறுத்துங்க", "கேளுங்க", "ஹலோ",
     "వద్దు", "కాదు", "ఆగండి", "వినండి", "హలో", "ಬೇಡ", "ನಿಲ್ಲಿ", "ಕೇಳಿ", "ಹಲೋ",
 }  # fmt: skip
+# The backchannels that say yes: an answer when they come at the end of our question.
+ASSENT = {
+    "haan", "haa", "han", "ha", "haanji", "hanji", "ji", "jee", "ok", "okay", "theek", "thik",
+    "yes", "yeah", "yep", "sure", "हाँ", "हां", "हा", "जी", "ठीक", "ओके", "हो", "ਹਾਂ", "ਜੀ", "ਠੀਕ",
+    "હા", "ઠીક", "হ্যাঁ", "ঠিক", "ஆம்", "ஆமாம்", "ஆமா", "சரி", "ஓகே", "అవును", "సరే", "ఓకే",
+    "ಹೌದು", "ಸರಿ", "ಓಕೆ",
+}  # fmt: skip
 _WORD = re.compile(r"[\w'\u0900-\u0963\u0966-\u0dff]+")
 
 
@@ -60,19 +74,34 @@ def words_of(text: str) -> list[str]:
     return [w.strip("'") for w in _WORD.findall(text.lower())]
 
 
+def only_listening(text: str) -> bool:
+    """ "Haan haan, theek hai": words, and all of them backchannels."""
+    words = words_of(text)
+    return bool(words) and all(w in BACKCHANNELS for w in words)
+
+
 class BackchannelAwareStartStrategy(MinWordsUserTurnStartStrategy):
     """`answer_due` tells whether a yes or no is awaited: then every word counts, also over our
-    own "please say yes or no" (simulated call, 25 Dec 2026: a "जी yes sir" was dropped there)."""
+    own "please say yes or no" (simulated call, 25 Dec 2026: a "जी yes sir" was dropped there).
+    `humming` tells whether all that is playing is our own "hmm": nobody is interrupted by one
+    more word then, and it belongs to the question. `ignored` gets the words that did not count."""
 
-    def __init__(self, *, answer_due: Callable[[], bool] = lambda: False, **kwargs) -> None:
+    def __init__(
+        self,
+        *,
+        answer_due: Callable[[], bool] = lambda: False,
+        humming: Callable[[], bool] = lambda: False,
+        ignored: Callable[[str], None] = lambda text: None,
+        **kwargs,
+    ) -> None:
         super().__init__(**kwargs)
-        self._answer_due = answer_due
+        self._answer_due, self._humming, self._ignored = answer_due, humming, ignored
 
     async def _handle_transcription(
         self, frame: TranscriptionFrame | InterimTranscriptionFrame
     ) -> None:
         words = words_of(frame.text)
-        if not self._bot_speaking or self._answer_due():
+        if not self._bot_speaking or self._answer_due() or self._humming():
             trigger = bool(words)
         elif any(w in STOP_WORDS for w in words):
             trigger = True
@@ -81,7 +110,37 @@ class BackchannelAwareStartStrategy(MinWordsUserTurnStartStrategy):
         if trigger:
             await self.report_user_turn_started()
         else:
+            if words and isinstance(frame, TranscriptionFrame):
+                self._ignored(frame.text)
             await self.trigger_reset_aggregation()
+
+
+class ListeningAwareVADStartStrategy(VADUserTurnStartStrategy):
+    """Our own voice detection: about a second of the caller's voice stops the agent. A person
+    listening also says "haan haan, theek hai", and that takes a second too, so it cut the answer
+    off in the middle. When the words heard so far are only that, it does not count; real words
+    after them still interrupt (above)."""
+
+    def __init__(self, *, answer_due: Callable[[], bool] = lambda: False, **kwargs) -> None:
+        super().__init__(**kwargs)
+        self._answer_due = answer_due
+        self._agent_speaking, self._heard = False, ""
+
+    async def process_frame(self, frame: Frame) -> None:
+        if isinstance(frame, BotStartedSpeakingFrame | BotStoppedSpeakingFrame):
+            self._agent_speaking = isinstance(frame, BotStartedSpeakingFrame)
+        elif isinstance(frame, ProposedUserStartedSpeakingFrame | TranscriptionFrame):
+            self._heard = ""  # a new utterance, or the end of one
+        elif isinstance(frame, InterimTranscriptionFrame):
+            self._heard = frame.text
+        elif (
+            isinstance(frame, VADUserStartedSpeakingFrame)
+            and self._agent_speaking
+            and only_listening(self._heard)
+            and not self._answer_due()
+        ):
+            return
+        await super().process_frame(frame)
 
 
 # Seconds an unfinished sentence is given to go on, after the turn would have ended.
@@ -118,20 +177,53 @@ _DANGLING = _CONNECTIVES | {
 _WHICH = re.compile(r"^\W*(?:और|aur|and)\s+(?:वो\s+|woh\s+)?(?:जो|jo)\s", re.I)
 
 
+# "Actually मुझे." and "अच्छा आप": who it is about, and nothing yet about what. Speech-to-text
+# put a full stop there (AU-20261227-009311), so the caller was told "जी, बताइए" in mid-sentence.
+# With a verb it is whole: "balance बता दो मुझे", "कौन हैं आप".
+_WHO = {"मुझे", "मुझको", "मैं", "हमें", "हमको", "हम", "आप", "mujhe", "mujhko", "main", "hume", "humein",
+        "aap", "i", "we"}  # fmt: skip
+_VERB = re.compile(
+    r"\b(?:h[aeo]i?n?|h[uo]n|bata\w*|do|dij\w*|dein|chahiye|kar\w*|mil\w*|am|is|are|can|do|did"
+    r"|will|should|have|who|what|how|why|when|where)\b"
+    r"|है|हैं|हूँ|हूं|हो|था|थी|थे|बता|दो|दीजि|चाहि|कर|मिल|कौन|क्या|कैसे|कैसी|क्यों|कब|कहाँ|कहां",
+    re.I,
+)
+# "क्या बाद में हम लोग A U?": a product name begun and not said. "What is AU?" is a question, and
+# "a savings account with AU" is whole.
+_BEGINS_A_NAME = re.compile(
+    r"(?<!\bwith )(?<!\bin )(?<!\bof )(?<!\bat )(?<!\bfrom )(?<!\babout )(?<!\bis )(?<!\bby )"
+    r"\bA\s?U\s*[?.।]?\s*$",
+    re.I,
+)
+
+
+def _no_verb_yet(words: list[str]) -> bool:
+    return 2 <= len(words) <= 5 and words[-1] in _WHO and not _VERB.search(" ".join(words))
+
+
 def hesitates(text: str) -> bool:
     """The line stops on an "uh": the rest is still to come."""
     words = words_of(text)
     return bool(words) and words[-1] in _HESITATIONS
 
 
-def unfinished(text: str) -> bool:
-    """The caller stopped in the middle of a sentence, and said more than "hello"."""
+def breaks_off(text: str) -> bool:
+    """The words themselves show that more was coming, whatever mark follows them."""
     words = words_of(text)
+    if len(words) >= 6 and _BEGINS_A_NAME.search(text):
+        return True
     if not words or "?" in text[-3:]:
         return False
-    if hesitates(text) or words[-1] in _DANGLING or (_WHICH.match(text) and len(words) <= 5):
+    which = _WHICH.match(text) and len(words) <= 5
+    return bool(hesitates(text) or _no_verb_yet(words) or words[-1] in _DANGLING or which)
+
+
+def unfinished(text: str) -> bool:
+    """The caller stopped in the middle of a sentence, and said more than "hello"."""
+    if breaks_off(text):
         return True
-    if _FINISHED.search(text):
+    words = words_of(text)
+    if not words or "?" in text[-3:] or _FINISHED.search(text):
         return False
     return len(words) >= 3 and any(w not in BACKCHANNELS | STOP_WORDS for w in words)
 

@@ -1,6 +1,14 @@
 import pytest
 
-from aus_agent.hints import ABOUT_NOTE, BETA_NOTE, DEPOSIT_RATE_NOTE, PAYMENT_MADE_NOTE, hints
+from aus_agent.hints import (
+    ABOUT_NOTE,
+    BETA_NOTE,
+    DEPOSIT_RATE_NOTE,
+    PAYMENT_MADE_NOTE,
+    SPOKEN_LENGTH_NOTE,
+    WAIT_NOTE,
+    hints,
+)
 
 
 @pytest.mark.parametrize(
@@ -61,7 +69,30 @@ def test_an_amount_and_a_period_get_the_rate_too(said):
     ],
 )
 def test_a_product_in_general_is_not_the_callers_own(said, general):
-    assert (hints(said) == [ABOUT_NOTE]) is general
+    assert (ABOUT_NOTE in hints(said)) is general
+
+
+@pytest.mark.parametrize(
+    ("said", "general"),
+    [
+        ("Insurance के बारे में जानकारी दीजिए।", True),
+        ("Tell me about your health insurance.", True),
+        ("What is an FCNR deposit?", True),
+        ("Mujhe Royale savings account ke baare mein bataiye.", True),
+        ("What is the FD rate for 1 year?", False),
+        ("Vetta card की annual fee के बारे में बताइए।", False),
+        ("Tell me about my fixed deposit.", False),
+        ("What is my balance?", False),
+        ("What happened to the complaint? Just tell me what it was about.", False),
+    ],
+)
+def test_an_overview_is_kept_short_enough_to_listen_to(said, general):
+    """37 of 103 saved overviews took over 15 seconds to say, the longest 31 (27 Dec 2026)."""
+    assert (SPOKEN_LENGTH_NOTE in hints(said)) is general
+
+
+def test_a_caller_who_asks_to_wait_is_left_alone():
+    assert hints("1 second आप wait करना, मैं card देखता हूँ") == [WAIT_NOTE]
 
 
 def test_beta_before_credit_card_may_be_vetta():

@@ -15,7 +15,8 @@ A wrong sound is worse than silence, so the caller's words decide what may be sa
 - a question that could be answered yes or no never gets "हाँ", "जी" or "okay"
 - a card request gets only "one second": "okay" could be taken for "done"
 - a worried caller gets "जी", never "hmm"
-- hello, thanks, bye, "wait", "say that again" or asking for a person gets nothing
+- hello, thanks, bye, "wait", "say that again" or asking for a person gets nothing, and neither
+  does a sentence the caller has not finished: the answer to it is only "yes, go on"
 """
 
 import random
@@ -35,7 +36,7 @@ from aus_agent.language import (
     says_goodbye,
 )
 from aus_agent.pace import pace_request
-from aus_agent.voice.turns import BACKCHANNELS, words_of
+from aus_agent.voice.turns import BACKCHANNELS, breaks_off, words_of
 
 FOLDER = Path(__file__).parent / "sounds"
 RATE = 8000  # 16-bit mono
@@ -114,6 +115,7 @@ _ACTION = re.compile(
     r"|ब्लॉक|ब्लाक|बंद|बन्द|चालू|रोक|बदल|बढ़ा|घटा|\b(?:on|off) कर",
     re.I,
 )
+_HELLO = frozenset({"hello", "hi", "hey", "हेलो", "हैलो", "नमस्ते", "namaste"})
 _YES = frozenset({"yes", "yeah", "yep", "yup", "sure", "haan", "han", "haa", "हाँ", "हां", "हा"})
 _NO = frozenset({"no", "nope", "nahi", "nahin", "mat", "नहीं", "नही", "ना", "मत", "don't", "dont"})
 # Asks for a thing, a number, a place, a reason or an account of something.
@@ -142,6 +144,7 @@ def reads_as(said: str) -> Said:
         or says_goodbye(said)
         or pace_request(said)
         or requested(said)
+        or breaks_off(said)
     ):
         return Said.NOTHING
     words = words_of(said)
@@ -151,7 +154,7 @@ def reads_as(said: str) -> Said:
         return Said.WORRY
     if _ACTION.search(said):
         return Said.ACTION
-    if _YES & set(words[:2]) and len(words) <= 4:
+    if _YES & set(words[:2]) and len(words) <= 4 and not _HELLO & set(words):
         return Said.YES
     if len(content_words(said)) < 2:  # "hello", "okay", "what?"
         return Said.NOTHING
@@ -184,10 +187,12 @@ class Thinking:
         self._played: list[str] = []
         self._silent_last = False
         self._echo_until = 0.0
+        self._just_played = False  # and nothing has been said since
 
     def sound_for(self, said: str, lang: ReplyLanguage) -> Sound | None:
         """The sound to play after these words, or None. The first question of a call always
         gets one: its answer takes longest."""
+        self._just_played = False
         kind = reads_as(said)
         if kind is Said.NOTHING or not self._takes:
             return None
@@ -205,10 +210,20 @@ class Thinking:
         takes = self._takes[name]
         audio = takes[self._played.count(name) % len(takes)]
         self._played.append(name)
-        self._silent_last = False
+        self._silent_last, self._just_played = False, True
         sound = Sound(name, SOUNDS[name][0], audio)
         self._echo_until = time.monotonic() + sound.seconds + ECHO_SECONDS
         return sound
+
+    def said_twice(self, sentence: str) -> str:
+        """The answer without the word our sound has just said: "जी…" and then "जी, मैं सुन रही हूँ"
+        is one "जी" too many (AU-20261227-009311)."""
+        if not self._played or not self._just_played:
+            return sentence
+        self._just_played = False
+        word = re.escape(SOUNDS[self._played[-1]][0].rstrip("…"))
+        rest = re.sub(rf"^\s*{word}\s*[,।.…]+\s*", "", sentence, flags=re.I)
+        return rest[:1].upper() + rest[1:] if rest.strip() else sentence
 
     def _fresh(self, name: str) -> bool:
         if name in WAITS:

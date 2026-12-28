@@ -7,6 +7,8 @@ applies. It guides the wording and the order of steps; the control layer still d
 
 import re
 
+from aus_agent.language import asks_to_wait
+
 # "I sent 5,000 to a friend, did she get it?" A payment already made, and a question about it.
 _SENT = re.compile(
     r"\b(?:i|we)(?:'ve|’ve|\s+have)?\s+(?:just\s+|already\s+)?"
@@ -75,7 +77,34 @@ BETA_NOTE = (
 )
 
 
+# "Tell me about gold loans": the prompt asks for four short sentences, and the LLM wrote four long
+# ones. Of 103 such answers saved on 27 Dec 2026, 37 took over 15 seconds to say and the longest
+# took 31. Nobody on a phone keeps that in mind, and a person would have stopped to ask.
+_GENERAL = re.compile(
+    r"\b(?:tell|know|explain|details?|information)\b[^.?!]{0,20}\babout\b|\bdetails? of\b"
+    r"|के बारे में|की जानकारी|\bke ba+re me|\bki ja+nka+ri"
+    r"|^\W*what (?:is|are) (?:a |an |the |your )?[\w\s()-]{2,30}\?*$",
+    re.IGNORECASE,
+)
+_ONE_POINT = re.compile(
+    r"\b(?:rates?|interest|fees?|charges?|markup|minimum|balance|emi|due|status|limit|eligib\w*"
+    r"|document\w*|transactions?|complaint|my|mera|meri|mere)\b|फीस|फ़ीस|ब्याज|मेर[ाीे]|अपन[ाीे]",
+    re.IGNORECASE,
+)
+SPOKEN_LENGTH_NOTE = (
+    "The caller will hear this answer, not read it. Use at most 40 words in all: what it is or who "
+    "it is for, the two or three facts that matter most, and a short question offering two more "
+    "things. Leave the rest for when they ask."
+)
+WAIT_NOTE = (
+    "The caller asks you to wait while they do something. Call no tool and ask nothing. Say only "
+    '"जी, आराम से। मैं यहीं हूँ।" (in English: "Sure, take your time.").'
+)
+
+
 def hints(text: str) -> list[str]:
+    if asks_to_wait(text):
+        return [WAIT_NOTE]
     notes = []
     if _SENT.search(text) and _ARRIVED.search(text) and not _NOT_MINE.search(text):
         notes.append(PAYMENT_MADE_NOTE)
@@ -83,6 +112,8 @@ def hints(text: str) -> list[str]:
         notes.append(DEPOSIT_RATE_NOTE)
     if _ABOUT.search(text) and len(text.split()) >= 3:
         notes.append(ABOUT_NOTE)
+    if _GENERAL.search(text) and not _ONE_POINT.search(text):
+        notes.append(SPOKEN_LENGTH_NOTE)
     if _BETA.search(text):
         notes.append(BETA_NOTE)
     return notes

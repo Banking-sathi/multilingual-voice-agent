@@ -340,6 +340,78 @@ def test_noise_over_an_answer_does_not_end_it(monkeypatch):
     _run(monkeypatch, script, happens)
 
 
+# --- words said over the agent (review of the real calls, 29 Dec 2026) -------------------
+OFFER = (
+    "The Vetta card has a yearly fee. Would you like to know about the late payment fee, or the "
+    "foreign currency markup?"
+)
+
+
+async def _says_briefly(worker, text):
+    """Too short for our own voice detection, which needs 0.8 s."""
+    await worker.queue_frame(ProposedUserStartedSpeakingFrame())
+    await asyncio.sleep(0.05)
+    await worker.queue_frame(ProposedUserStoppedSpeakingFrame())
+    await worker.queue_frame(TranscriptionFrame(text, "", "", finalized=True))
+
+
+@pytest.mark.parametrize(
+    ("reply", "word", "after", "answered"),
+    [
+        (OFFER, "हाँ।", 1.0, True),  # over the end of our question: 15 s of silence before
+        (OFFER, "Hmm.", 1.0, False),
+        (OFFER.replace("?", "."), "हाँ।", 1.0, False),  # no question was asked: only listening
+        (ANSWER, "Senior?", 0.1, True),  # one word is a question too
+    ],
+)
+def test_a_word_over_the_agent_is_answered_once_it_stops(monkeypatch, reply, word, after, answered):
+    monkeypatch.setattr(thinking.Thinking, "sound_for", lambda *_: None)
+
+    async def happens(call, worker, voice):
+        await _says(worker, "Tell me about that, please.")
+        await _until(lambda: call.state.agent_speaking)
+        await asyncio.sleep(after)
+        assert call.state.agent_speaking, "said while the agent speaks"
+        await _says_briefly(worker, word)
+        await _until(lambda: not call.state.agent_speaking)
+        await asyncio.sleep(1.0)
+
+    bank, voice = _run(monkeypatch, [(reply, None), ("Here it is.", None)], happens)
+    assert len(bank.context) == (2 if answered else 1)
+    assert not answered or word in bank.context[1]
+    assert voice.said[0].startswith(reply[:20]), "the agent was not cut off"
+
+
+def test_a_word_over_the_agent_and_then_a_sentence_get_one_answer(monkeypatch):
+    monkeypatch.setattr(thinking.Thinking, "sound_for", lambda *_: None)
+
+    async def happens(call, worker, voice):
+        await _says(worker, "Tell me about that, please.")
+        await _until(lambda: call.state.agent_speaking)
+        await _says_briefly(worker, "Senior?")
+        await asyncio.sleep(0.1)
+        await _says(worker, "What does a senior citizen get?")
+        await _until(lambda: "Half a percent more." in voice.said)
+        await asyncio.sleep(1.0)
+
+    script = [(OFFER, None), ("Half a percent more.", None), ("Not this one.", None)]
+    bank, _ = _run(monkeypatch, script, happens)
+    assert len(bank.context) == 2
+
+
+def test_one_more_word_over_our_hmm_belongs_to_the_question(monkeypatch):
+    monkeypatch.setattr(_Brain, "THINKS_FOR", 0.8)
+
+    async def happens(call, worker, voice):
+        await _says(worker, "Tell me about a credit card.")
+        await _until(lambda: voice.played)
+        await _says_briefly(worker, "Vetta.")
+        await _until(lambda: ANSWER in voice.said)
+
+    bank, voice = _run(monkeypatch, [("Not this one.", None), (ANSWER, None)], happens)
+    assert "Not this one." not in voice.said and "Vetta" in bank.context[1]
+
+
 def test_speech_without_words_is_asked_about_once(monkeypatch):
     """Too soft to make out: "could you say it once more?", and not a second time until the
     caller has been understood."""

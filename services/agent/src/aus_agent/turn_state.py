@@ -35,6 +35,7 @@ class TurnState:
     # voice: 'queued' with the goodbye, 'asked' while one 1-5 key is awaited, 'given' after
     rating_phase: str | None = None
     agent_speaking: bool = False  # voice: our audio is playing on the line right now
+    humming: bool = False  # voice: and it is only a "hmm" (voice/thinking.py)
     agent_sound_at: float = 0.0  # voice: when it last started or stopped
     repeat_asked: bool = False  # our last reply asked the caller to say it again
     transfer_requested: bool = False

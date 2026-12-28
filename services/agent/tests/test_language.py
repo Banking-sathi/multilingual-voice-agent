@@ -678,6 +678,27 @@ def test_wait_a_minute(said):
 
 
 @pytest.mark.parametrize(
+    ("said", "waits"),
+    [
+        # AU-20261227-011198 and -009311: answered "जी, बताइए", then "are you there?"
+        ("जी 1 second मैं कुछ 1 second आप wait करना।", True),
+        ("अ एक second अब जरा थोड़ा wait करना मैं एक बार check कर रहा हूँ इस चीज़।", True),
+        ("करके पूछता हूँ 1 second.", True),
+        ("Hold on, let me check my card number, it is in the other room.", True),
+        ("रुकिए, मैं अपना card देखता हूँ।", True),
+        ("How long do I have to wait for the new card?", False),
+        ("कितना wait करना पड़ेगा?", False),
+        ("रुकिए, कौन सा card block कर रहे हैं?", False),
+        ("1 second मुझे आप अपनी team से बात करवा सकते हैं?", False),
+        ("मेरा balance check करके बताइए।", False),
+        ("मेरा account check करना है", False),
+    ],
+)
+def test_a_request_to_wait_in_a_line_of_any_length(said, waits):
+    assert asks_to_wait(said) is waits
+
+
+@pytest.mark.parametrize(
     "said",
     ["மெதுவாக பேசுங்க.", "నెమ్మదిగా మాట్లాడండి.", "আস্তে বলুন।", "ધીમે બોલો.", "ನಿಧಾನವಾಗಿ ಮಾತಾಡಿ.",
      "ਹੌਲੀ ਬੋਲੋ।", "हळू बोला."],
