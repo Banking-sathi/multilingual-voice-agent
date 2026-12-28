@@ -76,12 +76,23 @@ LOOK_FIRST_NOTE = (
 )
 
 
+WE_HAVE_THIS_NOTE = (
+    "Your draft reply was not spoken: it said we do not have this, but this part of the approved "
+    "content fits the caller's words. If it answers them, answer from it now, in one or two "
+    "sentences, without an apology. Only if it does not, say in one sentence that we do not have "
+    "it.\n{}"
+)
+
+
 def repair_note(blocked: list, guard) -> str:
     """What the LLM is told after a blocked draft: the reasons, and the figures to leave out."""
     reasons = sorted({r for _, rs in blocked for r in rs})
     if "not_looked_up" in reasons:
         guard.unlooked = False  # held back once: said again, it is the answer
         return LOOK_FIRST_NOTE
+    if "we_have_this" in reasons:
+        section, guard.known = guard.known, ""  # once: said again, it is the answer
+        return WE_HAVE_THIS_NOTE.format(section)
     note = REPAIR_NOTE.format(", ".join(reasons))
     unbacked = sorted({f for sentence, _ in blocked for f in guard.unbacked(sentence)})
     return note + UNBACKED_NOTE.format(", ".join(unbacked)) if unbacked else note
@@ -261,7 +272,9 @@ class TextAgent:
             self.messages.append({"role": "system", "content": NOTES[pace]})
         if self.state.take_repeat_asked():
             self.messages.append({"role": "system", "content": ASKED_ALREADY_NOTE})
-        for note in hints(red.text):
+        again = self.state.attempts.heard(red.text)
+        self.guard.known = self.state.attempts.section
+        for note in filter(None, [*hints(red.text), again]):
             self.messages.append({"role": "system", "content": note})
         self.state.detected_language = self.lang.current.value
         self.messages.append({"role": "user", "content": self.lang.in_reply_script(red.text)})
@@ -351,6 +364,7 @@ class TextAgent:
                 turn.blocked += retry.blocked
         text = await self._in_call_language(outcome.text)
         self._mark_delivered(text)
+        self.state.attempts.we_said(text)
         self.state.repeat_asked = asks_to_repeat(text)
         self.messages.append({"role": "assistant", "content": text})
         return text
@@ -422,7 +436,7 @@ class TextAgent:
             # Code supplies the ID; the LLM never has to copy it correctly.
             args = {**args, "pending_id": self.state.pending_id}
 
-        self.guard.unlooked = False
+        self.guard.note_looked_up()
         result = await self.bank.call_tool(self.call_id, tool, args, self.state.evidence())
         if tool is ToolName.CONFIRM_CARD_ACTION:
             result = self.state.request_reminder(result)

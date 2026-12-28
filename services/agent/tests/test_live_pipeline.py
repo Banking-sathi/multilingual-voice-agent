@@ -654,6 +654,28 @@ def test_we_do_not_have_it_is_not_said_before_a_look(monkeypatch):
     assert offer not in voice.said and "I don't have that information." not in voice.said
 
 
+def test_what_the_bank_gave_us_is_told_and_not_denied(monkeypatch):
+    """AU-20261229-011293: the registration number is in the bank's papers; we said six times that
+    we had no information, while the caller's words were written a new way each time."""
+    denial = "I don't have information about that."
+    answer = "AU is a registered SIF Distributor. Its ARN number is ARN-124591."
+
+    async def happens(call, worker, voice):
+        await _says(worker, "Can you tell me about A U distributor registration?")
+        await _until(lambda: "ARN-124591" in " ".join(voice.said), 8)
+        call.state.attempts.we_said(denial)
+        await asyncio.sleep(0.3)
+        await _says(worker, "No, I am asking about Xylo distributor registration.")
+        await _until(lambda: "Yes, that one." in voice.said, 8)
+
+    script = [(denial, None), (answer, None), ("Yes, that one.", None)]
+    bank, voice = _run(monkeypatch, script, happens)
+    assert denial not in voice.said and FALLBACK_EN not in voice.said
+    assert "ARN-124591" in str(bank.context[1])  # the retry had the lines in front of it
+    assert "asked for the same thing 2 times" in str(bank.context[2])
+    assert "SIF distributor registration" in str(bank.context[2])  # not "Xylo"
+
+
 def test_we_do_not_have_it_is_said_after_a_look(monkeypatch):
     said = "I don't have that information."
 

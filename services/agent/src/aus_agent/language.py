@@ -404,6 +404,28 @@ def requested(transcript: str, current: ReplyLanguage | None = None) -> ReplyLan
     return wanted[-1] if short or _REQUEST.search(transcript) else None
 
 
+# "क्या आप English में बोल सकते हैं?", right after an answer: they want that answer in English. It
+# got "Yes, I can speak in English. How can I help you?" (AU-20261229-011293).
+_ONLY_LANGUAGE_TALK = _word_set(
+    "can could you we i it this that me to in please speak talk say tell explain again answer "
+    "reply want only now language kya aap mein me baat "
+    "karo kar karein sakte sakti hai hain ho bol bolo "
+    "boliye batao bataiye mujhe ye yeh yes no haan ji nahi "
+    "क्या आप में बात करो करें कीजिए कीजिये कर "
+    "सकते सकती सकता है हैं हो बोल बोलो बोलिए बोलिये बताओ बताइए बताइये मुझे मुझसे हमें ये यह वो अब हाँ हां "
+    "जी नहीं प्लीज़ प्लीज ज़रा जरा भाषा"
+)
+
+
+def asks_only_for_language(transcript: str) -> bool:
+    if requested(transcript) is None:
+        return False
+    rest = transcript
+    for pattern in _NAME_PATTERNS.values():
+        rest = pattern.sub(" ", rest)
+    return not content_words(rest, ignore=_ONLY_LANGUAGE_TALK)
+
+
 # English grammar words: they tell an English sentence from a list of product names.
 _ENGLISH_GRAMMAR = frozenset({
     "a", "an", "the", "is", "are", "was", "were", "am", "be", "i", "you", "your", "we", "our",

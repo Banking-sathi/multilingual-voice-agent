@@ -12,6 +12,37 @@ _CARD = r"(?=\s+(?:credit\s+)?card\b|\s+(?:क्रेडिट\s+)?कार�
 _MISHEARD: tuple[tuple[re.Pattern[str], str], ...] = tuple(
     (re.compile(pattern, re.IGNORECASE), name)
     for pattern, name in (
+        # The bank is a mutual fund and "SIF distributor". In AU-20261229-011293 SIF was never
+        # written once: Xcite, Exide, SIP, Xylo and XIF were. There is no SIP or Xcite distributor.
+        (r"\bX\s?I\s?F\b|\bS\.\s?I\.\s?F\b\.?|\bS I F\b|एस\s?आई\s?एफ़?(?![\u0900-\u0963])", "SIF"),
+        (
+            r"\b(?:SIP|CIF|SIFF|SEF|(?:A-?\s?)?(?:Xcite|Exide|Excite)|Xylo)"
+            r"(?=\s+(?:का |की |के )?distribut)",
+            "SIF",
+        ),
+        (r"\b(SIP\s+(?:नहीं|नही|nahin?)\W+)SIP\b", r"\1SIF"),
+        (r"\b(not\s+(?:an?\s+)?SIP\W+)SIP\b", r"\1SIF"),
+        # Hard words from the bank's documents, as recognition wrote them on 29 Dec 2026.
+        (r"\bRoyal(?=\s+(?:world|business|savings|account|debit|card|for|program)\b)", "Royale"),
+        (
+            r"(?:मेरे|मेरा|मेरी|\bmer[aei])\s+asset(?=\s+(?:(?:के|का|की|k[aei])\s+)?(?:mutual|funds?)\b)",
+            "Mirae Asset",
+        ),
+        (r"\b(?:Car[vw](?:e|i|ey|y)|Karv[ei])\b|का(?:र्|र)वी(?![\u0900-\u0963])", "Karvy"),
+        (r"\b(?:Anvi|Navy|Naavi)(?=\s+(?:mutual|MF|funds?)\b)", "Navi"),
+        (
+            r"\bNo Broker(?=\s+(?:services?|discount|offer|app|पर|की|के|का|par|k[aei])(?!\w))",
+            "NoBroker",
+        ),
+        # The rate sheet's own name for them: "SwipeUp - Xcite Series of Cards".
+        (r"\bswipe[\s-]?up(?=\s+(?:series|(?:credit\s+)?cards?)\b)", "SwipeUp Xcite"),
+        (r"\bE\s?O\s+Bank\b", "AU Bank"),
+        (r"(?<=loan )(का|की|ka|ki)\s+BTM\b", r"\1 BT"),
+        (r"\bNAAT\b|\bNOMO(?=\s+(?:fail|bounce|return))", "NACH"),
+        (r"\bFAT\s+(?:का|ka)\s+(?=declaration)", "FATCA "),
+        (r"\bixigo\s+(?:में|mein)\s+(?=members?\b)", "ICSI "),
+        (r"\bPMJ\s?JBY\b", "PMJJBY"),
+        (r"\bsuper\s+toppers?\b|सुपर\s+टॉपर(?![\u0900-\u0963])", "Super Top-Up"),
         (r"\bco(?:vi|vid|wi|we)[\s-]*sh(?:ie|ei|ee|i)ld\b", "COVID Shield"),
         (r"(?:कोविड|कोवि|कोवी)[\s-]*(?:शील्ड|शिल्ड)", "COVID Shield"),
         (r"\b(?:planet|janet|plant|planned)\s+(?:first|fast|1st)\b", "Planet First"),

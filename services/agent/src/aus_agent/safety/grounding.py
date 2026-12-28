@@ -217,6 +217,11 @@ def _is_question(sentence: str) -> bool:
     return sentence.rstrip().endswith(("?", "？"))
 
 
+def says_no_information(text: str) -> bool:
+    plain = text.replace("\u2019", "'")
+    return bool(_NO_INFO.search(plain) or _KNOWS_NOTHING.search(plain))
+
+
 def split_sentences(text: str) -> list[str]:
     return [s for s in _SENTENCE.split(text.strip()) if s.strip()]
 
@@ -238,6 +243,7 @@ class Grounding:
     preview: bool = False  # a preview language is in use: stricter action-claim check
     unlooked: bool = False  # they asked about a charge or a product, and no tool was called yet
     about_a_charge: bool = False
+    known: str = ""  # the approved content that fits the caller's words (attempts.py)
     caller_said: set[str] = field(default_factory=set)  # every figure in the caller's words
     caller_plans: set[str] = field(default_factory=set)  # those they earn, need or put away
 
@@ -251,13 +257,18 @@ class Grounding:
         what_is_it = ours and bool(_WHAT_IS_IT.search(text) and not _OWN_ONE.search(text))
         self.unlooked = self.about_a_charge or what_is_it
 
+    def note_looked_up(self) -> None:
+        self.unlooked, self.known = False, ""
+
     def note_said(self, sentence: str) -> None:
         """What a product is has been told, so "I have no details of its benefits" after it is part
         of the answer. Held back, it turned a right answer into "I do not know this deposit"
         (AU-20261227-008743). A charge still needs its look-up."""
         told = len(sentence.split()) > 3 and not _is_question(sentence)
-        if told and not self.about_a_charge and not _ONLY_A_PROMISE.search(sentence):
-            self.unlooked = False
+        if told and not _ONLY_A_PROMISE.search(sentence):
+            self.known = ""
+            if not self.about_a_charge:
+                self.unlooked = False
 
     def add_facts(self, facts: list[str]) -> None:
         for f in facts:
@@ -331,6 +342,8 @@ class Grounding:
         no = _NO_INFO if self.about_a_charge else _KNOWS_NOTHING
         if self.unlooked and no.search(sentence.replace("\u2019", "'")):
             found.append("not_looked_up")
+        elif self.known and says_no_information(sentence):
+            found.append("we_have_this")
         numbers, dates = self._unbacked(sentence)
         if numbers:
             found.append("ungrounded_number")

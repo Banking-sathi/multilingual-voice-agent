@@ -25,7 +25,7 @@ Savings accounts covered by the document. FD is a fixed deposit.
 | NRI (NRE, NRO) | NRIs, PIOs, OCIs | See Rates at a Glance |
 | Platinum World | Premium NRIs | ₹1 lakh average monthly balance |
 
-The bank also has Ivy, Eternity, Student, AU Lite and Government Banking savings accounts, Royale World for NRIs, and NRE and NRO current accounts. This document does not describe them, except in two tables: Royale World is for high-net-worth NRIs, with zero remittance charges, tax advice, a premium Relationship Manager, family banking and "premium global" lounge benefits (no number given). Their minimum balance is on the rate sheet (`get_rate`).
+The bank also has Ivy, Eternity, Student, AU Lite and Government Banking savings accounts, Royale World for NRIs, and NRE and NRO current accounts. This document does not describe them, except Royale World, in two tables (see AU Royale World). Their minimum balance is on the rate sheet (`get_rate`).
 
 Interest is paid monthly on each account in the table (not stated for Platinum). Instant online opening: Digital only. Opening with Video KYC: Digital, Value, Platinum, Royale, Kisan, Swadesh and BSBDA. Rates: see Rates at a Glance. Customer care: 1800-1200-1200.
 
@@ -167,7 +167,7 @@ For Indian residents aged 60 or older.
 - Doorstep banking, Video Banking, Senior Citizen service desks at branches.
 - 50% off locker rent. AU Gold Debit Card.
 - Higher cash deposit limits and additional insurance benefits; the document gives no figures.
-- Free Swiggy One BLCK membership. Additional 10% off NoBroker services.
+- Free Swiggy One BLCK membership. Additional 10% discount on services through NoBroker.
 - MediBuddy membership: none given any more, since 1 July 2026. Asked whether the account comes with it, the answer is no. The document does not say what happens to a membership given before.
 
 ## AU Women Savings Account
@@ -224,6 +224,15 @@ Premium NRI program on NRE and NRO savings accounts, with average monthly balanc
 - Free tax advice from the NRI tax desk. AU Platinum Debit Card.
 - Special pricing on lockers. Access to investment products, protection solutions and financial planning help.
 - Apply at a branch, call 0141-7141000 (international call charges may apply) or email nriservices@aubank.in for overseas document pickup.
+
+## AU Royale World
+
+For high-net-worth NRIs. It is not Platinum World, and not Royale, which is for residents. The document has it only in two comparison tables.
+
+- Balance: a higher tier than Platinum World; look it up on the rate sheet (`get_rate`).
+- Zero remittance charges and tax advice.
+- A premium Relationship Manager and family banking (no number of members given).
+- Airport lounge: "premium global" benefits, no number given.
 
 ## Fixed deposits
 

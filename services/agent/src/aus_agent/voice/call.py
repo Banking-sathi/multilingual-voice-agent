@@ -397,6 +397,7 @@ class VoiceCall:
         """A sentence sent to text-to-speech (LLM sentences after the checks, server
         sentences, fillers). Posted as one agent line when the bot stops speaking."""
         self._agent_lines.append(text.strip())
+        self.state.attempts.we_said(text)
         self._last_line = text
 
     def flush_agent_turn(self) -> None:
@@ -874,6 +875,9 @@ class VoiceCall:
             notes.append(ASKED_ALREADY_NOTE)
         whole = self.state.last_user_transcript or ""  # a question can come in two pieces
         notes += hints(whole if whole.endswith(red.text) else red.text)
+        if again := self.state.attempts.heard(red.text):
+            notes.append(again)
+        self.guard.known = self.state.attempts.section
         return "\n".join(notes) or None
 
     def _reopens(self, said: str) -> bool:
@@ -1014,7 +1018,8 @@ class VoiceCall:
         )
         note = repair_note(blocked, self.guard)
         if nothing_kept:
-            await self.recover(note)
+            # Not a wrong answer to take back: the right one follows, without a filler before it.
+            await self.recover(note, quietly=reasons == ["we_have_this"])
         else:
             await self.append_system(note)
 
@@ -1090,7 +1095,7 @@ class VoiceCall:
         if tool is ToolName.CONFIRM_CARD_ACTION and self.state.pending_id:
             args["pending_id"] = self.state.pending_id
 
-        self.guard.unlooked = False
+        self.guard.note_looked_up()
         if tool in FILLER_TOOLS:
             self.answer_is_due(params.llm)
         try:

@@ -437,7 +437,7 @@ def test_misheard_product_names_are_put_right(heard, meant):
 
 
 def test_the_speech_word_list_stays_short_and_leaves_the_bank_out():
-    assert len(KEYTERMS) == len(set(KEYTERMS)) <= 25  # Sarvam allows 50 and advises about 10
+    assert len(KEYTERMS) == len(set(KEYTERMS)) <= 30  # Sarvam allows 50 and advises about 10
     assert not [w for w in KEYTERMS if re.search(r"\bAU\b|bank|finance", w, re.IGNORECASE)]
 
 
