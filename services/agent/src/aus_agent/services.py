@@ -33,6 +33,9 @@ PHONE_SAMPLE_RATE = 8000
 # FCNR, BSBDA, the ABC cards) are left out: the prompt and heard_names.py read those correctly.
 # SIF: written "SIP" and "SIS" while it was not listed. Listed, all 6 SIF and all 6 SIP sentences
 # were written correctly (29 Dec 2026).
+# LRD, LAP and LAV: written "LIT" while they were not listed; NACH "NomO" and ICSI "ixigo". Listed,
+# they came out right, and so did 30 sentences with other short forms. "LIT credit card" in place
+# of "LIT" made it worse.
 KEYTERMS = [
     "Planet First",
     "COVID Shield",
@@ -58,6 +61,11 @@ KEYTERMS = [
     "EMI",
     "e-commerce",
     "SIF",
+    "LRD",
+    "LAP",
+    "LAV",
+    "NACH",
+    "ICSI",
 ]
 
 

@@ -6,7 +6,7 @@ from aus_agent.attempts import Attempts
 from aus_agent.brain.agent import repair_note
 from aus_agent.brain.prompt import approved_about, content_guard
 from aus_agent.heard_names import right_names
-from aus_agent.hints import NO_MORE_ON_SIF_NOTE, SAY_IT_IN_THIS_LANGUAGE_NOTE, hints
+from aus_agent.hints import LIT_NOTE, NO_MORE_ON_SIF_NOTE, SAY_IT_IN_THIS_LANGUAGE_NOTE, hints
 from aus_agent.language import asks_only_for_language
 
 
@@ -114,6 +114,49 @@ def test_more_we_do_not_have_is_fine_after_an_answer():
 )  # fmt: skip
 def test_sif_is_put_right_only_where_nothing_else_fits(heard, meant):
     assert right_names(heard) == meant
+
+
+@pytest.mark.parametrize(
+    ("heard", "meant"),
+    [
+        ("Royal World Program", "Royale World Program"),
+        ("मेरे asset के funds", "Mirae Asset के funds"),
+        ("what is Carve called now?", "what is Karvy called now?"),
+        ("Anvi Mutual Fund", "Navi Mutual Fund"),
+        ("No Broker Services पर discount", "NoBroker Services पर discount"),
+        ("swipe up cards", "SwipeUp Xcite cards"),
+        ("E O Bank में home loan का BTM", "AU Bank में home loan का BT"),
+        ("EMI NAAT से कट सकती है", "EMI NACH से कट सकती है"),
+        ("NomO fail होने पर", "NACH fail होने पर"),
+        ("FAT का declaration", "FATCA declaration"),
+        ("Super Topper Plan किसके लिए", "Super Top-Up Plan किसके लिए"),
+        ("IXigo में members के लिए", "ICSI members के लिए"),
+        # these stay
+        ("मेरे assets कितने हैं", "मेरे assets कितने हैं"),
+        ("NOMO card की fee", "NOMO card की fee"),
+        ("ixigo card की fee", "ixigo card की fee"),
+        ("I want no broker in between", "I want no broker in between"),
+        ("BTM Layout branch", "BTM Layout branch"),
+        ("Royal Enfield loan", "Royal Enfield loan"),
+        ("Swipe and Save debit card", "Swipe and Save debit card"),
+    ],
+)
+def test_hard_words_from_the_banks_documents(heard, meant):
+    assert right_names(heard) == meant
+
+
+@pytest.mark.parametrize(
+    ("said", "noted"),
+    [
+        ("LIT loan क्या होता है?", True),
+        ("LIT लेने के बाद गाड़ी मेरे पास रहेगी क्या?", True),
+        ("LIT में ज़्यादा से ज़्यादा कितना loan मिल सकता है?", True),
+        ("LIT card पर loan मिलता है क्या?", False),
+        ("LIT की annual fee?", False),
+    ],
+)
+def test_lit_is_a_card_and_not_a_loan(said, noted):
+    assert (LIT_NOTE in hints(said)) is noted
 
 
 def test_no_sif_details_are_promised():

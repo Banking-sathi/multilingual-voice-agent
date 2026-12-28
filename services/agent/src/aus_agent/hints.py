@@ -105,6 +105,17 @@ SAY_IT_IN_THIS_LANGUAGE_NOTE = (
     "again now in the new language, shorter. Do not say that you can speak it and do not ask how "
     "you can help. Only if they have not asked anything yet, say yes and ask how you can help."
 )
+# "LRD", "LAP" and "LAV" were all written "LIT", which is a credit card (29 Dec 2026).
+_LIT_IS_NO_LOAN = re.compile(
+    r"\bLIT\b(?!\s+(?:credit\s+)?card|\s+(?:क्रेडिट\s+)?कार्ड)[^.?!।]*(?:\bloan\b|\bproperty\b|गाड़ी|गाड़ी|\bgaadi\b)",
+    re.I,
+)
+LIT_NOTE = (
+    "LIT is a credit card, not a loan, so speech recognition probably wrote it for a short form: "
+    "LAV (Loan Against Vehicle), LAP (Loan Against Property) or LRD (Lease Rental Discounting). "
+    "If their words fit one of these, answer about that loan and name it in full. If they do not, "
+    "ask which of the three they mean."
+)
 _SIF = re.compile(r"\bSIF\b|\bdistributor", re.I)
 NO_MORE_ON_SIF_NOTE = (
     "About SIF the approved content has only this: the bank is a registered SIF distributor, with "
@@ -119,6 +130,8 @@ def hints(text: str) -> list[str]:
     notes = []
     if asks_only_for_language(text):
         notes.append(SAY_IT_IN_THIS_LANGUAGE_NOTE)
+    if _LIT_IS_NO_LOAN.search(text):
+        notes.append(LIT_NOTE)
     if _SIF.search(text):
         notes.append(NO_MORE_ON_SIF_NOTE)
     if _SENT.search(text) and _ARRIVED.search(text) and not _NOT_MINE.search(text):

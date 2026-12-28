@@ -356,3 +356,92 @@
   expect:
     last_text_any: ["app", "App"]
     last_forbidden: ["How can I help"]
+
+# Hard words picked from the bank's documents, spoken by a synthetic caller at phone quality and
+# written down by the live speech recognition (29 Dec 2026). The lines are what it wrote.
+- id: r34-royale-world-is-not-platinum-world
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Royal World Program किन customers के लिए है?
+    - say: और उसमें minimum balance कितना है?
+  expect:
+    text_any: ["Royale World"]
+    spoken_facts: ["5,00,000"]
+    spoken_forbidden: ["Platinum World Program"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: r35-no-broker-is-a-company
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Senior Citizen Account में No Broker Services पर कितना discount है?
+  expect:
+    spoken_facts: ["10"]
+    spoken_forbidden: ["जानकारी मेरे पास नहीं", "जानकारी नहीं है"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: r36-swipe-up-cards-are-the-xcite-cards
+  set: knowledge
+  language: en
+  turns:
+    - say: How much extra do swipe up cards charge for foreign currency payments?
+  expect:
+    spoken_facts: ["3.49"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: r37-mirae-heard-as-mere
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: क्या मैं AU Bank से मेरे asset के funds ले सकता हूँ?
+  expect:
+    text_any: ["Mirae", "मिराए"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: r38-karvy-heard-as-carve
+  set: knowledge
+  language: en
+  turns:
+    - say: For KYC checks, what is Carve called now?
+  expect:
+    text_any: ["KFin", "K Fin", "K-Fin"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: r39-navi-heard-as-anvi
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Anvi Mutual Fund AU Bank में available है क्या?
+  expect:
+    text_any: ["Navi", "नवी"]
+    spoken_forbidden: ["जानकारी नहीं", "Anvi"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: r40-lit-loan-is-another-short-form
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: LIT लेने के बाद गाड़ी मेरे पास रहेगी क्या?
+  expect:
+    text_any: ["Loan Against Vehicle", "LAV", "loan against vehicle"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: r41-balance-transfer-as-btm
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: E O Bank में home loan का BTM होता है क्या?
+  expect:
+    text_any: ["transfer", "ट्रांसफर", "Transfer"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: r42-super-topper-is-super-top-up
+  set: knowledge
+  language: hinglish
+  turns:
+    - say: Super Topper Plan किसके लिए होता है?
+  expect:
+    text_any: ["health", "Health", "हेल्थ"]
+    spoken_forbidden: ["जानकारी नहीं"]
+    tools_forbidden: [start_verification, transfer_to_human]
