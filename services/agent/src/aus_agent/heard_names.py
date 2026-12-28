@@ -12,6 +12,16 @@ _CARD = r"(?=\s+(?:credit\s+)?card\b|\s+(?:क्रेडिट\s+)?कार�
 _MISHEARD: tuple[tuple[re.Pattern[str], str], ...] = tuple(
     (re.compile(pattern, re.IGNORECASE), name)
     for pattern, name in (
+        # The bank is a mutual fund and "SIF distributor". In AU-20261229-011293 SIF was never
+        # written once: Xcite, Exide, SIP, Xylo and XIF were. There is no SIP or Xcite distributor.
+        (r"\bX\s?I\s?F\b|\bS\.\s?I\.\s?F\b\.?|\bS I F\b|एस\s?आई\s?एफ़?(?![\u0900-\u0963])", "SIF"),
+        (
+            r"\b(?:SIP|CIF|SIFF|SEF|(?:A-?\s?)?(?:Xcite|Exide|Excite)|Xylo)"
+            r"(?=\s+(?:का |की |के )?distribut)",
+            "SIF",
+        ),
+        (r"\b(SIP\s+(?:नहीं|नही|nahin?)\W+)SIP\b", r"\1SIF"),
+        (r"\b(not\s+(?:an?\s+)?SIP\W+)SIP\b", r"\1SIF"),
         (r"\bco(?:vi|vid|wi|we)[\s-]*sh(?:ie|ei|ee|i)ld\b", "COVID Shield"),
         (r"(?:कोविड|कोवि|कोवी)[\s-]*(?:शील्ड|शिल्ड)", "COVID Shield"),
         (r"\b(?:planet|janet|plant|planned)\s+(?:first|fast|1st)\b", "Planet First"),

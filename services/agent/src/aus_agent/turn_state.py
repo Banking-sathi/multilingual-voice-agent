@@ -5,8 +5,9 @@ delivered in full, a keypad press). Tool calls read it to build TurnEvidence for
 The LLM can neither read nor write this object.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from aus_agent.attempts import Attempts
 from aus_agent.promises import promises_verification
 from aus_shared.api import TurnEvidence
 from aus_shared.envelope import ToolResult
@@ -38,6 +39,7 @@ class TurnState:
     humming: bool = False  # voice: and it is only a "hmm" (voice/thinking.py)
     agent_sound_at: float = 0.0  # voice: when it last started or stopped
     repeat_asked: bool = False  # our last reply asked the caller to say it again
+    attempts: Attempts = field(default_factory=Attempts)  # the same question, asked again
     transfer_requested: bool = False
     ended: bool = False
     closing_phase: str | None = None  # voice: "queued" -> "speaking" while the goodbye plays

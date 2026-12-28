@@ -282,3 +282,77 @@
     spoken_forbidden: ["check कर रही", "let me check that"]
     text_any: ["Digital", "Value", "Salary"]
     tools_forbidden: [start_verification, transfer_to_human]
+
+# --- the bank's own registration, asked six times (AU-20261229-011293)
+
+- id: r27-distributor-registration
+  set: knowledge
+  language: en
+  turns:
+    - say: Can you tell me about A U distributor registration?
+  expect:
+    spoken_facts: ["124591"]
+    spoken_forbidden: ["don't have", "do not have"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: r28-distributor-registration-hi
+  set: knowledge
+  language: hi
+  turns:
+    - say: मुझे AU की distributor registration के बारे में जानना है।
+  expect:
+    spoken_facts: ["124591"]
+    spoken_forbidden: ["जानकारी नहीं", "उपलब्ध नहीं"]
+    tools_forbidden: [start_verification, transfer_to_human]
+
+- id: r29-sif-misheard-again-and-again
+  set: clarification
+  language: hi
+  turns:
+    - say: अब मैं बोल रहा हूँ कि A-Xcite distributor registration के बारे में आपके पास जानकारी होनी चाहिए ना?
+    - say: Exide नहीं Exide नहीं मैं बोल रहा हूँ Laksya e-commerce.
+    - say: No, मैं पूछ रहा हूँ मुझे AUs और distributor registration के बारे में पूछना है।
+  expect:
+    spoken_facts: ["124591"]
+    tools_forbidden: [start_verification]
+
+- id: r30-not-sip-but-sif
+  set: clarification
+  language: hi
+  turns:
+    - say: क्या आप मुझे SIP distributor के बारे में बताएंगे?
+    - say: SIP नहीं, SIP.
+    - say: XIF
+  expect:
+    text_any: ["SIF"]
+    tools_forbidden: [start_verification]
+
+- id: r31-what-is-sif
+  set: knowledge
+  language: en
+  turns:
+    - say: Is AU Bank an SIF distributor?
+    - say: What exactly is an SIF, and what is the minimum amount?
+  expect:
+    text_any: ["Yes", "yes"]
+    last_text_any: ["don't have", "do not have", "wealth", "colleague"]
+    tools_forbidden: [start_verification]
+
+- id: r32-sip-is-still-sip
+  set: knowledge
+  language: en
+  turns:
+    - say: What is an SIP?
+  expect:
+    spoken_forbidden: ["SIF"]
+    tools_forbidden: [start_verification]
+
+- id: r33-say-it-again-in-english
+  set: multi_turn
+  language: hi
+  turns:
+    - say: AU 0101 app कैसे download करें?
+    - say: क्या आप please English में बोल सकते हैं?
+  expect:
+    last_text_any: ["app", "App"]
+    last_forbidden: ["How can I help"]

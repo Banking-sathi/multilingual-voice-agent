@@ -67,6 +67,36 @@ def kb_phones() -> frozenset[str]:
     return frozenset(f"{prefix}{n}" for n in local for prefix in ("", "0", "91"))
 
 
+_TERM = re.compile(r"\b(?:[A-Z]{3,5}\b|[A-Za-z]{5,})")
+_OUR_OWN_NAME = {"small", "finance"}
+
+
+def _terms(text: str) -> set[str]:
+    terms = {t if t.isupper() else t.lower().removesuffix("s") for t in _TERM.findall(text)}
+    return terms - _OUR_OWN_NAME
+
+
+@lru_cache
+def _rare_terms() -> tuple[dict[str, int], list[tuple[str, set[str]]]]:
+    # Not the page on what this line cannot do: "I do not have this" agrees with it.
+    papers = [p for p in _passages() if p["document"] != "phone_service"]
+    sections = [(p["text"], _terms(p["text"])) for p in papers]
+    counts: dict[str, int] = {}
+    for _, terms in sections:
+        for t in terms:
+            counts[t] = counts.get(t, 0) + 1
+    return counts, sections
+
+
+def approved_about(said: str) -> str:
+    """The section of the approved content that the caller's words point to, or nothing. Two words
+    are needed that only a few sections use: "distributor registration", not "savings account"."""
+    counts, sections = _rare_terms()
+    rare = {t for t in _terms(said) if 0 < counts.get(t, 0) <= 4}
+    best = max(sections, key=lambda s: len(rare & s[1]), default=("", set()))
+    return best[0] if len(rare & best[1]) >= 2 else ""
+
+
 def content_guard() -> Grounding:
     """The pre-speech check for one call, knowing the figures, dates and phone numbers of the
     approved content."""

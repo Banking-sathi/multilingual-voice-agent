@@ -7,7 +7,7 @@ applies. It guides the wording and the order of steps; the control layer still d
 
 import re
 
-from aus_agent.language import asks_to_wait
+from aus_agent.language import asks_only_for_language, asks_to_wait
 
 # "I sent 5,000 to a friend, did she get it?" A payment already made, and a question about it.
 _SENT = re.compile(
@@ -100,12 +100,27 @@ WAIT_NOTE = (
     "The caller asks you to wait while they do something. Call no tool and ask nothing. Say only "
     '"जी, आराम से। मैं यहीं हूँ।" (in English: "Sure, take your time.").'
 )
+SAY_IT_IN_THIS_LANGUAGE_NOTE = (
+    "The caller asks only for the language. If you have told them something, say your last answer "
+    "again now in the new language, shorter. Do not say that you can speak it and do not ask how "
+    "you can help. Only if they have not asked anything yet, say yes and ask how you can help."
+)
+_SIF = re.compile(r"\bSIF\b|\bdistributor", re.I)
+NO_MORE_ON_SIF_NOTE = (
+    "About SIF the approved content has only this: the bank is a registered SIF distributor, with "
+    "its ARN number and dates. Do not offer SIF details or ask if they want to know more about "
+    "SIF. If they want to know what it is, say we do not have that and offer the wealth desk."
+)
 
 
 def hints(text: str) -> list[str]:
     if asks_to_wait(text):
         return [WAIT_NOTE]
     notes = []
+    if asks_only_for_language(text):
+        notes.append(SAY_IT_IN_THIS_LANGUAGE_NOTE)
+    if _SIF.search(text):
+        notes.append(NO_MORE_ON_SIF_NOTE)
     if _SENT.search(text) and _ARRIVED.search(text) and not _NOT_MINE.search(text):
         notes.append(PAYMENT_MADE_NOTE)
     if all(p.search(text) for p in (_AMOUNT, _PERIOD, _KEEP)) and not _NOT_DEPOSIT.search(text):

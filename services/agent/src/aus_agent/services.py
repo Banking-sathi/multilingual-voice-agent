@@ -31,6 +31,8 @@ PHONE_SAMPLE_RATE = 8000
 # Every listed word can also be written when nobody said it ("NRE FD" came out as "LIT"), so a name
 # is listed only if recognition got it wrong. Names it writes nearly right (Swadesh, SPONT, KOSMO,
 # FCNR, BSBDA, the ABC cards) are left out: the prompt and heard_names.py read those correctly.
+# SIF: written "SIP" and "SIS" while it was not listed. Listed, all 6 SIF and all 6 SIP sentences
+# were written correctly (29 Dec 2026).
 KEYTERMS = [
     "Planet First",
     "COVID Shield",
@@ -55,6 +57,7 @@ KEYTERMS = [
     "fixed deposit",
     "EMI",
     "e-commerce",
+    "SIF",
 ]
 
 

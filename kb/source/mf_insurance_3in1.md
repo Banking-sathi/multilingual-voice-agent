@@ -23,9 +23,16 @@ AU offers schemes from 38 mutual fund houses. They include Aditya Birla Sun Life
 
 Mutual Fund investments are subject to market risks. Read all scheme-related documents carefully before investing.
 
-- AU acts as a Mutual Fund Distributor and SIF Distributor, not as the fund manufacturer.
 - Mutual fund commissions and scheme-wise brokerage disclosures are publicly available on AU's website.
-- Distributor ARN: ARN-124591. Initial registration date 23 June 2017. Current ARN validity 30 June 2029.
+
+## AU's distributor registration, for mutual funds and SIF
+
+AU Small Finance Bank is itself a registered Mutual Fund Distributor and SIF Distributor, not the fund manufacturer. A question about "AU distributor registration", "SIF distributor" or "ARN" is about this.
+
+- ARN number: ARN-124591.
+- Initial registration date: 23 June 2017.
+- Current ARN validity: 30 June 2029.
+- This is everything the bank's document says about SIF. It does not explain SIF or give an amount for it, so a caller who wants more about SIF needs the wealth desk: offer that, not more details.
 
 ## 3-in-1 account
 

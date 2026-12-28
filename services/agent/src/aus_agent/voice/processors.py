@@ -289,7 +289,7 @@ class PreSpeechChecks(FrameProcessor):
             # Observed 12 Dec: the outcome of a card block was played twice.
             self._kept += 1  # not a failure: the content was delivered
             return
-        if any("not_looked_up" in reasons for _, reasons in self._blocked):
+        if any({"not_looked_up", "we_have_this"} & set(reasons) for _, reasons in self._blocked):
             return  # "Shall I connect you?" after a "we do not have it" that was held back
         # A Hindi word in a neighbouring script is the right word: move it, don't lose the answer.
         sentence = self.call.lang.reply_text(sentence)
