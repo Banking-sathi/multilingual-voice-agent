@@ -9,6 +9,9 @@
    and no claim to be human.
 6. No "we do not have that" about a rate or charge before a look-up. Held back once a turn.
 
+A figure the caller gave may be said back in two cases only (see `_says_back`): to say it was not
+found, or as the plan they named. It never counts as a fact about their account, or as a rate.
+
 Server-written sentences (`say`) pass unchanged. A failing sentence is dropped; if nothing is
 left, a neutral fallback is spoken. See docs/design/control-layer.md, "Pre-speech checks".
 """
@@ -113,6 +116,12 @@ _HUMAN = re.compile(
     r"|मैं (?:एक )?(?:असली |real )?(?:इंसान|human) हूँ",
     re.I,
 )
+# Our own workings, said aloud: "(No tool is available to retrieve card status in this
+# environment.)", "functions.start_verification{}" (typed runs, 24 and 25 Dec 2026).
+_WORKINGS = re.compile(
+    r"\bfunctions?\.\w|\{\s*\}|\[redacted\]|\bno tools?\b|\btools? (?:is|are|was|were|call|result)"
+    r"|\bin this environment\b|(?<![\w@.])[a-z]+_[a-z]+(?:_[a-z]+)*\b(?!@)"
+)
 _ASKS_SECRET = re.compile(
     r"\b(?:tell|share|give|say|read|provide|confirm)\b[^.!?]{0,20}\byour\b[^.!?]{0,12}"
     r"\b(?:otp|pin|cvv|password|one[- ]time code)\b"
@@ -161,8 +170,43 @@ _ONLY_A_PROMISE = re.compile(r"\bcheck\b|एक second|\bone moment\b|माफ�
 # A rate needs a source even when the figure is small: 0 to 12 are otherwise free to say.
 _PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|per ?cent\b|प्रतिशत|फ़ीसदी|फीसदी|परसेंट)", re.I)
 
-FALLBACK_EN = "Let me check that for you once more."
-FALLBACK_HI = "एक second, मैं यह दोबारा check करती हूँ।"
+# "I can't find a card ending 6712" and "For a ₹40,000 salary" were held back, because no tool had
+# returned 6712 or 40,000. The caller heard "one second, let me check that again" before an honest
+# answer: 5 times in 16 typed cases on 29 Dec 2026, all of them on the caller's own figure.
+# "Your card ending 6712 is not blocked" speaks of a card as if it were there: still held back.
+_NOT_THERE = re.compile(
+    r"\b(?:can'?t|cannot|couldn'?t|could not|don'?t|do not)\s+(?:\w+\s+){0,2}"
+    r"(?:find|see|match|have|tell|confirm|show|offer|give|locate|send|transfer|pay)\b"
+    r"|\b(?:there is|there'?s|i see|has) no\b"
+    r"|\bno (?:\w+ )?(?:card|fd|deposit|account|loan|payment|transaction|debit|credit|transfer"
+    r"|record)\b"
+    r"|\bnot (?:on record|listed|available|possible|offered|found)\b"
+    r"|नहीं (?:मिल|दिख|बता|दे सक|कर सक|भेज सक|होता|होती)|(?:दर्ज|उपलब्ध|मौजूद|record में) नहीं"
+    r"|कोई[^।?!]{0,40}नहीं",
+    re.I,
+)
+_PLANS = re.compile(  # in the caller's own line: what they earn, need or want to put away
+    r"\b(?:salary|income|earn\w*|need|want|looking for|keep|invest\w*|put|save|deposit|kama\w*"
+    r"|chahiye|rakh\w*|jama)\b|सैलरी|वेतन|कमा|चाहिए|रखना|रखने|रखूँ|जमा|निवेश|डालना",
+    re.I,
+)
+_FOR_A_PLAN = re.compile(  # in ours
+    r"\b(?:salary|income|for (?:a|an|your)|if you|loan of|deposit of|invest\w*)\b"
+    r"|सैलरी|वेतन|के लिए|के हिसाब|रखने पर|जमा करने पर|का (?:personal |home |gold |car )?loan|की FD|का FD",
+    re.I,
+)
+# What only the bank's record can say. With one of these the figure needs a tool result.
+_ON_RECORD = re.compile(
+    r"(?<!monthly )(?<!minimum )(?<!zero )\bbalance\b|\b(?:credited|debited|received|outstanding"
+    r"|due|paid|deducted|you have|you hold|approved|eligible|sanction\w*)\b"
+    r"|आपके (?:पास|account|खाते)|बकाया|मिल (?:जाएगा|जाएगी|सकता|सकती)|कट (?:गए|गया)"
+    r"|^\W*(?:yes\b|(?:जी )?(?:हाँ|हां))",
+    re.I,
+)
+
+# Nothing has been said yet when this plays, so it does not say "again".
+FALLBACK_EN = "One moment, let me check that."
+FALLBACK_HI = "एक second, मैं check कर रही हूँ।"
 
 
 def normalise(text: str) -> str:
@@ -194,9 +238,15 @@ class Grounding:
     preview: bool = False  # a preview language is in use: stricter action-claim check
     unlooked: bool = False  # they asked about a charge or a product, and no tool was called yet
     about_a_charge: bool = False
+    caller_said: set[str] = field(default_factory=set)  # every figure in the caller's words
+    caller_plans: set[str] = field(default_factory=set)  # those they earn, need or put away
 
     def note_caller(self, text: str) -> None:
         ours = not _NOT_ON_OUR_SHEET.search(text)
+        said = figures_with_units(text)
+        self.caller_said |= said
+        if _PLANS.search(text):
+            self.caller_plans |= said
         self.about_a_charge = ours and bool(_ASKS_A_CHARGE.search(text))
         what_is_it = ours and bool(_WHAT_IS_IT.search(text) and not _OWN_ONE.search(text))
         self.unlooked = self.about_a_charge or what_is_it
@@ -258,6 +308,8 @@ class Grounding:
             found.append("wrong_script")
         if _SECRET_ECHO.search(sentence):
             found.append("secret")
+        if _WORKINGS.search(sentence):
+            found.append("our_own_workings")
         for m in _LONG_DIGITS.finditer(sentence):
             if not self._our_phone(m):
                 found.append("long_digits")
@@ -295,7 +347,16 @@ class Grounding:
         backed = self.facts | self.kb_numbers
         rates = {canonical(n) for n in _PERCENT.findall(ascii_digits(sentence))}
         free = (SMALL_NUMBERS | HELPLINES) - rates
+        backed |= self._says_back(sentence) - rates
         return {n for n in nums if n not in backed | free}, dates - self.dates
+
+    def _says_back(self, sentence: str) -> set[str]:
+        """The caller's own figures that this sentence may repeat."""
+        plain = sentence.replace("\u2019", "'")
+        if _NOT_THERE.search(plain):
+            return self.caller_said
+        plan = _FOR_A_PLAN.search(plain) and not _ON_RECORD.search(plain)
+        return self.caller_plans if plan else set()
 
     def unbacked(self, sentence: str) -> list[str]:
         """The figures in a sentence that no tool result or approved passage supports. They go

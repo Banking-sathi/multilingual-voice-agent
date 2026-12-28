@@ -43,7 +43,6 @@ from pipecat.services.stt_service import STTService
 from pipecat.transports.base_transport import BaseTransport
 from pipecat.turns.empty_user_turn import EmptyUserTurnConfig
 from pipecat.turns.user_mute import FunctionCallUserMuteStrategy
-from pipecat.turns.user_start import VADUserTurnStartStrategy
 from pipecat.turns.user_turn_strategies import (
     StrategyMode,
     UserTurnStrategies,
@@ -111,10 +110,14 @@ from aus_agent.voice.processors import (
 from aus_agent.voice.thinking import RATE as SOUND_RATE
 from aus_agent.voice.thinking import Thinking
 from aus_agent.voice.turns import (
+    ASSENT,
     BackchannelAwareStartStrategy,
+    ListeningAwareVADStartStrategy,
     PatientExternalStopStrategy,
     PatientTimeoutStopStrategy,
+    only_listening,
     unfinished,
+    words_of,
 )
 from aus_shared.envelope import ResultStatus
 from aus_shared.events import CallChannel, Disposition
@@ -220,6 +223,9 @@ LINE_FAILED = {
 }
 HOLD_WAIT = 75.0  # "ek minute rukiye": how long the line stays quiet for them
 AFTER_BYE = 0.5  # seconds from the words of the caller's last "bye" to hanging up
+# A "haan" over our own question is an answer when it came this close to our stopping. Its words
+# arrive about 0.7 s after it was said, and we count as stopped 0.35 s after the last sound.
+YES_WITHIN = 2.0
 PIECES_WITHIN = 8.0  # seconds between two pieces of one sentence, at most
 FILLER_TOOLS = {
     ToolName.GET_ACCOUNT_BALANCE,
@@ -308,6 +314,8 @@ class VoiceCall:
         self._tools_called_at = 0.0
         self._readback_replayed = False
         self._hold_until = 0.0  # the caller asked us to wait
+        self._unanswered: tuple[str, float] | None = None  # said over us, too short to stop us
+        self._last_line = ""  # what the agent said last: a question?
         self._line_failed = False
         self._told_not_offered = False
         self._abandoned = False
@@ -389,6 +397,7 @@ class VoiceCall:
         """A sentence sent to text-to-speech (LLM sentences after the checks, server
         sentences, fillers). Posted as one agent line when the bot stops speaking."""
         self._agent_lines.append(text.strip())
+        self._last_line = text
 
     def flush_agent_turn(self) -> None:
         if not self._agent_lines:
@@ -457,6 +466,9 @@ class VoiceCall:
             self._count_calls(service)
         self._llm = services[0] if isinstance(services[0], OpenAILLMService) else None
 
+        def answer_due() -> bool:
+            return self.state.readback_completed and bool(self.state.readback_text)
+
         context = LLMContext(messages=self._opening_notes(), tools=schemas(ToolStage.PUBLIC))
         user_agg, assistant_agg = LLMContextAggregatorPair(
             context,
@@ -468,14 +480,14 @@ class VoiceCall:
                 ),
                 user_turn_strategies=UserTurnStrategies(
                     start=[
-                        VADUserTurnStartStrategy(),
+                        ListeningAwareVADStartStrategy(answer_due=answer_due),
                         # Two real words, or one stop word; 'haan', 'hmm' do not count.
                         BackchannelAwareStartStrategy(
                             min_words=2,
                             use_interim=True,
-                            answer_due=lambda: (
-                                self.state.readback_completed and bool(self.state.readback_text)
-                            ),
+                            answer_due=answer_due,
+                            humming=lambda: self.state.humming,
+                            ignored=self.on_ignored_words,
                         ),
                     ],
                     stop=[
@@ -500,6 +512,10 @@ class VoiceCall:
                 ),
             ),
         )
+
+        @user_agg.event_handler("on_user_turn_started")
+        async def _turn_begins(aggregator, strategy) -> None:
+            self._unanswered = None  # they are speaking again, and that is answered
 
         @user_agg.event_handler("on_user_turn_stopped")
         async def _turn_over(aggregator, strategy, message) -> None:
@@ -621,7 +637,33 @@ class VoiceCall:
             return
         logger.info(f"thinking sound: {sound.name}")
         self.note_agent_text(sound.text)
+        state.humming = True
         await self._line_out.queue_frame(OutputAudioRawFrame(sound.audio, SOUND_RATE, 1))
+
+    def on_ignored_words(self, said: str) -> None:
+        """Said while the agent spoke, and too short to stop it: kept for when it has."""
+        before = self._unanswered[0] if self._unanswered else ""
+        self._unanswered = f"{before} {said}".strip(), time.monotonic()
+
+    async def after_speaking(self) -> None:
+        """The agent has stopped. A word said over it is answered now: a "haan" only when it came
+        at the end of our question, any other word ("balance", "senior?") whenever it came."""
+        said, self._unanswered = self._unanswered, None
+        state = self.state
+        if said is None or state.ended or state.transfer_phase or state.readback_text:
+            return
+        text, at = said
+        if only_listening(text):
+            late = time.monotonic() - at < YES_WITHIN and self._last_line.rstrip().endswith("?")
+            if not (late and ASSENT & set(words_of(text))):
+                return  # only listening
+        if state.awaiting_keypad or state.caller_speaking or state.last_words_at > at:
+            return  # they are typing, or going on: that is answered instead
+        logger.info(f"Call {self.call_id}: answering what was said over the agent")
+        await self.worker.queue_frame(
+            LLMMessagesAppendFrame([{"role": "user", "content": text}], run_llm=True)
+        )
+        await self.think(text)
 
     def answer_is_due(self, llm: LLMService) -> None:
         """A lookup began: if its answer is slow to start, say "one moment" (once)."""

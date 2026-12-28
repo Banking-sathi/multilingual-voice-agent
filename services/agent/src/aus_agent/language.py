@@ -302,12 +302,32 @@ _WAIT = re.compile(
     re.I,
 )
 _LISTEN = re.compile(r"\b(?:suno|suniye|actually|one more)\b|सुनो|सुनिए", re.I)
+# Said outright, in a line of any length. "जी 1 second मैं कुछ 1 second आप wait करना।" had one word
+# too many, so the agent answered "जी, बताइए" and later "are you there?" (AU-20261227-011198); the
+# same in AU-20261227-009311.
+_WAIT_PLAINLY = re.compile(
+    r"\b(?:please|just|thoda|zara|aap)\s+(?:wait|hold)\b|\bwait\s+(?:kar\w*|please|a\b|one\b|for\s+(?:me|a)\b)"
+    r"|\bhold on\b|\b(?:let me|i'?ll|i am|i'm)\s+(?:just\s+)?(?:check|see|find|look|get)"
+    r"|\bgive me (?:a|one|two)\s+(?:min|sec|moment)\w*|\b(?:ruko|rukiye|rukiyega|rukna)\b"
+    r"|wait\s*कर(?:ना|ो|िए|िये|ें|\s*लीजिए)|रुको|रुकिए|रुकिये|रुकिएगा|रुकना"
+    r"|(?:check|चेक)\s*कर(?:के\s+(?:पूछ|आ)|\s*लूँ|\s*लूं)"
+    r"|(?:(?:check|चेक)\s*कर|देख|ढूँढ|ढूंढ|निकाल)\s*(?:ता|ती|रहा|रही|लेता|लेती)\s*(?:हूँ|हूं)",
+    re.I,
+)
+# "How long do I have to wait?", "can you hold on to my card?"
+_ASKS_SOMETHING = re.compile(
+    r"\?|\b(?:how|what|when|why|which|kitn\w*|kya|kab|kyo?n)\b"
+    r"|कितन|क्या|कब|क्यों|कौन|बताइ|बता द|चाहिए",
+    re.I,
+)
 
 
 def asks_to_wait(transcript: str) -> bool:
     """The caller needs a moment: the silence that follows is theirs, not a dead line."""
-    short = len(_ANY_WORD.findall(transcript)) <= 9
-    return short and bool(_WAIT.search(transcript)) and not _LISTEN.search(transcript)
+    if _ASKS_SOMETHING.search(transcript):
+        return False
+    short = len(_ANY_WORD.findall(transcript)) <= 9 and not _LISTEN.search(transcript)
+    return bool(_WAIT_PLAINLY.search(transcript) or (short and _WAIT.search(transcript)))
 
 
 def has_more_to_say(transcript: str) -> bool:

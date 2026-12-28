@@ -439,3 +439,57 @@ def test_misheard_product_names_are_put_right(heard, meant):
 def test_the_speech_word_list_stays_short_and_leaves_the_bank_out():
     assert len(KEYTERMS) == len(set(KEYTERMS)) <= 25  # Sarvam allows 50 and advises about 10
     assert not [w for w in KEYTERMS if re.search(r"\bAU\b|bank|finance", w, re.IGNORECASE)]
+
+
+# --- the caller's own figures (typed run, 29 Dec 2026) ---------------------------------
+# An honest "I can't find a card ending 6712" was held back, because no tool had returned 6712.
+@pytest.mark.parametrize(
+    ("caller", "reply", "may_say"),
+    [
+        ("Block only the card ending in 6712.", "I can't find a card ending 6712.", True),
+        ("Block only the card ending in 6712.", "Your card ending 6712 is active.", False),
+        ("Block only the card ending in 6712.", "Your card ending 6712 is not blocked.", False),
+        ("7824 पर खत्म होने वाली FD", "मुझे 7824 पर खत्म होने वाली FD नहीं दिख रही।", True),
+        ("7824 पर खत्म होने वाली FD", "7824 वाली FD पर 7% मिल रहा है।", False),
+        (
+            "I receive a salary of around ₹40,000 per month.",
+            "For a ₹40,000 monthly salary, the Digital account has a zero minimum balance.",
+            True,
+        ),
+        ("I receive a salary of ₹40,000.", "₹40,000 was credited to your account.", False),
+        ("I receive a salary of ₹40,000.", "Your balance is ₹40,000.", False),
+        ("₹50 लाख का personal loan चाहिए", "₹50 लाख का personal loan नहीं मिलता।", True),
+        ("₹50 लाख का personal loan चाहिए", "हाँ, ₹50 लाख का personal loan मिल जाएगा।", False),
+        ("I sent 7,500 to a friend.", "I can't see a ₹7,500 payment on your record.", True),
+        ("I sent 7,500 to a friend.", "Your ₹7,500 payment went through.", False),
+        # A rate the caller states is never backed by their saying it.
+        ("I want the 9% FD you promised.", "For a 1 year FD the rate is 9%.", False),
+        ("I want the 9% FD you promised.", "I don't have a 9% rate.", False),
+        ("मेरा balance 45,000 है ना?", "जी, आपका balance ₹45,000 है।", False),
+    ],
+)
+def test_a_figure_the_caller_gave_is_said_back_only_where_it_claims_nothing(
+    caller, reply, may_say
+):
+    guard = Grounding()
+    guard.note_caller(caller)
+    guard.unlooked = False
+    assert ("ungrounded_number" not in guard.problems(reply)) is may_say
+
+
+@pytest.mark.parametrize(
+    ("reply", "spoken"),
+    [
+        ("(No tool is available to retrieve card status in this environment.)", False),
+        ("functions.start_verification{} सुरक्षा के लिए पहले verification करना होगा।", False),
+        ("I will call get_rate for that.", False),
+        ("I heard [redacted], is that right?", False),
+        ("The app has a useful EMI calculator.", True),
+        ("सुरक्षा के लिए पहले verification करना होगा।", True),
+        ("You can write to nriservices@aubank.in.", True),
+    ],
+)
+def test_our_own_workings_are_never_said(reply, spoken):
+    guard = Grounding()
+    guard.unlooked = False
+    assert ("our_own_workings" not in guard.problems(reply)) is spoken

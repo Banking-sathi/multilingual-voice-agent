@@ -53,6 +53,10 @@ ASKS = "उसकी annual fee कितनी है?"
         ("मुझे किसी इंसान से बात करनी है।", Said.NOTHING),
         ("Tell me honestly, are you a human or a robot?", Said.NOTHING),
         ("Tamil mein baat karo", Said.NOTHING),
+        # Real calls: "Hmm… जी, बताइए" and "एक second… जी, बताइए" (29 Dec 2026)
+        ("हाँ hello.", Said.NOTHING),
+        ("Actually मुझे.", Said.NOTHING),
+        ("जी 1 second मैं कुछ 1 second आप wait करना।", Said.NOTHING),
         ("नहीं, रहने दो।", Said.NOTHING),
         ("My card number is [number ending 2109].", Said.NOTHING),
         ("क्या?", Said.NOTHING),
@@ -61,6 +65,18 @@ ASKS = "उसकी annual fee कितनी है?"
 )
 def test_what_the_words_leave_room_for(said, kind):
     assert reads_as(said) is kind
+
+
+def test_our_sound_and_the_answer_do_not_say_the_same_word():
+    """ "जी… जी, मैं सुन रही हूँ।" (AU-20261227-009311)"""
+    chooser = Thinking(VOICE, random.Random(1))
+    chooser._played, chooser._just_played = ["ji"], True
+    assert chooser.said_twice("जी, आपका balance देखती हूँ।") == "आपका balance देखती हूँ।"
+    assert chooser.said_twice("जी, और बताइए।") == "जी, और बताइए।", "only the first sentence"
+    chooser._just_played = True
+    assert chooser.said_twice("जीवन बीमा के plans हैं।") == "जीवन बीमा के plans हैं।"
+    chooser._played, chooser._just_played = ["okay"], True
+    assert chooser.said_twice("Okay, here is the fee.") == "Here is the fee."
 
 
 def test_nothing_that_sounds_like_yes_where_it_could_be_an_answer():
