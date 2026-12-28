@@ -22,7 +22,7 @@ NOT_HEARD = {
 ASKED_ALREADY_NOTE = (
     "You have just asked the caller to repeat. Do not ask them to repeat again now. If you can "
     "tell what they want, help with it as usual. If you still cannot, say in one short sentence "
-    "that the line is not clear and offer to connect a colleague."
+    "that the line is not clear and offer to connect our team."
 )
 
 _ASKS_AGAIN = re.compile(

@@ -45,7 +45,7 @@ export function describe(e: AuditEvent): Described {
     case "auth.failed":
       return { title: "Verification failed", detail: [factorLine(r), r.attempt ? `attempt ${str(r.attempt)}` : ""].filter(Boolean).join(", "), verdict: "deny" };
     case "auth.locked":
-      return { title: "Verification locked", detail: "Offered a colleague", verdict: "deny" };
+      return { title: "Verification locked", detail: "Offered the team", verdict: "deny" };
     case "action.prepared":
       return {
         title: `Read-back: ${actionName(r.action)}`,

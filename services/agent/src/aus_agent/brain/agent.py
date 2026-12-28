@@ -57,7 +57,7 @@ GREETING = {
 REPAIR_NOTE = (
     "Your draft reply was not spoken because a safety check failed ({}). Answer again. State "
     "only figures that appear in a tool result or the approved content; for a rate or fee call "
-    "get_rate, otherwise say you will check or offer a colleague. Never say an action is done "
+    "get_rate, otherwise say you will check or offer our team. Never say an action is done "
     "unless confirm_card_action returned ok. Reply in the language of the latest language note, "
     "in its script."
 )
@@ -274,7 +274,8 @@ class TextAgent:
             self.messages.append({"role": "system", "content": ASKED_ALREADY_NOTE})
         again = self.state.attempts.heard(red.text)
         self.guard.known = self.state.attempts.section
-        for note in filter(None, [*hints(red.text), again]):
+        both = self.state.attempts.yes_to_both(red.text)
+        for note in filter(None, [*hints(red.text), again, both]):
             self.messages.append({"role": "system", "content": note})
         self.state.detected_language = self.lang.current.value
         self.messages.append({"role": "user", "content": self.lang.in_reply_script(red.text)})
@@ -318,7 +319,7 @@ class TextAgent:
                 {
                     "role": "system",
                     "content": f"Keypad entry not accepted ({resp.status}). The "
-                    "caller has been told. If verification is locked, offer a colleague.",
+                    "caller has been told. If verification is locked, offer our team.",
                 }
             )
             turn.reply = spoken or await self._respond(turn)

@@ -122,6 +122,6 @@ def call_note(recognised: bool, today: date | None = None) -> str:
         )
     return today_note(today) + (
         "Call context: the caller's number is not registered with the bank. You can help with "
-        "products and connect a colleague; personal details and card actions are not possible "
+        "products and connect them to our team; personal details and card actions are not possible "
         "on this call."
     )

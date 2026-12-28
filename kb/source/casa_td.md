@@ -43,6 +43,7 @@ For a caller who asks which account has a benefit: name every account on the lin
 - Movie tickets (BookMyShow offer): Royale and Royale for Company Secretaries; "limited" on Platinum.
 - Doorstep banking: Senior Citizen, Royale, Digital and Value; one table says "limited" for Value and Platinum. Video Banking for service requests: Value, Vikaas, Kids, BSBDA, Senior Citizen and NRI.
 - Insurance with the debit card: Royale, Royale for Company Secretaries, Value, Digital, Vikaas, Kids, Aarambh, NRI and Platinum World. Only Digital and Vikaas have amounts in the document.
+- Sending money (NEFT, RTGS, IMPS, UPI): in the AU 0101 app or NetBanking. For the charges, call `get_rate`. No limit per transfer is given, so do not offer one.
 - Interest: the same on all of them, for senior citizens, and on NRE and NRO savings; the rate depends on the balance, not on the account.
 
 ## AU Royale Savings Account

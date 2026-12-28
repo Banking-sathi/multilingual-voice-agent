@@ -40,9 +40,28 @@ ASKED_AGAIN_NOTE = (
     "them is probably not what they said. Answer what they most likely mean now, in one or two "
     "sentences, from the approved content. Do not ask the same question again and do not offer a "
     "product they did not ask for. If nothing in the approved content fits, say plainly that we do "
-    "not have this information, and offer a colleague."
+    "not have this information, and offer our team."
 )
 FITS_NOTE = " This part of the approved content fits their words:\n{}"
+
+
+_OFFERS_TWO = re.compile(  # "would you like to know its limits, or how to do it?"
+    r"(?=.*(?:जानना चाह|जानकारी चाह|बता(?:ऊँ|ऊं|एँ|एं| दूँ)|\b(?:like|want) (?:to know|details|more)"
+    r"|\bshall I tell\b|\btell you\b))(?=.*(?:\sया\s|\bor\b))"
+    r"(?!.*(?:जोड़|\bconnect\b|\bteam\b|\bdesk\b)).*\?\s*$",
+    re.I | re.S,
+)
+_JUST_YES = re.compile(
+    r"^\W*(?:(?:जी|हाँ|हां|हा|तो|ठीक है|बिल्कुल|बताइए|बताइये|बताओ|बता दीजिए|दोनों"
+    r"|yes|yeah|yep|sure|ok(?:ay)?"
+    r"|please|ha+n?|ji|bata(?:o|iye|do)|dono|both|go ahead|tell me)(?![\w\u0900-\u0963])\W*)+$",
+    re.I,
+)
+SAID_YES_NOTE = (
+    "The caller said yes to your offer of two things. Tell them now, both if you can, in two or "
+    "three short sentences. Do not ask which one first. If you do not have one of the two, give "
+    "the other and do not offer the missing one again."
+)
 
 
 def _topic(text: str) -> set[str]:
@@ -55,6 +74,7 @@ class Attempts:
         self.section = ""  # the approved content that fits what they asked
         self._ours = ""  # what we have said since their last line
         self._told = ("", 0)
+        self._last_ours = ""
 
     def we_said(self, text: str) -> None:
         self._ours += f" {text}"
@@ -70,6 +90,7 @@ class Attempts:
             self.tries.append(text)
         else:
             self.tries = [text]
+        self._last_ours = ours if ours.strip() else self._last_ours
         self.section = approved_about(" ".join(self.tries[-4:]))
         n = len(self.tries)
         # Twice may be chance: only with an answer at hand. The third time is a pattern.
@@ -78,6 +99,11 @@ class Attempts:
         self._told = (self.section, n)
         note = ASKED_AGAIN_NOTE.format(n=n)
         return note + FITS_NOTE.format(self.section) if self.section else note
+
+    def yes_to_both(self, text: str) -> str | None:
+        """A note when they say yes to "its limits, or how to do it?" (AU-20261229-011525)."""
+        offered = re.split(r"(?<=[।.!])\s+", self._last_ours.strip())[-1]
+        return SAID_YES_NOTE if _JUST_YES.search(text) and _OFFERS_TWO.search(offered) else None
 
     def _again(self, text: str, ours: str) -> bool:
         if not (_LOST.search(ours) or says_no_information(ours)):

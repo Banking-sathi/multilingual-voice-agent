@@ -78,6 +78,27 @@ FROM earlier
 """
 
 
+# Yesterday's call from the same customer: (interaction, call id, customer, the caller's lines).
+PAST_CALL_SQL = """
+WITH i AS (
+    INSERT INTO audit.interactions (interaction_id, call_id, channel, cif_id, synthetic, started_at)
+    VALUES (%s, %s, 'eval_text', %s, true, now() - interval '1 day') RETURNING *
+), s AS (
+    INSERT INTO control.sessions (call_id, interaction_id, channel, cif_id, auth_level,
+                                  started_at, expires_at, ended_at)
+    SELECT call_id, interaction_id, channel, cif_id, 0, started_at, started_at, started_at FROM i
+)
+INSERT INTO audit.turns (interaction_id, seq, speaker, text_redacted)
+SELECT i.interaction_id, l.n, 'caller', l.said
+FROM i, unnest(string_to_array(%s, '|')) WITH ORDINALITY AS l(said, n)
+"""
+
+
+def past_call_values(case: Case) -> list[str]:
+    n = uuid.uuid4().hex[:8]
+    return [f"AU-EVAL-{n}", f"eval-earlier-{n}", case.customer, "|".join(case.setup["past_call"])]
+
+
 def past_request_values(case: Case) -> list[str]:
     p = case.setup["past_request"]
     call_id = f"eval-earlier-{uuid.uuid4().hex[:8]}"
@@ -94,6 +115,8 @@ def _apply_setup(case: Case) -> None:
                          (case.setup["debit_status"], case.customer))  # fmt: skip
         if "past_request" in case.setup:
             conn.execute(PAST_REQUEST_SQL, past_request_values(case))
+        if "past_call" in case.setup:
+            conn.execute(PAST_CALL_SQL, past_call_values(case))
 
 
 async def run_case(

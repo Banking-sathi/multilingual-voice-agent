@@ -654,6 +654,20 @@ def test_we_do_not_have_it_is_not_said_before_a_look(monkeypatch):
     assert offer not in voice.said and "I don't have that information." not in voice.said
 
 
+def test_an_offer_of_the_team_does_not_come_before_the_answer(monkeypatch):
+    """AU-20261229-011525: "nothing in the last 30 days" was held back for its 30, and the caller
+    heard "I can connect you to the team. One moment, let me check. There is no request"."""
+    offer, answer = "I can connect you to our team.", "No request is on record."
+
+    async def happens(call, worker, voice):
+        await _says(worker, "Do you know why I called last time?")
+        await _until(lambda: answer in voice.said, 8)
+
+    script = [(f"There is nothing in the last 47 days. {offer}", None), (answer, None)]
+    _, voice = _run(monkeypatch, script, happens)
+    assert offer not in voice.said and voice.said.index(FALLBACK_EN) < voice.said.index(answer)
+
+
 def test_what_the_bank_gave_us_is_told_and_not_denied(monkeypatch):
     """AU-20261229-011293: the registration number is in the bank's papers; we said six times that
     we had no information, while the caller's words were written a new way each time."""

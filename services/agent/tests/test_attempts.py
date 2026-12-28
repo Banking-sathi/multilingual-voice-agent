@@ -2,12 +2,18 @@
 
 import pytest
 
-from aus_agent.attempts import Attempts
+from aus_agent.attempts import SAID_YES_NOTE, Attempts
 from aus_agent.brain.agent import repair_note
 from aus_agent.brain.prompt import approved_about, content_guard
 from aus_agent.heard_names import right_names
-from aus_agent.hints import LIT_NOTE, NO_MORE_ON_SIF_NOTE, SAY_IT_IN_THIS_LANGUAGE_NOTE, hints
-from aus_agent.language import asks_only_for_language
+from aus_agent.hints import (
+    EARLIER_CALL_NOTE,
+    LIT_NOTE,
+    NO_MORE_ON_SIF_NOTE,
+    SAY_IT_IN_THIS_LANGUAGE_NOTE,
+    hints,
+)
+from aus_agent.language import LanguageTracker, ReplyLanguage, asks_only_for_language
 
 
 def test_the_whole_call_leads_to_the_registration():
@@ -159,6 +165,25 @@ def test_lit_is_a_card_and_not_a_loan(said, noted):
     assert (LIT_NOTE in hints(said)) is noted
 
 
+@pytest.mark.parametrize(
+    ("said", "noted"),
+    [
+        ("Actually मैंने इससे पहले भी 1 call किया था आपको पता है?", True),
+        ("हाँ मुझे बताइए कि like मैंने last क्यों call किया था।", True),
+        ("Do you know why I called last time?", True),
+        ("I called yesterday about my card.", True),
+        ("मैंने कल शिकायत की थी, उसका क्या हुआ?", True),
+        ("What is the status of the complaint I made last week?", True),
+        ("मुझे शिकायत करनी है", False),
+        ("Call me back please.", False),
+        ("पहले मुझे FD का rate बताइए", False),
+        ("What were my last five transactions?", False),
+    ],
+)
+def test_an_earlier_call_is_looked_up(said, noted):
+    assert (EARLIER_CALL_NOTE in hints(said)) is noted
+
+
 def test_no_sif_details_are_promised():
     assert NO_MORE_ON_SIF_NOTE in hints("क्या आप मुझे SIF distributor के बारे में बताएंगे?")
     assert NO_MORE_ON_SIF_NOTE not in hints("SIP शुरू करनी है")
@@ -179,3 +204,59 @@ def test_no_sif_details_are_promised():
 def test_asked_only_for_the_language_the_last_answer_is_said_again(said, only):
     assert asks_only_for_language(said) is only
     assert (SAY_IT_IN_THIS_LANGUAGE_NOTE in hints(said)) is only
+
+
+OFFER = "IMPS तुरंत पैसे भेजने की सेवा है। इसके charge और limits जानना चाहेंगे, या इसे करने का तरीका?"
+
+
+@pytest.mark.parametrize(
+    ("ours", "said", "noted"),
+    [
+        (OFFER, "हाँ।", True),
+        (OFFER, "जी हाँ, बताइए", True),
+        ("Would you like to know the annual fee or the foreign currency charge?", "Yes.", True),
+        (OFFER, "charge बताइए", False),
+        (OFFER, "नहीं", False),
+        ("Debit card या credit card?", "हाँ", False),  # a choice between things they hold
+        ("SIF की जानकारी चाहिए या wealth desk से जोड़ूँ?", "हाँ", False),
+        ("₹15 per transfer है।", "Okay.", False),
+    ],
+)
+def test_yes_to_an_offer_of_two_things_is_not_asked_again(ours, said, noted):
+    a = Attempts()
+    a.heard("IMPS के बारे में बताइए")
+    a.we_said(ours)
+    a.heard(said)
+    assert (a.yes_to_both(said) == SAID_YES_NOTE) is noted
+
+
+def test_a_yes_in_two_pieces():
+    """ "तो।" and then "हाँ।", as recognition wrote them."""
+    a = Attempts()
+    a.heard("और 10,00,000 पे।")
+    a.we_said(OFFER)
+    a.heard("तो।")
+    a.heard("हाँ।")
+    assert a.yes_to_both("हाँ।") == SAID_YES_NOTE
+
+
+@pytest.mark.parametrize(
+    ("wrote", "spoken"),
+    [
+        ("मैं आपको colleague से connect कर सकती हूँ।", "मैं आपको अपनी team से connect कर सकती हूँ।"),
+        ("मैं आपको किसी colleague से जोड़ सकती हूँ।", "मैं आपको अपनी team से जोड़ सकती हूँ।"),
+        ("I can connect you to a colleague.", "मैं आपको अपनी team से जोड़ सकती हूँ।"),
+        ("यह नहीं बता सकती।-यदि आप चाहें", "यह नहीं बता सकती। यदि आप चाहें"),
+        ("ब्याज 6.35% है। -5% नहीं।", "ब्याज 6.35% है। -5% नहीं।"),
+    ],
+)
+def test_the_caller_hears_team_and_no_stray_dash(wrote, spoken):
+    assert LanguageTracker(ReplyLanguage.HINDI).reply_text(wrote).strip() == spoken
+
+
+def test_the_caller_hears_team_in_english():
+    said = LanguageTracker(ReplyLanguage.ENGLISH).reply_text
+    assert (
+        said("Shall I connect you to one of our colleagues?") == "Shall I connect you to our team?"
+    )
+    assert said("A colleague can help.") == "Our team can help."

@@ -81,7 +81,7 @@ export function Transcript({ turns, follow = true }: { turns: Turn[]; follow?: b
         return (
           <article key={`${t.speaker}-${t.seq}`} className={`line ${t.speaker}`}>
             <div className="who">
-              <b>{t.speaker === "caller" ? "Caller" : t.speaker === "agent" ? "AU Saathi" : "Colleague"}</b>
+              <b>{t.speaker === "caller" ? "Caller" : t.speaker === "agent" ? "AU Saathi" : "Bank team"}</b>
               <span>{time(t.ts)}</span>
             </div>
             <div>

@@ -547,8 +547,24 @@ _TEAM_IN_ENGLISH = re.compile(
 )
 
 
+# "मैं आपको colleague से connect कर सकती हूँ" (AU-20261229-011525): callers know "team".
+_COLLEAGUE = tuple(
+    (re.compile(pattern, re.I), team)
+    for pattern, team in (
+        (
+            r"(?:(?:किसी|एक|हमारे|अपने)\s+)*(?:colleagues?\b|सहकर्मी)(?=\s+(?:से|को|के|की|का|ने))",
+            "अपनी team",
+        ),
+        (r"\b(?:(?:an?|any|another|our|my|one of (?:our|my))\s+)+colleagues?\b", "our team"),
+        (r"\bcolleagues?\b|सहकर्मी", "team"),
+    )
+)
+# "...call किया था।-यदि आप चाहें", in the same call.
+_STRAY_DASH = re.compile(r"(^|[।.?!])\s*[-\u2013\u2014]+\s*(?=[^\d\s])")
+
+
 def _team_in_hindi(m: re.Match[str]) -> str:
-    whom = "किसी colleague" if m[1] == "colleague" else m[1].replace("colleague", "team")
+    whom = "अपनी team" if m[1] in ("colleague", "team") else m[1].replace("colleague", "team")
     return f"मैं आपको {whom} से जोड़ सकती हूँ।"
 
 
@@ -630,6 +646,10 @@ class LanguageTracker:
         rupee sign on a percentage, no stray marks, no English offer in a Hindi call."""
         if self.current in (ReplyLanguage.HINDI, ReplyLanguage.HINGLISH):
             sentence = _LONE_NOTE.sub("", _TEAM_IN_ENGLISH.sub(_team_in_hindi, sentence))
+        for pattern, team in _COLLEAGUE:
+            sentence = pattern.sub(team, sentence)
+        sentence = re.sub(r"^(\s*)our team", r"\1Our team", sentence)
+        sentence = _STRAY_DASH.sub(r"\1 ", sentence)
         sentence = _TOO_FAMILIAR.sub(r"\1", sentence)
         return _MARKS.sub(" ", _RUPEE_PERCENT.sub("", self.in_reply_script(sentence)))
 

@@ -90,8 +90,8 @@ def verify_locked(lang: str) -> str:
     if said := native(lang, "verify_locked"):
         return said
     if lang == "hi":
-        return "मैं अभी आपकी पहचान नहीं कर पा रही। मैं आपको एक colleague से जोड़ सकती हूँ।"
-    return "I'm not able to verify you right now. I can connect you to a colleague."
+        return "मैं अभी आपकी पहचान नहीं कर पा रही। मैं आपको अपनी team से जोड़ सकती हूँ।"
+    return "I'm not able to verify you right now. I can connect you to our team."
 
 
 def not_registered(lang: str) -> str:
@@ -100,11 +100,11 @@ def not_registered(lang: str) -> str:
     if lang == "hi":
         return (
             "Personal जानकारी के लिए कृपया अपने registered mobile number से call कीजिए। "
-            "Products के सवालों में मैं अभी मदद कर सकती हूँ, या आपको colleague से जोड़ सकती हूँ।"
+            "Products के सवालों में मैं अभी मदद कर सकती हूँ, या आपको अपनी team से जोड़ सकती हूँ।"
         )
     return (
         "For personal details, please call from your registered mobile number. I can still "
-        "help with product questions, or connect you to a colleague."
+        "help with product questions, or connect you to our team."
     )
 
 
@@ -279,12 +279,12 @@ def browser_handoff(lang: str) -> str:
         return f"{said} {goodbye(lang)}"
     if lang == "hi":
         return (
-            "यह demo page की call है, इसलिए मैं इसे किसी colleague के phone पर नहीं भेज सकती। "
-            "आपकी बात और इस call का summary हमारी team के पास पहुँच गया है। " + goodbye("hi")
+            "यह demo page की call है, इसलिए मैं इसे अपनी team के phone पर नहीं भेज सकती। "
+            "आपकी बात और इस call का summary उनके पास पहुँच गया है। " + goodbye("hi")
         )
     return (
-        "This is a call from the demo page, so I can't move it to a colleague's phone. "
-        "Your request and a summary of this call are now with our team. " + goodbye("en")
+        "This is a call from the demo page, so I can't move it to our team's phone. "
+        "Your request and a summary of this call are now with them. " + goodbye("en")
     )
 
 
@@ -317,11 +317,11 @@ def action_failed(lang: str) -> str:
     if lang == "hi":
         return (
             "माफ़ कीजिए, bank system ने यह पूरा नहीं किया, इसलिए कुछ नहीं बदला है। मैं फिर से "
-            "कोशिश कर सकती हूँ या आपको colleague से जोड़ सकती हूँ।"
+            "कोशिश कर सकती हूँ या आपको अपनी team से जोड़ सकती हूँ।"
         )
     return (
         "Sorry, the bank system didn't complete this, so nothing has changed. I can try again "
-        "or connect you to a colleague."
+        "or connect you to our team."
     )
 
 

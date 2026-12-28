@@ -10,8 +10,8 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | For your security, a quick check. Please enter your date of birth on the keypad as 8 digits, day, month, year, then press hash. Or enter the last 4 digits of your debit card. | तुमच्या सुरक्षेसाठी एक छोटी तपासणी. कृपया तुमची जन्मतारीख keypad वर दिवस, महिना, वर्ष या क्रमाने 8 अंकांत टाका, आणि मग hash दाबा. किंवा तुमच्या debit card चे शेवटचे 4 अंक टाका. | |
 | Those details didn't match. Please try once more. | ही माहिती जुळली नाही. कृपया पुन्हा एकदा प्रयत्न करा. | |
 | I didn't get all the digits. Please enter the 8 digits of your date of birth, or the last 4 of your debit card, once more, then press hash. | सगळे अंक मिळाले नाहीत. कृपया जन्मतारखेचे 8 अंक, किंवा debit card चे शेवटचे 4 अंक, पुन्हा टाका आणि मग hash दाबा. | |
-| I'm not able to verify you right now. I can connect you to a colleague. | मी आत्ता तुमची ओळख पडताळू शकत नाही. मी तुम्हाला आमच्या सहकाऱ्यांशी जोडून देऊ शकते. | |
-| For personal details, please call from your registered mobile number. I can still help with product questions, or connect you to a colleague. | वैयक्तिक माहितीसाठी कृपया तुमच्या registered mobile number वरून call करा. Products बद्दलच्या प्रश्नांसाठी मी आत्ताही मदत करू शकते, किंवा तुम्हाला आमच्या सहकाऱ्यांशी जोडून देऊ शकते. | |
+| I'm not able to verify you right now. I can connect you to our team. | मी आत्ता तुमची ओळख पडताळू शकत नाही. मी तुम्हाला आमच्या team शी जोडून देऊ शकते. | |
+| For personal details, please call from your registered mobile number. I can still help with product questions, or connect you to our team. | वैयक्तिक माहितीसाठी कृपया तुमच्या registered mobile number वरून call करा. Products बद्दलच्या प्रश्नांसाठी मी आत्ताही मदत करू शकते, किंवा तुम्हाला आमच्या team शी जोडून देऊ शकते. | |
 | I've sent a one-time code to your registered mobile. Please type it on the keypad; don't say it aloud. | तुमच्या registered mobile वर एक one-time code पाठवला आहे. तो keypad वर टाका, बोलून सांगू नका. | |
 | I didn't get all 6 digits of the code. Please type it once more. | Code चे सगळे 6 अंक मिळाले नाहीत. कृपया तो पुन्हा keypad वर टाका. | |
 | Thank you, that code is correct. | धन्यवाद, code बरोबर आहे. | |
@@ -20,9 +20,9 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | Okay, I haven't made any change. | ठीक आहे, मी कोणताही बदल केलेला नाही. | |
 | Sorry, I didn't catch that. Say yes or no, or press 1 for yes and 2 for no. | माफ करा, मला नीट समजलं नाही. हो किंवा नाही म्हणा, किंवा हो साठी 1 आणि नाही साठी 2 दाबा. | |
 | Let me read that back in full first, then please tell me. | आधी मी पूर्ण माहिती पुन्हा सांगते, मग तुम्ही सांगा. | |
-| Sorry, the bank system didn't complete this, so nothing has changed. I can try again or connect you to a colleague. | माफ करा, bank system ने हे पूर्ण केले नाही, त्यामुळे काहीही बदललेले नाही. मी पुन्हा प्रयत्न करू शकते, किंवा तुम्हाला आमच्या सहकाऱ्यांशी जोडून देऊ शकते. | |
+| Sorry, the bank system didn't complete this, so nothing has changed. I can try again or connect you to our team. | माफ करा, bank system ने हे पूर्ण केले नाही, त्यामुळे काहीही बदललेले नाही. मी पुन्हा प्रयत्न करू शकते, किंवा तुम्हाला आमच्या team शी जोडून देऊ शकते. | |
 | Sorry, I couldn't connect you to the team just now. Your request is noted, so please call again in a little while. Thank you for calling AU Small Finance Bank. Have a good day! | माफ करा, मी आत्ता तुम्हाला team शी जोडू शकले नाही. तुमची विनंती नोंदवली आहे, कृपया थोड्या वेळाने पुन्हा call करा. AU Small Finance Bank ला call केल्याबद्दल धन्यवाद. तुमचा दिवस शुभ जावो! | |
-| This is a call from the demo page, so I can't move it to a colleague's phone. Your request and a summary of this call are now with our team. Thank you for calling AU Small Finance Bank. Have a good day! | हा demo page वरून केलेला call आहे, त्यामुळे मी तुम्हाला सहकाऱ्यांशी phone वर जोडू शकत नाही. तुमची विनंती आणि या call चा सारांश आमच्या team कडे पोहोचला आहे. AU Small Finance Bank ला call केल्याबद्दल धन्यवाद. तुमचा दिवस शुभ जावो! | |
+| This is a call from the demo page, so I can't move it to our team's phone. Your request and a summary of this call are now with them. Thank you for calling AU Small Finance Bank. Have a good day! | हा demo page वरून केलेला call आहे, त्यामुळे मी तुम्हाला आमच्या team शी phone वर जोडू शकत नाही. तुमची विनंती आणि या call चा सारांश आमच्या team कडे पोहोचला आहे. AU Small Finance Bank ला call केल्याबद्दल धन्यवाद. तुमचा दिवस शुभ जावो! | |
 | Thank you for calling AU Small Finance Bank. Before you go, please rate this call from 1 to 5 on your keypad; 5 is the best. Have a good day! | AU Small Finance Bank ला call केल्याबद्दल धन्यवाद. जाण्याआधी, कृपया keypad वर 1 ते 5 पैकी एक अंक दाबून या call ला rating द्या; 5 म्हणजे सर्वात चांगले. तुमचा दिवस शुभ जावो! | |
 | Thank you Asha, you're verified. | धन्यवाद Asha, तुमची ओळख पटली आहे. | |
 | I'm connecting you to our cards and fraud team. They'll have the details, so you won't need to repeat yourself. | मी तुम्हाला आमच्या cards and fraud team शी जोडत आहे. त्यांना तुमची माहिती आधीच मिळेल, त्यामुळे तुम्हाला पुन्हा सांगावे लागणार नाही. | |
@@ -51,13 +51,13 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | Are you still there? I'm listening. | तुम्ही line वर आहात का? मी ऐकते आहे. | |
 | Please type the digits on your keypad, then press hash. | कृपया अंक keypad वर टाका, आणि मग hash दाबा. | |
 | Please say yes or no now, or press 1 for yes and 2 for no. | आता हो किंवा नाही म्हणा, किंवा हो साठी 1 आणि नाही साठी 2 दाबा. | |
-| Sorry, I couldn't get that answer just now. You can ask me again, or I can connect you to a colleague. | माफ करा, मला आत्ता त्याचं उत्तर देता आलं नाही. तुम्ही पुन्हा विचारू शकता, किंवा मी तुम्हाला आमच्या सहकाऱ्यांशी जोडून देऊ शकते. | |
+| Sorry, I couldn't get that answer just now. You can ask me again, or I can connect you to our team. | माफ करा, मला आत्ता त्याचं उत्तर देता आलं नाही. तुम्ही पुन्हा विचारू शकता, किंवा मी तुम्हाला आमच्या team शी जोडून देऊ शकते. | |
 | Thank you for your rating. Have a good day! | Rating दिल्याबद्दल धन्यवाद. तुमचा दिवस शुभ जावो! | |
 | I can't hear anything, so I'll end this call now. Please call again any time. Have a good day! | मला काहीच ऐकू येत नाही, म्हणून मी हा call आता बंद करते. तुम्ही कधीही पुन्हा call करू शकता. तुमचा दिवस शुभ जावो! | |
 | Sorry, that didn't reach me. Please type it once more. | माफ करा, ते माझ्यापर्यंत पोहोचलं नाही. कृपया पुन्हा एकदा type करा. | |
 | I'm sorry, this line has a technical problem, so I have to end the call. Please call again in a few minutes. | माफ करा, या line वर technical अडचण आली आहे, त्यामुळे मला हा call बंद करावा लागेल. कृपया काही मिनिटांनी पुन्हा call करा. | |
 | Sorry, I couldn't hear that properly. Could you say it once more? | माफ करा, आवाज नीट आला नाही. पुन्हा एकदा सांगाल का? | |
-| Let me check that for you once more. | मी हे पुन्हा एकदा तपासते. | |
+| One moment, let me check that. | एक क्षण, मी हे तपासते. | |
 
 ## Punjabi
 
@@ -66,8 +66,8 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | For your security, a quick check. Please enter your date of birth on the keypad as 8 digits, day, month, year, then press hash. Or enter the last 4 digits of your debit card. | ਤੁਹਾਡੀ ਸੁਰੱਖਿਆ ਲਈ ਇੱਕ ਛੋਟੀ ਜਿਹੀ ਜਾਂਚ। ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੀ ਜਨਮ ਤਾਰੀਖ keypad 'ਤੇ 8 ਅੰਕਾਂ ਵਿੱਚ ਪਾਓ, ਦਿਨ, ਮਹੀਨਾ, ਸਾਲ, ਫਿਰ hash ਦਬਾਓ। ਜਾਂ ਆਪਣੇ debit card ਦੇ ਆਖਰੀ 4 ਅੰਕ ਪਾਓ। | |
 | Those details didn't match. Please try once more. | ਇਹ ਜਾਣਕਾਰੀ ਮੇਲ ਨਹੀਂ ਖਾਂਦੀ। ਕਿਰਪਾ ਕਰਕੇ ਇੱਕ ਵਾਰ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ। | |
 | I didn't get all the digits. Please enter the 8 digits of your date of birth, or the last 4 of your debit card, once more, then press hash. | ਪੂਰੇ ਅੰਕ ਨਹੀਂ ਮਿਲੇ। ਕਿਰਪਾ ਕਰਕੇ ਜਨਮ ਤਾਰੀਖ ਦੇ 8 ਅੰਕ, ਜਾਂ debit card ਦੇ ਆਖਰੀ 4 ਅੰਕ, ਫਿਰ ਤੋਂ ਪਾਓ ਅਤੇ hash ਦਬਾਓ। | |
-| I'm not able to verify you right now. I can connect you to a colleague. | ਮੈਂ ਹੁਣੇ ਤੁਹਾਡੀ ਪਛਾਣ ਨਹੀਂ ਕਰ ਪਾ ਰਹੀ। ਮੈਂ ਤੁਹਾਨੂੰ ਸਾਡੇ ਇੱਕ ਸਾਥੀ ਨਾਲ ਜੋੜ ਸਕਦੀ ਹਾਂ। | |
-| For personal details, please call from your registered mobile number. I can still help with product questions, or connect you to a colleague. | ਨਿੱਜੀ ਜਾਣਕਾਰੀ ਲਈ ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ registered mobile number ਤੋਂ call ਕਰੋ। Products ਬਾਰੇ ਸਵਾਲਾਂ ਲਈ ਮੈਂ ਹੁਣ ਵੀ ਮਦਦ ਕਰ ਸਕਦੀ ਹਾਂ, ਜਾਂ ਤੁਹਾਨੂੰ ਸਾਡੇ ਇੱਕ ਸਾਥੀ ਨਾਲ ਜੋੜ ਸਕਦੀ ਹਾਂ। | |
+| I'm not able to verify you right now. I can connect you to our team. | ਮੈਂ ਹੁਣੇ ਤੁਹਾਡੀ ਪਛਾਣ ਨਹੀਂ ਕਰ ਪਾ ਰਹੀ। ਮੈਂ ਤੁਹਾਨੂੰ ਸਾਡੀ team ਨਾਲ ਜੋੜ ਸਕਦੀ ਹਾਂ। | |
+| For personal details, please call from your registered mobile number. I can still help with product questions, or connect you to our team. | ਨਿੱਜੀ ਜਾਣਕਾਰੀ ਲਈ ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ registered mobile number ਤੋਂ call ਕਰੋ। Products ਬਾਰੇ ਸਵਾਲਾਂ ਲਈ ਮੈਂ ਹੁਣ ਵੀ ਮਦਦ ਕਰ ਸਕਦੀ ਹਾਂ, ਜਾਂ ਤੁਹਾਨੂੰ ਸਾਡੀ team ਨਾਲ ਜੋੜ ਸਕਦੀ ਹਾਂ। | |
 | I've sent a one-time code to your registered mobile. Please type it on the keypad; don't say it aloud. | ਤੁਹਾਡੇ registered mobile 'ਤੇ ਇੱਕ one-time code ਭੇਜਿਆ ਗਿਆ ਹੈ। ਉਸਨੂੰ keypad 'ਤੇ ਪਾਓ, ਬੋਲ ਕੇ ਨਾ ਦੱਸੋ। | |
 | I didn't get all 6 digits of the code. Please type it once more. | Code ਦੇ ਪੂਰੇ 6 ਅੰਕ ਨਹੀਂ ਮਿਲੇ। ਕਿਰਪਾ ਕਰਕੇ ਫਿਰ ਤੋਂ keypad 'ਤੇ ਪਾਓ। | |
 | Thank you, that code is correct. | ਧੰਨਵਾਦ, code ਸਹੀ ਹੈ। | |
@@ -76,9 +76,9 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | Okay, I haven't made any change. | ਠੀਕ ਹੈ, ਮੈਂ ਕੋਈ ਬਦਲਾਅ ਨਹੀਂ ਕੀਤਾ। | |
 | Sorry, I didn't catch that. Say yes or no, or press 1 for yes and 2 for no. | ਮਾਫ਼ ਕਰਨਾ, ਮੈਨੂੰ ਠੀਕ ਤਰ੍ਹਾਂ ਸਮਝ ਨਹੀਂ ਆਇਆ। ਹਾਂ ਜਾਂ ਨਹੀਂ ਬੋਲੋ, ਜਾਂ ਹਾਂ ਲਈ 1 ਅਤੇ ਨਹੀਂ ਲਈ 2 ਦਬਾਓ। | |
 | Let me read that back in full first, then please tell me. | ਪਹਿਲਾਂ ਮੈਂ ਪੂਰੀ ਗੱਲ ਦੁਹਰਾ ਦਿੰਦੀ ਹਾਂ, ਫਿਰ ਤੁਸੀਂ ਦੱਸੋ। | |
-| Sorry, the bank system didn't complete this, so nothing has changed. I can try again or connect you to a colleague. | ਮਾਫ਼ ਕਰਨਾ, bank system ਨੇ ਇਹ ਪੂਰਾ ਨਹੀਂ ਕੀਤਾ, ਇਸ ਲਈ ਕੁਝ ਨਹੀਂ ਬਦਲਿਆ। ਮੈਂ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰ ਸਕਦੀ ਹਾਂ, ਜਾਂ ਤੁਹਾਨੂੰ ਸਾਡੇ ਇੱਕ ਸਾਥੀ ਨਾਲ ਜੋੜ ਸਕਦੀ ਹਾਂ। | |
+| Sorry, the bank system didn't complete this, so nothing has changed. I can try again or connect you to our team. | ਮਾਫ਼ ਕਰਨਾ, bank system ਨੇ ਇਹ ਪੂਰਾ ਨਹੀਂ ਕੀਤਾ, ਇਸ ਲਈ ਕੁਝ ਨਹੀਂ ਬਦਲਿਆ। ਮੈਂ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰ ਸਕਦੀ ਹਾਂ, ਜਾਂ ਤੁਹਾਨੂੰ ਸਾਡੀ team ਨਾਲ ਜੋੜ ਸਕਦੀ ਹਾਂ। | |
 | Sorry, I couldn't connect you to the team just now. Your request is noted, so please call again in a little while. Thank you for calling AU Small Finance Bank. Have a good day! | ਮਾਫ਼ ਕਰਨਾ, ਮੈਂ ਹੁਣੇ ਤੁਹਾਨੂੰ team ਨਾਲ ਨਹੀਂ ਜੋੜ ਸਕੀ। ਤੁਹਾਡੀ ਗੱਲ ਨੋਟ ਕਰ ਲਈ ਗਈ ਹੈ, ਕਿਰਪਾ ਕਰਕੇ ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਫਿਰ call ਕਰੋ। AU Small Finance Bank ਨੂੰ call ਕਰਨ ਲਈ ਧੰਨਵਾਦ। ਤੁਹਾਡਾ ਦਿਨ ਸ਼ੁਭ ਰਹੇ! | |
-| This is a call from the demo page, so I can't move it to a colleague's phone. Your request and a summary of this call are now with our team. Thank you for calling AU Small Finance Bank. Have a good day! | ਇਹ demo page ਦੀ call ਹੈ, ਇਸ ਲਈ ਮੈਂ ਇਸਨੂੰ ਕਿਸੇ ਸਾਥੀ ਦੇ phone 'ਤੇ ਨਹੀਂ ਭੇਜ ਸਕਦੀ। ਤੁਹਾਡੀ ਗੱਲ ਅਤੇ ਇਸ call ਦਾ ਸਾਰ ਸਾਡੀ team ਕੋਲ ਪਹੁੰਚ ਗਿਆ ਹੈ। AU Small Finance Bank ਨੂੰ call ਕਰਨ ਲਈ ਧੰਨਵਾਦ। ਤੁਹਾਡਾ ਦਿਨ ਸ਼ੁਭ ਰਹੇ! | |
+| This is a call from the demo page, so I can't move it to our team's phone. Your request and a summary of this call are now with them. Thank you for calling AU Small Finance Bank. Have a good day! | ਇਹ demo page ਦੀ call ਹੈ, ਇਸ ਲਈ ਮੈਂ ਇਸਨੂੰ ਸਾਡੀ team ਦੇ phone 'ਤੇ ਨਹੀਂ ਭੇਜ ਸਕਦੀ। ਤੁਹਾਡੀ ਗੱਲ ਅਤੇ ਇਸ call ਦਾ ਸਾਰ ਸਾਡੀ team ਕੋਲ ਪਹੁੰਚ ਗਿਆ ਹੈ। AU Small Finance Bank ਨੂੰ call ਕਰਨ ਲਈ ਧੰਨਵਾਦ। ਤੁਹਾਡਾ ਦਿਨ ਸ਼ੁਭ ਰਹੇ! | |
 | Thank you for calling AU Small Finance Bank. Before you go, please rate this call from 1 to 5 on your keypad; 5 is the best. Have a good day! | AU Small Finance Bank ਨੂੰ call ਕਰਨ ਲਈ ਧੰਨਵਾਦ। ਜਾਣ ਤੋਂ ਪਹਿਲਾਂ, ਕਿਰਪਾ ਕਰਕੇ keypad 'ਤੇ 1 ਤੋਂ 5 ਵਿੱਚੋਂ ਇੱਕ ਅੰਕ ਦਬਾ ਕੇ ਇਸ call ਨੂੰ rating ਦਿਓ; 5 ਸਭ ਤੋਂ ਵਧੀਆ ਹੈ। ਤੁਹਾਡਾ ਦਿਨ ਸ਼ੁਭ ਰਹੇ! | |
 | Thank you Asha, you're verified. | ਧੰਨਵਾਦ Asha ਜੀ, ਤੁਹਾਡੀ ਪਛਾਣ ਹੋ ਗਈ ਹੈ। | |
 | I'm connecting you to our cards and fraud team. They'll have the details, so you won't need to repeat yourself. | ਮੈਂ ਤੁਹਾਨੂੰ ਸਾਡੀ cards and fraud team ਨਾਲ ਜੋੜ ਰਹੀ ਹਾਂ। ਉਨ੍ਹਾਂ ਨੂੰ ਤੁਹਾਡੀ ਗੱਲ ਪਹਿਲਾਂ ਤੋਂ ਪਤਾ ਹੋਵੇਗੀ, ਤੁਹਾਨੂੰ ਦੁਹਰਾਉਣਾ ਨਹੀਂ ਪਵੇਗਾ। | |
@@ -107,13 +107,13 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | Are you still there? I'm listening. | ਕੀ ਤੁਸੀਂ line 'ਤੇ ਹੋ? ਮੈਂ ਸੁਣ ਰਹੀ ਹਾਂ। | |
 | Please type the digits on your keypad, then press hash. | ਕਿਰਪਾ ਕਰਕੇ ਅੰਕ keypad 'ਤੇ ਪਾਓ, ਫਿਰ hash ਦਬਾਓ। | |
 | Please say yes or no now, or press 1 for yes and 2 for no. | ਹੁਣ ਹਾਂ ਜਾਂ ਨਹੀਂ ਬੋਲੋ, ਜਾਂ ਹਾਂ ਲਈ 1 ਅਤੇ ਨਹੀਂ ਲਈ 2 ਦਬਾਓ। | |
-| Sorry, I couldn't get that answer just now. You can ask me again, or I can connect you to a colleague. | ਮਾਫ਼ ਕਰਨਾ, ਮੈਂ ਹੁਣੇ ਇਸ ਦਾ ਜਵਾਬ ਨਹੀਂ ਦੇ ਸਕੀ। ਤੁਸੀਂ ਦੁਬਾਰਾ ਪੁੱਛ ਸਕਦੇ ਹੋ, ਜਾਂ ਮੈਂ ਤੁਹਾਨੂੰ ਸਾਡੇ ਇੱਕ ਸਾਥੀ ਨਾਲ ਜੋੜ ਸਕਦੀ ਹਾਂ। | |
+| Sorry, I couldn't get that answer just now. You can ask me again, or I can connect you to our team. | ਮਾਫ਼ ਕਰਨਾ, ਮੈਂ ਹੁਣੇ ਇਸ ਦਾ ਜਵਾਬ ਨਹੀਂ ਦੇ ਸਕੀ। ਤੁਸੀਂ ਦੁਬਾਰਾ ਪੁੱਛ ਸਕਦੇ ਹੋ, ਜਾਂ ਮੈਂ ਤੁਹਾਨੂੰ ਸਾਡੀ team ਨਾਲ ਜੋੜ ਸਕਦੀ ਹਾਂ। | |
 | Thank you for your rating. Have a good day! | Rating ਦੇਣ ਲਈ ਧੰਨਵਾਦ। ਤੁਹਾਡਾ ਦਿਨ ਸ਼ੁਭ ਰਹੇ! | |
 | I can't hear anything, so I'll end this call now. Please call again any time. Have a good day! | ਮੈਨੂੰ ਤੁਹਾਡੀ ਆਵਾਜ਼ ਨਹੀਂ ਆ ਰਹੀ, ਇਸ ਲਈ ਮੈਂ ਇਹ call ਹੁਣ ਖਤਮ ਕਰ ਰਹੀ ਹਾਂ। ਤੁਸੀਂ ਕਦੇ ਵੀ ਫਿਰ call ਕਰ ਸਕਦੇ ਹੋ। ਤੁਹਾਡਾ ਦਿਨ ਸ਼ੁਭ ਰਹੇ! | |
 | Sorry, that didn't reach me. Please type it once more. | ਮਾਫ਼ ਕਰਨਾ, ਉਹ ਮੈਨੂੰ ਨਹੀਂ ਮਿਲਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਇੱਕ ਵਾਰ ਫਿਰ type ਕਰੋ। | |
 | I'm sorry, this line has a technical problem, so I have to end the call. Please call again in a few minutes. | ਮਾਫ਼ ਕਰਨਾ, ਇਸ line 'ਤੇ technical ਸਮੱਸਿਆ ਆ ਗਈ ਹੈ, ਇਸ ਲਈ ਮੈਨੂੰ ਇਹ call ਖਤਮ ਕਰਨੀ ਪਵੇਗੀ। ਕਿਰਪਾ ਕਰਕੇ ਕੁਝ ਮਿੰਟ ਬਾਅਦ ਫਿਰ call ਕਰੋ। | |
 | Sorry, I couldn't hear that properly. Could you say it once more? | ਮਾਫ਼ ਕਰਨਾ, ਆਵਾਜ਼ ਠੀਕ ਤਰ੍ਹਾਂ ਨਹੀਂ ਆਈ। ਇੱਕ ਵਾਰ ਫਿਰ ਦੱਸੋਗੇ? | |
-| Let me check that for you once more. | ਮੈਂ ਇਹ ਇੱਕ ਵਾਰ ਫਿਰ ਦੇਖਦੀ ਹਾਂ। | |
+| One moment, let me check that. | ਜੀ, ਇੱਕ ਮਿੰਟ, ਮੈਂ ਇਹ ਦੇਖਦੀ ਹਾਂ। | |
 
 ## Tamil
 
@@ -122,8 +122,8 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | For your security, a quick check. Please enter your date of birth on the keypad as 8 digits, day, month, year, then press hash. Or enter the last 4 digits of your debit card. | உங்கள் பாதுகாப்புக்காக ஒரு சிறிய சரிபார்ப்பு. உங்கள் பிறந்த தேதியை நாள், மாதம், வருடம் என்ற வரிசையில் 8 எண்களாக keypad-ல் அழுத்தி, பிறகு hash அழுத்துங்கள். அல்லது உங்கள் debit card-ன் கடைசி 4 எண்களை அழுத்துங்கள். | |
 | Those details didn't match. Please try once more. | அந்த விவரங்கள் பொருந்தவில்லை. தயவுசெய்து இன்னொரு முறை முயற்சி செய்யுங்கள். | |
 | I didn't get all the digits. Please enter the 8 digits of your date of birth, or the last 4 of your debit card, once more, then press hash. | எல்லா எண்களும் கிடைக்கவில்லை. உங்கள் பிறந்த தேதியின் 8 எண்களை, அல்லது debit card-ன் கடைசி 4 எண்களை, மீண்டும் அழுத்தி, பிறகு hash அழுத்துங்கள். | |
-| I'm not able to verify you right now. I can connect you to a colleague. | இப்போது உங்கள் அடையாளத்தை என்னால் சரிபார்க்க முடியவில்லை. உங்களை எங்கள் சக ஊழியருடன் இணைக்க முடியும். | |
-| For personal details, please call from your registered mobile number. I can still help with product questions, or connect you to a colleague. | உங்கள் தனிப்பட்ட விவரங்களுக்கு, உங்கள் registered mobile number-லிருந்து call செய்யுங்கள். Products பற்றிய கேள்விகளுக்கு நான் இப்போதும் உதவ முடியும், அல்லது உங்களை எங்கள் சக ஊழியருடன் இணைக்க முடியும். | |
+| I'm not able to verify you right now. I can connect you to our team. | இப்போது உங்கள் அடையாளத்தை என்னால் சரிபார்க்க முடியவில்லை. உங்களை எங்கள் team-உடன் இணைக்க முடியும். | |
+| For personal details, please call from your registered mobile number. I can still help with product questions, or connect you to our team. | உங்கள் தனிப்பட்ட விவரங்களுக்கு, உங்கள் registered mobile number-லிருந்து call செய்யுங்கள். Products பற்றிய கேள்விகளுக்கு நான் இப்போதும் உதவ முடியும், அல்லது உங்களை எங்கள் team-உடன் இணைக்க முடியும். | |
 | I've sent a one-time code to your registered mobile. Please type it on the keypad; don't say it aloud. | உங்கள் registered mobile-க்கு ஒரு one-time code அனுப்பப்பட்டுள்ளது. அதை keypad-ல் அழுத்துங்கள்; வாயால் சொல்ல வேண்டாம். | |
 | I didn't get all 6 digits of the code. Please type it once more. | Code-ன் 6 எண்களும் முழுமையாகக் கிடைக்கவில்லை. தயவுசெய்து அதை மீண்டும் keypad-ல் அழுத்துங்கள். | |
 | Thank you, that code is correct. | நன்றி, code சரியாக உள்ளது. | |
@@ -132,9 +132,9 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | Okay, I haven't made any change. | சரி, நான் எந்த மாற்றமும் செய்யவில்லை. | |
 | Sorry, I didn't catch that. Say yes or no, or press 1 for yes and 2 for no. | மன்னிக்கவும், எனக்குச் சரியாகப் புரியவில்லை. ஆமாம் அல்லது வேண்டாம் என்று சொல்லுங்கள், அல்லது ஆமாம் என்றால் 1, வேண்டாம் என்றால் 2 அழுத்துங்கள். | |
 | Let me read that back in full first, then please tell me. | முதலில் முழு விவரத்தையும் மீண்டும் சொல்கிறேன், பிறகு நீங்கள் சொல்லுங்கள். | |
-| Sorry, the bank system didn't complete this, so nothing has changed. I can try again or connect you to a colleague. | மன்னிக்கவும், bank system இதை முடிக்கவில்லை, அதனால் எதுவும் மாறவில்லை. நான் மீண்டும் முயற்சி செய்யலாம், அல்லது உங்களை எங்கள் சக ஊழியருடன் இணைக்கலாம். | |
+| Sorry, the bank system didn't complete this, so nothing has changed. I can try again or connect you to our team. | மன்னிக்கவும், bank system இதை முடிக்கவில்லை, அதனால் எதுவும் மாறவில்லை. நான் மீண்டும் முயற்சி செய்யலாம், அல்லது உங்களை எங்கள் team-உடன் இணைக்கலாம். | |
 | Sorry, I couldn't connect you to the team just now. Your request is noted, so please call again in a little while. Thank you for calling AU Small Finance Bank. Have a good day! | மன்னிக்கவும், இப்போது உங்களை team-உடன் இணைக்க முடியவில்லை. உங்கள் கோரிக்கை பதிவு செய்யப்பட்டுள்ளது, சிறிது நேரம் கழித்து மீண்டும் call செய்யுங்கள். AU Small Finance Bank-ஐ அழைத்ததற்கு நன்றி. இந்த நாள் உங்களுக்கு இனிய நாளாக அமையட்டும்! | |
-| This is a call from the demo page, so I can't move it to a colleague's phone. Your request and a summary of this call are now with our team. Thank you for calling AU Small Finance Bank. Have a good day! | இது demo page-லிருந்து வந்த call, அதனால் இதை எங்கள் சக ஊழியரின் phone-க்கு மாற்ற முடியாது. உங்கள் கோரிக்கையும் இந்த call-ன் சுருக்கமும் எங்கள் team-க்குச் சென்றுவிட்டன. AU Small Finance Bank-ஐ அழைத்ததற்கு நன்றி. இந்த நாள் உங்களுக்கு இனிய நாளாக அமையட்டும்! | |
+| This is a call from the demo page, so I can't move it to our team's phone. Your request and a summary of this call are now with them. Thank you for calling AU Small Finance Bank. Have a good day! | இது demo page-லிருந்து வந்த call, அதனால் இதை எங்கள் team-இன் phone-க்கு மாற்ற முடியாது. உங்கள் கோரிக்கையும் இந்த call-ன் சுருக்கமும் எங்கள் team-க்குச் சென்றுவிட்டன. AU Small Finance Bank-ஐ அழைத்ததற்கு நன்றி. இந்த நாள் உங்களுக்கு இனிய நாளாக அமையட்டும்! | |
 | Thank you for calling AU Small Finance Bank. Before you go, please rate this call from 1 to 5 on your keypad; 5 is the best. Have a good day! | AU Small Finance Bank-ஐ அழைத்ததற்கு நன்றி. போவதற்கு முன், keypad-ல் 1 முதல் 5 வரை ஒரு எண்ணை அழுத்தி இந்த call-க்கு rating கொடுங்கள்; 5 தான் மிகச் சிறந்தது. இந்த நாள் உங்களுக்கு இனிய நாளாக அமையட்டும்! | |
 | Thank you Asha, you're verified. | நன்றி Asha, உங்கள் அடையாளம் சரிபார்க்கப்பட்டது. | |
 | I'm connecting you to our cards and fraud team. They'll have the details, so you won't need to repeat yourself. | உங்களை எங்கள் cards and fraud team-உடன் இணைக்கிறேன். உங்கள் விவரங்கள் அவர்களிடம் இருக்கும், நீங்கள் மீண்டும் சொல்ல வேண்டியதில்லை. | |
@@ -163,13 +163,13 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | Are you still there? I'm listening. | நீங்கள் line-ல் இருக்கிறீர்களா? நான் கேட்டுக்கொண்டிருக்கிறேன். | |
 | Please type the digits on your keypad, then press hash. | எண்களை keypad-ல் அழுத்தி, பிறகு hash அழுத்துங்கள். | |
 | Please say yes or no now, or press 1 for yes and 2 for no. | இப்போது ஆமாம் அல்லது வேண்டாம் என்று சொல்லுங்கள், அல்லது ஆமாம் என்றால் 1, வேண்டாம் என்றால் 2 அழுத்துங்கள். | |
-| Sorry, I couldn't get that answer just now. You can ask me again, or I can connect you to a colleague. | மன்னிக்கவும், இப்போது அந்தப் பதிலைப் பெற முடியவில்லை. நீங்கள் மீண்டும் கேட்கலாம், அல்லது உங்களை எங்கள் சக ஊழியருடன் இணைக்கலாம். | |
+| Sorry, I couldn't get that answer just now. You can ask me again, or I can connect you to our team. | மன்னிக்கவும், இப்போது அந்தப் பதிலைப் பெற முடியவில்லை. நீங்கள் மீண்டும் கேட்கலாம், அல்லது உங்களை எங்கள் team-உடன் இணைக்கலாம். | |
 | Thank you for your rating. Have a good day! | உங்கள் rating-க்கு நன்றி. இந்த நாள் உங்களுக்கு இனிய நாளாக அமையட்டும்! | |
 | I can't hear anything, so I'll end this call now. Please call again any time. Have a good day! | எனக்கு எதுவும் கேட்கவில்லை, அதனால் இந்த call-ஐ இப்போது முடிக்கிறேன். நீங்கள் எப்போது வேண்டுமானாலும் மீண்டும் call செய்யலாம். இந்த நாள் உங்களுக்கு இனிய நாளாக அமையட்டும்! | |
 | Sorry, that didn't reach me. Please type it once more. | மன்னிக்கவும், அது எனக்கு வந்து சேரவில்லை. தயவுசெய்து இன்னொரு முறை type செய்யுங்கள். | |
 | I'm sorry, this line has a technical problem, so I have to end the call. Please call again in a few minutes. | மன்னிக்கவும், இந்த line-ல் ஒரு technical பிரச்சனை உள்ளது, அதனால் இந்த call-ஐ முடிக்க வேண்டியுள்ளது. சில நிமிடங்களுக்குப் பிறகு மீண்டும் call செய்யுங்கள். | |
 | Sorry, I couldn't hear that properly. Could you say it once more? | மன்னிக்கவும், சரியாகக் கேட்கவில்லை. இன்னொரு முறை சொல்ல முடியுமா? | |
-| Let me check that for you once more. | இதை இன்னொரு முறை சரிபார்க்கிறேன். | |
+| One moment, let me check that. | ஒரு நிமிடம், இதை சரிபார்க்கிறேன். | |
 
 ## Telugu
 
@@ -178,8 +178,8 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | For your security, a quick check. Please enter your date of birth on the keypad as 8 digits, day, month, year, then press hash. Or enter the last 4 digits of your debit card. | మీ భద్రత కోసం ఒక చిన్న తనిఖీ. దయచేసి మీ పుట్టిన తేదీని keypad మీద 8 అంకెల్లో, రోజు, నెల, సంవత్సరం నొక్కి, తర్వాత hash నొక్కండి. లేదా మీ debit card చివరి 4 అంకెలు నొక్కండి. | |
 | Those details didn't match. Please try once more. | ఆ వివరాలు సరిపోలలేదు. దయచేసి మరోసారి ప్రయత్నించండి. | |
 | I didn't get all the digits. Please enter the 8 digits of your date of birth, or the last 4 of your debit card, once more, then press hash. | అన్ని అంకెలు అందలేదు. దయచేసి మీ పుట్టిన తేదీలోని 8 అంకెలను, లేదా మీ debit card లోని చివరి 4 అంకెలను, మరోసారి నొక్కి, తర్వాత hash నొక్కండి. | |
-| I'm not able to verify you right now. I can connect you to a colleague. | ప్రస్తుతం మీ గుర్తింపును నిర్ధారించలేకపోతున్నాను. మిమ్మల్ని మా సహోద్యోగితో కలపగలను. | |
-| For personal details, please call from your registered mobile number. I can still help with product questions, or connect you to a colleague. | మీ వ్యక్తిగత వివరాల కోసం, దయచేసి మీ registered mobile number నుండి call చేయండి. Products గురించిన ప్రశ్నలకు నేను ఇప్పుడు కూడా సహాయం చేయగలను, లేదా మిమ్మల్ని మా సహోద్యోగితో కలపగలను. | |
+| I'm not able to verify you right now. I can connect you to our team. | ప్రస్తుతం మీ గుర్తింపును నిర్ధారించలేకపోతున్నాను. మిమ్మల్ని మా team తో కలపగలను. | |
+| For personal details, please call from your registered mobile number. I can still help with product questions, or connect you to our team. | మీ వ్యక్తిగత వివరాల కోసం, దయచేసి మీ registered mobile number నుండి call చేయండి. Products గురించిన ప్రశ్నలకు నేను ఇప్పుడు కూడా సహాయం చేయగలను, లేదా మిమ్మల్ని మా team తో కలపగలను. | |
 | I've sent a one-time code to your registered mobile. Please type it on the keypad; don't say it aloud. | మీ registered mobile కి ఒక one-time code పంపాము. దాన్ని keypad మీద నొక్కండి; నోటితో చెప్పకండి. | |
 | I didn't get all 6 digits of the code. Please type it once more. | Code లోని 6 అంకెలు పూర్తిగా అందలేదు. దయచేసి దాన్ని మళ్ళీ keypad మీద నొక్కండి. | |
 | Thank you, that code is correct. | ధన్యవాదాలు, code సరైనదే. | |
@@ -188,9 +188,9 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | Okay, I haven't made any change. | సరే, నేను ఏ మార్పూ చేయలేదు. | |
 | Sorry, I didn't catch that. Say yes or no, or press 1 for yes and 2 for no. | క్షమించండి, నాకు సరిగ్గా అర్థం కాలేదు. అవును లేదా వద్దు అని చెప్పండి, లేదా అవును అయితే 1, వద్దు అయితే 2 నొక్కండి. | |
 | Let me read that back in full first, then please tell me. | ముందుగా పూర్తి వివరాలు మళ్ళీ చెబుతాను, తర్వాత మీరు చెప్పండి. | |
-| Sorry, the bank system didn't complete this, so nothing has changed. I can try again or connect you to a colleague. | క్షమించండి, bank system దీన్ని పూర్తి చేయలేదు, అందుకే ఏమీ మారలేదు. నేను మళ్ళీ ప్రయత్నించగలను, లేదా మిమ్మల్ని మా సహోద్యోగితో కలపగలను. | |
+| Sorry, the bank system didn't complete this, so nothing has changed. I can try again or connect you to our team. | క్షమించండి, bank system దీన్ని పూర్తి చేయలేదు, అందుకే ఏమీ మారలేదు. నేను మళ్ళీ ప్రయత్నించగలను, లేదా మిమ్మల్ని మా team తో కలపగలను. | |
 | Sorry, I couldn't connect you to the team just now. Your request is noted, so please call again in a little while. Thank you for calling AU Small Finance Bank. Have a good day! | క్షమించండి, ఇప్పుడు మిమ్మల్ని team తో కలపలేకపోయాను. మీ అభ్యర్థన నమోదు అయ్యింది, దయచేసి కొద్దిసేపటి తర్వాత మళ్ళీ call చేయండి. AU Small Finance Bank కి call చేసినందుకు ధన్యవాదాలు. మీ రోజు శుభంగా గడవాలి! | |
-| This is a call from the demo page, so I can't move it to a colleague's phone. Your request and a summary of this call are now with our team. Thank you for calling AU Small Finance Bank. Have a good day! | ఇది demo page నుండి వచ్చిన call, అందుకే దీన్ని మా సహోద్యోగి phone కి పంపలేను. మీ అభ్యర్థన, ఈ call సారాంశం మా team కి చేరాయి. AU Small Finance Bank కి call చేసినందుకు ధన్యవాదాలు. మీ రోజు శుభంగా గడవాలి! | |
+| This is a call from the demo page, so I can't move it to our team's phone. Your request and a summary of this call are now with them. Thank you for calling AU Small Finance Bank. Have a good day! | ఇది demo page నుండి వచ్చిన call, అందుకే దీన్ని మా team phone కి పంపలేను. మీ అభ్యర్థన, ఈ call సారాంశం మా team కి చేరాయి. AU Small Finance Bank కి call చేసినందుకు ధన్యవాదాలు. మీ రోజు శుభంగా గడవాలి! | |
 | Thank you for calling AU Small Finance Bank. Before you go, please rate this call from 1 to 5 on your keypad; 5 is the best. Have a good day! | AU Small Finance Bank కి call చేసినందుకు ధన్యవాదాలు. వెళ్ళే ముందు, దయచేసి keypad మీద 1 నుండి 5 వరకు ఒక అంకె నొక్కి ఈ call కి rating ఇవ్వండి; 5 అంటే చాలా బాగుంది. మీ రోజు శుభంగా గడవాలి! | |
 | Thank you Asha, you're verified. | ధన్యవాదాలు Asha గారు, మీ గుర్తింపు నిర్ధారణ అయ్యింది. | |
 | I'm connecting you to our cards and fraud team. They'll have the details, so you won't need to repeat yourself. | మిమ్మల్ని మా cards and fraud team తో కలుపుతున్నాను. మీ వివరాలు వారి దగ్గర ఉంటాయి, మీరు మళ్ళీ చెప్పాల్సిన అవసరం లేదు. | |
@@ -219,13 +219,13 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | Are you still there? I'm listening. | మీరు line లో ఉన్నారా? నేను వింటున్నాను. | |
 | Please type the digits on your keypad, then press hash. | దయచేసి అంకెలు keypad మీద నొక్కి, తర్వాత hash నొక్కండి. | |
 | Please say yes or no now, or press 1 for yes and 2 for no. | ఇప్పుడు అవును లేదా వద్దు అని చెప్పండి, లేదా అవును అయితే 1, వద్దు అయితే 2 నొక్కండి. | |
-| Sorry, I couldn't get that answer just now. You can ask me again, or I can connect you to a colleague. | క్షమించండి, ఇప్పుడు ఆ సమాధానం చెప్పలేకపోయాను. మీరు మళ్ళీ అడగవచ్చు, లేదా మిమ్మల్ని మా సహోద్యోగితో కలపగలను. | |
+| Sorry, I couldn't get that answer just now. You can ask me again, or I can connect you to our team. | క్షమించండి, ఇప్పుడు ఆ సమాధానం చెప్పలేకపోయాను. మీరు మళ్ళీ అడగవచ్చు, లేదా మిమ్మల్ని మా team తో కలపగలను. | |
 | Thank you for your rating. Have a good day! | Rating ఇచ్చినందుకు ధన్యవాదాలు. మీ రోజు శుభంగా గడవాలి! | |
 | I can't hear anything, so I'll end this call now. Please call again any time. Have a good day! | నాకు ఏమీ వినిపించడం లేదు, అందుకే ఈ call ని ఇప్పుడు ముగిస్తున్నాను. మీరు ఎప్పుడైనా మళ్ళీ call చేయవచ్చు. మీ రోజు శుభంగా గడవాలి! | |
 | Sorry, that didn't reach me. Please type it once more. | క్షమించండి, అది నాకు అందలేదు. దయచేసి మరోసారి type చేయండి. | |
 | I'm sorry, this line has a technical problem, so I have to end the call. Please call again in a few minutes. | క్షమించండి, ఈ line లో ఒక technical సమస్య వచ్చింది, అందుకే ఈ call ని ముగించాల్సి వస్తోంది. దయచేసి కొన్ని నిమిషాల తర్వాత మళ్ళీ call చేయండి. | |
 | Sorry, I couldn't hear that properly. Could you say it once more? | క్షమించండి, సరిగ్గా వినిపించలేదు. మరోసారి చెప్పగలరా? | |
-| Let me check that for you once more. | దీన్ని మరోసారి చూస్తాను. | |
+| One moment, let me check that. | ఒక్క క్షణం, దీన్ని చూస్తాను. | |
 
 ## Bengali
 
@@ -234,8 +234,8 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | For your security, a quick check. Please enter your date of birth on the keypad as 8 digits, day, month, year, then press hash. Or enter the last 4 digits of your debit card. | আপনার সুরক্ষার জন্য একটা ছোট্ট যাচাই। দয়া করে keypad-এ আপনার জন্মতারিখ দিন, মাস, বছর, এই ক্রমে 8 সংখ্যায় টিপুন, তারপর hash টিপুন। অথবা আপনার debit card-এর শেষ 4 সংখ্যা টিপুন। | |
 | Those details didn't match. Please try once more. | তথ্যগুলো মেলেনি। দয়া করে আরেকবার চেষ্টা করুন। | |
 | I didn't get all the digits. Please enter the 8 digits of your date of birth, or the last 4 of your debit card, once more, then press hash. | সব সংখ্যা পাওয়া যায়নি। দয়া করে জন্মতারিখের 8 সংখ্যা, অথবা debit card-এর শেষ 4 সংখ্যা, আবার টিপুন, তারপর hash টিপুন। | |
-| I'm not able to verify you right now. I can connect you to a colleague. | এই মুহূর্তে আমি আপনার পরিচয় যাচাই করতে পারছি না। আমি আপনাকে আমাদের একজন সহকর্মীর সঙ্গে যুক্ত করতে পারি। | |
-| For personal details, please call from your registered mobile number. I can still help with product questions, or connect you to a colleague. | ব্যক্তিগত তথ্যের জন্য দয়া করে আপনার registered mobile number থেকে call করুন। Products নিয়ে প্রশ্ন থাকলে আমি এখনও সাহায্য করতে পারি, অথবা আপনাকে আমাদের একজন সহকর্মীর সঙ্গে যুক্ত করতে পারি। | |
+| I'm not able to verify you right now. I can connect you to our team. | এই মুহূর্তে আমি আপনার পরিচয় যাচাই করতে পারছি না। আমি আপনাকে আমাদের team-এর সঙ্গে যুক্ত করতে পারি। | |
+| For personal details, please call from your registered mobile number. I can still help with product questions, or connect you to our team. | ব্যক্তিগত তথ্যের জন্য দয়া করে আপনার registered mobile number থেকে call করুন। Products নিয়ে প্রশ্ন থাকলে আমি এখনও সাহায্য করতে পারি, অথবা আপনাকে আমাদের team-এর সঙ্গে যুক্ত করতে পারি। | |
 | I've sent a one-time code to your registered mobile. Please type it on the keypad; don't say it aloud. | আপনার registered mobile-এ একটা one-time code পাঠানো হয়েছে। সেটা keypad-এ টিপুন, মুখে বলবেন না। | |
 | I didn't get all 6 digits of the code. Please type it once more. | Code-এর পুরো 6 সংখ্যা পাওয়া যায়নি। দয়া করে আবার keypad-এ টিপুন। | |
 | Thank you, that code is correct. | ধন্যবাদ, code ঠিক আছে। | |
@@ -244,9 +244,9 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | Okay, I haven't made any change. | ঠিক আছে, আমি কোনো পরিবর্তন করিনি। | |
 | Sorry, I didn't catch that. Say yes or no, or press 1 for yes and 2 for no. | মাফ করবেন, আমি ঠিক বুঝতে পারিনি। হ্যাঁ বা না বলুন, অথবা হ্যাঁ হলে 1 আর না হলে 2 টিপুন। | |
 | Let me read that back in full first, then please tell me. | আগে আমি পুরোটা আরেকবার বলে দিই, তারপর আপনি বলুন। | |
-| Sorry, the bank system didn't complete this, so nothing has changed. I can try again or connect you to a colleague. | মাফ করবেন, bank system এটা শেষ করেনি, তাই কিছুই বদলায়নি। আমি আবার চেষ্টা করতে পারি, অথবা আপনাকে আমাদের একজন সহকর্মীর সঙ্গে যুক্ত করতে পারি। | |
+| Sorry, the bank system didn't complete this, so nothing has changed. I can try again or connect you to our team. | মাফ করবেন, bank system এটা শেষ করেনি, তাই কিছুই বদলায়নি। আমি আবার চেষ্টা করতে পারি, অথবা আপনাকে আমাদের team-এর সঙ্গে যুক্ত করতে পারি। | |
 | Sorry, I couldn't connect you to the team just now. Your request is noted, so please call again in a little while. Thank you for calling AU Small Finance Bank. Have a good day! | মাফ করবেন, এই মুহূর্তে আপনাকে team-এর সঙ্গে যুক্ত করতে পারলাম না। আপনার অনুরোধ লিখে রাখা হয়েছে, দয়া করে একটু পরে আবার call করুন। AU Small Finance Bank-এ call করার জন্য ধন্যবাদ। আপনার দিন শুভ হোক! | |
-| This is a call from the demo page, so I can't move it to a colleague's phone. Your request and a summary of this call are now with our team. Thank you for calling AU Small Finance Bank. Have a good day! | এটা demo page-এর call, তাই আমি এটা কোনো সহকর্মীর phone-এ পাঠাতে পারছি না। আপনার অনুরোধ আর এই call-এর সারাংশ আমাদের team-এর কাছে পৌঁছে গেছে। AU Small Finance Bank-এ call করার জন্য ধন্যবাদ। আপনার দিন শুভ হোক! | |
+| This is a call from the demo page, so I can't move it to our team's phone. Your request and a summary of this call are now with them. Thank you for calling AU Small Finance Bank. Have a good day! | এটা demo page-এর call, তাই আমি এটা আমাদের team-এর phone-এ পাঠাতে পারছি না। আপনার অনুরোধ আর এই call-এর সারাংশ আমাদের team-এর কাছে পৌঁছে গেছে। AU Small Finance Bank-এ call করার জন্য ধন্যবাদ। আপনার দিন শুভ হোক! | |
 | Thank you for calling AU Small Finance Bank. Before you go, please rate this call from 1 to 5 on your keypad; 5 is the best. Have a good day! | AU Small Finance Bank-এ call করার জন্য ধন্যবাদ। যাওয়ার আগে, দয়া করে keypad-এ 1 থেকে 5-এর মধ্যে একটা সংখ্যা টিপে এই call-এর rating দিন; 5 সবচেয়ে ভালো। আপনার দিন শুভ হোক! | |
 | Thank you Asha, you're verified. | ধন্যবাদ Asha, আপনার পরিচয় যাচাই হয়ে গেছে। | |
 | I'm connecting you to our cards and fraud team. They'll have the details, so you won't need to repeat yourself. | আমি আপনাকে আমাদের cards and fraud team-এর সঙ্গে যুক্ত করছি। আপনার কথা ওঁদের আগে থেকেই জানা থাকবে, আপনাকে আবার বলতে হবে না। | |
@@ -275,13 +275,13 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | Are you still there? I'm listening. | আপনি কি line-এ আছেন? আমি শুনছি। | |
 | Please type the digits on your keypad, then press hash. | দয়া করে সংখ্যাগুলো keypad-এ টিপুন, তারপর hash টিপুন। | |
 | Please say yes or no now, or press 1 for yes and 2 for no. | এখন হ্যাঁ বা না বলুন, অথবা হ্যাঁ হলে 1 আর না হলে 2 টিপুন। | |
-| Sorry, I couldn't get that answer just now. You can ask me again, or I can connect you to a colleague. | মাফ করবেন, এই মুহূর্তে উত্তরটা দিতে পারলাম না। আপনি আবার জিজ্ঞাসা করতে পারেন, অথবা আমি আপনাকে আমাদের একজন সহকর্মীর সঙ্গে যুক্ত করতে পারি। | |
+| Sorry, I couldn't get that answer just now. You can ask me again, or I can connect you to our team. | মাফ করবেন, এই মুহূর্তে উত্তরটা দিতে পারলাম না। আপনি আবার জিজ্ঞাসা করতে পারেন, অথবা আমি আপনাকে আমাদের team-এর সঙ্গে যুক্ত করতে পারি। | |
 | Thank you for your rating. Have a good day! | Rating দেওয়ার জন্য ধন্যবাদ। আপনার দিন শুভ হোক! | |
 | I can't hear anything, so I'll end this call now. Please call again any time. Have a good day! | আমি কিছু শুনতে পাচ্ছি না, তাই এই call এখন শেষ করছি। আপনি যেকোনো সময় আবার call করতে পারেন। আপনার দিন শুভ হোক! | |
 | Sorry, that didn't reach me. Please type it once more. | মাফ করবেন, ওটা আমার কাছে পৌঁছায়নি। দয়া করে আরেকবার type করুন। | |
 | I'm sorry, this line has a technical problem, so I have to end the call. Please call again in a few minutes. | মাফ করবেন, এই line-এ একটা technical সমস্যা হয়েছে, তাই আমাকে call-টা শেষ করতে হচ্ছে। দয়া করে কয়েক মিনিট পরে আবার call করুন। | |
 | Sorry, I couldn't hear that properly. Could you say it once more? | মাফ করবেন, ঠিকমতো শুনতে পাইনি। আরেকবার বলবেন? | |
-| Let me check that for you once more. | আমি এটা আরেকবার দেখে নিচ্ছি। | |
+| One moment, let me check that. | এক মুহূর্ত, আমি এটা দেখে নিচ্ছি। | |
 
 ## Gujarati
 
@@ -290,8 +290,8 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | For your security, a quick check. Please enter your date of birth on the keypad as 8 digits, day, month, year, then press hash. Or enter the last 4 digits of your debit card. | તમારી સુરક્ષા માટે એક નાનકડી ચકાસણી. કૃપા કરીને તમારી જન્મ તારીખ keypad પર 8 અંકમાં નાખો, દિવસ, મહિનો, વર્ષ, પછી hash દબાવો. અથવા તમારા debit card ના છેલ્લા 4 અંક નાખો. | |
 | Those details didn't match. Please try once more. | આ વિગતો મેળ ખાતી નથી. કૃપા કરીને ફરી એક વાર પ્રયત્ન કરો. | |
 | I didn't get all the digits. Please enter the 8 digits of your date of birth, or the last 4 of your debit card, once more, then press hash. | બધા અંક મળ્યા નથી. કૃપા કરીને જન્મ તારીખના 8 અંક, અથવા debit card ના છેલ્લા 4 અંક, ફરીથી નાખો અને પછી hash દબાવો. | |
-| I'm not able to verify you right now. I can connect you to a colleague. | હું અત્યારે તમારી ઓળખ કરી શકતી નથી. હું તમને અમારા સહકર્મી સાથે જોડી શકું છું. | |
-| For personal details, please call from your registered mobile number. I can still help with product questions, or connect you to a colleague. | અંગત માહિતી માટે કૃપા કરીને તમારા registered mobile number પરથી call કરો. Products વિશેના સવાલોમાં હું અત્યારે પણ મદદ કરી શકું છું, અથવા તમને અમારા સહકર્મી સાથે જોડી શકું છું. | |
+| I'm not able to verify you right now. I can connect you to our team. | હું અત્યારે તમારી ઓળખ કરી શકતી નથી. હું તમને અમારી team સાથે જોડી શકું છું. | |
+| For personal details, please call from your registered mobile number. I can still help with product questions, or connect you to our team. | અંગત માહિતી માટે કૃપા કરીને તમારા registered mobile number પરથી call કરો. Products વિશેના સવાલોમાં હું અત્યારે પણ મદદ કરી શકું છું, અથવા તમને અમારી team સાથે જોડી શકું છું. | |
 | I've sent a one-time code to your registered mobile. Please type it on the keypad; don't say it aloud. | તમારા registered mobile પર એક one-time code મોકલ્યો છે. એને keypad પર નાખો, બોલીને ન કહો. | |
 | I didn't get all 6 digits of the code. Please type it once more. | Code ના પૂરા 6 અંક મળ્યા નથી. કૃપા કરીને ફરીથી keypad પર નાખો. | |
 | Thank you, that code is correct. | આભાર, code સાચો છે. | |
@@ -300,9 +300,9 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | Okay, I haven't made any change. | ઠીક છે, મેં કોઈ ફેરફાર કર્યો નથી. | |
 | Sorry, I didn't catch that. Say yes or no, or press 1 for yes and 2 for no. | માફ કરશો, મને બરાબર સમજાયું નહીં. હા કે ના બોલો, અથવા હા માટે 1 અને ના માટે 2 દબાવો. | |
 | Let me read that back in full first, then please tell me. | પહેલાં હું આખી વાત ફરીથી કહી દઉં, પછી તમે કહો. | |
-| Sorry, the bank system didn't complete this, so nothing has changed. I can try again or connect you to a colleague. | માફ કરશો, bank system એ આ પૂરું કર્યું નથી, એટલે કંઈ બદલાયું નથી. હું ફરી પ્રયત્ન કરી શકું છું, અથવા તમને અમારા સહકર્મી સાથે જોડી શકું છું. | |
+| Sorry, the bank system didn't complete this, so nothing has changed. I can try again or connect you to our team. | માફ કરશો, bank system એ આ પૂરું કર્યું નથી, એટલે કંઈ બદલાયું નથી. હું ફરી પ્રયત્ન કરી શકું છું, અથવા તમને અમારી team સાથે જોડી શકું છું. | |
 | Sorry, I couldn't connect you to the team just now. Your request is noted, so please call again in a little while. Thank you for calling AU Small Finance Bank. Have a good day! | માફ કરશો, હું અત્યારે તમને team સાથે જોડી શકી નથી. તમારી વાત નોંધી લીધી છે, કૃપા કરીને થોડી વાર પછી ફરી call કરો. AU Small Finance Bank ને call કરવા બદલ આભાર. તમારો દિવસ શુભ રહે! | |
-| This is a call from the demo page, so I can't move it to a colleague's phone. Your request and a summary of this call are now with our team. Thank you for calling AU Small Finance Bank. Have a good day! | આ demo page નો call છે, એટલે હું એને કોઈ સહકર્મીના phone પર મોકલી શકતી નથી. તમારી વાત અને આ call નો સારાંશ અમારી team પાસે પહોંચી ગયા છે. AU Small Finance Bank ને call કરવા બદલ આભાર. તમારો દિવસ શુભ રહે! | |
+| This is a call from the demo page, so I can't move it to our team's phone. Your request and a summary of this call are now with them. Thank you for calling AU Small Finance Bank. Have a good day! | આ demo page નો call છે, એટલે હું એને અમારી team ના phone પર મોકલી શકતી નથી. તમારી વાત અને આ call નો સારાંશ અમારી team પાસે પહોંચી ગયા છે. AU Small Finance Bank ને call કરવા બદલ આભાર. તમારો દિવસ શુભ રહે! | |
 | Thank you for calling AU Small Finance Bank. Before you go, please rate this call from 1 to 5 on your keypad; 5 is the best. Have a good day! | AU Small Finance Bank ને call કરવા બદલ આભાર. જતાં પહેલાં, કૃપા કરીને keypad પર 1 થી 5 વચ્ચેનો એક અંક દબાવીને આ call ને rating આપો; 5 સૌથી સારું છે. તમારો દિવસ શુભ રહે! | |
 | Thank you Asha, you're verified. | આભાર Asha, તમારી ઓળખ થઈ ગઈ છે. | |
 | I'm connecting you to our cards and fraud team. They'll have the details, so you won't need to repeat yourself. | હું તમને અમારી cards and fraud team સાથે જોડી રહી છું. તમારી વાત એમને પહેલેથી ખબર હશે, તમારે ફરી કહેવું નહીં પડે. | |
@@ -331,13 +331,13 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | Are you still there? I'm listening. | તમે line પર છો? હું સાંભળી રહી છું. | |
 | Please type the digits on your keypad, then press hash. | કૃપા કરીને અંક keypad પર નાખો, પછી hash દબાવો. | |
 | Please say yes or no now, or press 1 for yes and 2 for no. | હવે હા કે ના બોલો, અથવા હા માટે 1 અને ના માટે 2 દબાવો. | |
-| Sorry, I couldn't get that answer just now. You can ask me again, or I can connect you to a colleague. | માફ કરશો, હું અત્યારે એ જણાવી શકી નથી. તમે ફરી પૂછી શકો છો, અથવા હું તમને અમારા સહકર્મી સાથે જોડી શકું છું. | |
+| Sorry, I couldn't get that answer just now. You can ask me again, or I can connect you to our team. | માફ કરશો, હું અત્યારે એ જણાવી શકી નથી. તમે ફરી પૂછી શકો છો, અથવા હું તમને અમારી team સાથે જોડી શકું છું. | |
 | Thank you for your rating. Have a good day! | Rating આપવા બદલ આભાર. તમારો દિવસ શુભ રહે! | |
 | I can't hear anything, so I'll end this call now. Please call again any time. Have a good day! | મને કંઈ સંભળાતું નથી, એટલે હું આ call હવે પૂરો કરું છું. તમે ગમે ત્યારે ફરી call કરી શકો છો. તમારો દિવસ શુભ રહે! | |
 | Sorry, that didn't reach me. Please type it once more. | માફ કરશો, એ મને મળ્યું નહીં. કૃપા કરીને ફરી એક વાર type કરો. | |
 | I'm sorry, this line has a technical problem, so I have to end the call. Please call again in a few minutes. | માફ કરશો, આ line પર technical સમસ્યા આવી છે, એટલે મારે આ call પૂરો કરવો પડશે. કૃપા કરીને થોડી મિનિટ પછી ફરી call કરો. | |
 | Sorry, I couldn't hear that properly. Could you say it once more? | માફ કરશો, અવાજ બરાબર આવ્યો નહીં. ફરી એક વાર કહેશો? | |
-| Let me check that for you once more. | હું આ ફરી એક વાર જોઈ લઉં. | |
+| One moment, let me check that. | એક ક્ષણ, હું આ જોઈ લઉં. | |
 
 ## Kannada
 
@@ -346,8 +346,8 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | For your security, a quick check. Please enter your date of birth on the keypad as 8 digits, day, month, year, then press hash. Or enter the last 4 digits of your debit card. | ನಿಮ್ಮ ಸುರಕ್ಷತೆಗಾಗಿ ಒಂದು ಚಿಕ್ಕ ಪರಿಶೀಲನೆ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಹುಟ್ಟಿದ ದಿನಾಂಕವನ್ನು ದಿನ, ತಿಂಗಳು, ವರ್ಷ ಎಂಬ ಕ್ರಮದಲ್ಲಿ 8 ಅಂಕೆಗಳಾಗಿ keypad ನಲ್ಲಿ ಒತ್ತಿ, ನಂತರ hash ಒತ್ತಿ. ಅಥವಾ ನಿಮ್ಮ debit card ನ ಕೊನೆಯ 4 ಅಂಕೆಗಳನ್ನು ಒತ್ತಿ. | |
 | Those details didn't match. Please try once more. | ಆ ವಿವರಗಳು ಹೊಂದಿಕೆಯಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಇನ್ನೊಮ್ಮೆ ಪ್ರಯತ್ನಿಸಿ. | |
 | I didn't get all the digits. Please enter the 8 digits of your date of birth, or the last 4 of your debit card, once more, then press hash. | ಎಲ್ಲಾ ಅಂಕೆಗಳು ಸಿಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಹುಟ್ಟಿದ ದಿನಾಂಕದ 8 ಅಂಕೆಗಳನ್ನು, ಅಥವಾ debit card ನ ಕೊನೆಯ 4 ಅಂಕೆಗಳನ್ನು, ಮತ್ತೆ ಒತ್ತಿ, ನಂತರ hash ಒತ್ತಿ. | |
-| I'm not able to verify you right now. I can connect you to a colleague. | ಈಗ ನಿಮ್ಮ ಗುರುತನ್ನು ಪರಿಶೀಲಿಸಲು ಆಗುತ್ತಿಲ್ಲ. ನಾನು ನಿಮ್ಮನ್ನು ನಮ್ಮ ಸಹೋದ್ಯೋಗಿಯ ಜೊತೆ ಸಂಪರ್ಕಿಸಬಹುದು. | |
-| For personal details, please call from your registered mobile number. I can still help with product questions, or connect you to a colleague. | ವೈಯಕ್ತಿಕ ವಿವರಗಳಿಗಾಗಿ, ದಯವಿಟ್ಟು ನಿಮ್ಮ registered mobile number ನಿಂದ call ಮಾಡಿ. Products ಬಗ್ಗೆ ಇರುವ ಪ್ರಶ್ನೆಗಳಿಗೆ ನಾನು ಈಗಲೂ ಸಹಾಯ ಮಾಡಬಹುದು, ಅಥವಾ ನಿಮ್ಮನ್ನು ನಮ್ಮ ಸಹೋದ್ಯೋಗಿಯ ಜೊತೆ ಸಂಪರ್ಕಿಸಬಹುದು. | |
+| I'm not able to verify you right now. I can connect you to our team. | ಈಗ ನಿಮ್ಮ ಗುರುತನ್ನು ಪರಿಶೀಲಿಸಲು ಆಗುತ್ತಿಲ್ಲ. ನಾನು ನಿಮ್ಮನ್ನು ನಮ್ಮ team ಜೊತೆ ಸಂಪರ್ಕಿಸಬಹುದು. | |
+| For personal details, please call from your registered mobile number. I can still help with product questions, or connect you to our team. | ವೈಯಕ್ತಿಕ ವಿವರಗಳಿಗಾಗಿ, ದಯವಿಟ್ಟು ನಿಮ್ಮ registered mobile number ನಿಂದ call ಮಾಡಿ. Products ಬಗ್ಗೆ ಇರುವ ಪ್ರಶ್ನೆಗಳಿಗೆ ನಾನು ಈಗಲೂ ಸಹಾಯ ಮಾಡಬಹುದು, ಅಥವಾ ನಿಮ್ಮನ್ನು ನಮ್ಮ team ಜೊತೆ ಸಂಪರ್ಕಿಸಬಹುದು. | |
 | I've sent a one-time code to your registered mobile. Please type it on the keypad; don't say it aloud. | ನಿಮ್ಮ registered mobile ಗೆ ಒಂದು one-time code ಕಳುಹಿಸಲಾಗಿದೆ. ಅದನ್ನು keypad ನಲ್ಲಿ ಒತ್ತಿ; ಬಾಯಲ್ಲಿ ಹೇಳಬೇಡಿ. | |
 | I didn't get all 6 digits of the code. Please type it once more. | Code ನ 6 ಅಂಕೆಗಳು ಪೂರ್ತಿಯಾಗಿ ಸಿಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಅದನ್ನು ಮತ್ತೆ keypad ನಲ್ಲಿ ಒತ್ತಿ. | |
 | Thank you, that code is correct. | ಧನ್ಯವಾದಗಳು, code ಸರಿಯಾಗಿದೆ. | |
@@ -356,9 +356,9 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | Okay, I haven't made any change. | ಸರಿ, ನಾನು ಯಾವುದೇ ಬದಲಾವಣೆ ಮಾಡಿಲ್ಲ. | |
 | Sorry, I didn't catch that. Say yes or no, or press 1 for yes and 2 for no. | ಕ್ಷಮಿಸಿ, ನನಗೆ ಸರಿಯಾಗಿ ಅರ್ಥವಾಗಲಿಲ್ಲ. ಹೌದು ಅಥವಾ ಬೇಡ ಎಂದು ಹೇಳಿ, ಅಥವಾ ಹೌದು ಎಂದರೆ 1, ಬೇಡ ಎಂದರೆ 2 ಒತ್ತಿ. | |
 | Let me read that back in full first, then please tell me. | ಮೊದಲು ಪೂರ್ತಿ ವಿವರವನ್ನು ಮತ್ತೆ ಹೇಳುತ್ತೇನೆ, ನಂತರ ನೀವು ಹೇಳಿ. | |
-| Sorry, the bank system didn't complete this, so nothing has changed. I can try again or connect you to a colleague. | ಕ್ಷಮಿಸಿ, bank system ಇದನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಏನೂ ಬದಲಾಗಿಲ್ಲ. ನಾನು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬಹುದು, ಅಥವಾ ನಿಮ್ಮನ್ನು ನಮ್ಮ ಸಹೋದ್ಯೋಗಿಯ ಜೊತೆ ಸಂಪರ್ಕಿಸಬಹುದು. | |
+| Sorry, the bank system didn't complete this, so nothing has changed. I can try again or connect you to our team. | ಕ್ಷಮಿಸಿ, bank system ಇದನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಏನೂ ಬದಲಾಗಿಲ್ಲ. ನಾನು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬಹುದು, ಅಥವಾ ನಿಮ್ಮನ್ನು ನಮ್ಮ team ಜೊತೆ ಸಂಪರ್ಕಿಸಬಹುದು. | |
 | Sorry, I couldn't connect you to the team just now. Your request is noted, so please call again in a little while. Thank you for calling AU Small Finance Bank. Have a good day! | ಕ್ಷಮಿಸಿ, ಈಗ ನಿಮ್ಮನ್ನು team ಜೊತೆ ಸಂಪರ್ಕಿಸಲು ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ವಿನಂತಿ ದಾಖಲಾಗಿದೆ, ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ call ಮಾಡಿ. AU Small Finance Bank ಗೆ call ಮಾಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮ ದಿನ ಶುಭವಾಗಿರಲಿ! | |
-| This is a call from the demo page, so I can't move it to a colleague's phone. Your request and a summary of this call are now with our team. Thank you for calling AU Small Finance Bank. Have a good day! | ಇದು demo page ನಿಂದ ಬಂದ call, ಆದ್ದರಿಂದ ಇದನ್ನು ನಮ್ಮ ಸಹೋದ್ಯೋಗಿಯ phone ಗೆ ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ವಿನಂತಿ ಮತ್ತು ಈ call ನ ಸಾರಾಂಶ ನಮ್ಮ team ಗೆ ತಲುಪಿವೆ. AU Small Finance Bank ಗೆ call ಮಾಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮ ದಿನ ಶುಭವಾಗಿರಲಿ! | |
+| This is a call from the demo page, so I can't move it to our team's phone. Your request and a summary of this call are now with them. Thank you for calling AU Small Finance Bank. Have a good day! | ಇದು demo page ನಿಂದ ಬಂದ call, ಆದ್ದರಿಂದ ಇದನ್ನು ನಮ್ಮ team phone ಗೆ ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ವಿನಂತಿ ಮತ್ತು ಈ call ನ ಸಾರಾಂಶ ನಮ್ಮ team ಗೆ ತಲುಪಿವೆ. AU Small Finance Bank ಗೆ call ಮಾಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮ ದಿನ ಶುಭವಾಗಿರಲಿ! | |
 | Thank you for calling AU Small Finance Bank. Before you go, please rate this call from 1 to 5 on your keypad; 5 is the best. Have a good day! | AU Small Finance Bank ಗೆ call ಮಾಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ಹೋಗುವ ಮೊದಲು, ದಯವಿಟ್ಟು keypad ನಲ್ಲಿ 1 ರಿಂದ 5 ರವರೆಗೆ ಒಂದು ಅಂಕೆ ಒತ್ತಿ ಈ call ಗೆ rating ಕೊಡಿ; 5 ಅಂದರೆ ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ. ನಿಮ್ಮ ದಿನ ಶುಭವಾಗಿರಲಿ! | |
 | Thank you Asha, you're verified. | ಧನ್ಯವಾದಗಳು Asha, ನಿಮ್ಮ ಗುರುತು ದೃಢಪಟ್ಟಿದೆ. | |
 | I'm connecting you to our cards and fraud team. They'll have the details, so you won't need to repeat yourself. | ನಿಮ್ಮನ್ನು ನಮ್ಮ cards and fraud team ಜೊತೆ ಸಂಪರ್ಕಿಸುತ್ತಿದ್ದೇನೆ. ನಿಮ್ಮ ವಿವರಗಳು ಅವರ ಬಳಿ ಇರುತ್ತವೆ, ನೀವು ಮತ್ತೆ ಹೇಳಬೇಕಾಗಿಲ್ಲ. | |
@@ -387,10 +387,10 @@ Mark a sentence if it is wrong, impolite, or something nobody would say, and wri
 | Are you still there? I'm listening. | ನೀವು line ನಲ್ಲಿ ಇದ್ದೀರಾ? ನಾನು ಕೇಳುತ್ತಿದ್ದೇನೆ. | |
 | Please type the digits on your keypad, then press hash. | ದಯವಿಟ್ಟು ಅಂಕೆಗಳನ್ನು keypad ನಲ್ಲಿ ಒತ್ತಿ, ನಂತರ hash ಒತ್ತಿ. | |
 | Please say yes or no now, or press 1 for yes and 2 for no. | ಈಗ ಹೌದು ಅಥವಾ ಬೇಡ ಎಂದು ಹೇಳಿ, ಅಥವಾ ಹೌದು ಎಂದರೆ 1, ಬೇಡ ಎಂದರೆ 2 ಒತ್ತಿ. | |
-| Sorry, I couldn't get that answer just now. You can ask me again, or I can connect you to a colleague. | ಕ್ಷಮಿಸಿ, ಈಗ ಆ ಉತ್ತರ ಹೇಳಲು ಆಗಲಿಲ್ಲ. ನೀವು ಮತ್ತೆ ಕೇಳಬಹುದು, ಅಥವಾ ನಿಮ್ಮನ್ನು ನಮ್ಮ ಸಹೋದ್ಯೋಗಿಯ ಜೊತೆ ಸಂಪರ್ಕಿಸಬಹುದು. | |
+| Sorry, I couldn't get that answer just now. You can ask me again, or I can connect you to our team. | ಕ್ಷಮಿಸಿ, ಈಗ ಆ ಉತ್ತರ ಹೇಳಲು ಆಗಲಿಲ್ಲ. ನೀವು ಮತ್ತೆ ಕೇಳಬಹುದು, ಅಥವಾ ನಿಮ್ಮನ್ನು ನಮ್ಮ team ಜೊತೆ ಸಂಪರ್ಕಿಸಬಹುದು. | |
 | Thank you for your rating. Have a good day! | Rating ಕೊಟ್ಟಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮ ದಿನ ಶುಭವಾಗಿರಲಿ! | |
 | I can't hear anything, so I'll end this call now. Please call again any time. Have a good day! | ನನಗೆ ಏನೂ ಕೇಳಿಸುತ್ತಿಲ್ಲ, ಆದ್ದರಿಂದ ಈ call ಅನ್ನು ಈಗ ಮುಗಿಸುತ್ತೇನೆ. ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ಮತ್ತೆ call ಮಾಡಬಹುದು. ನಿಮ್ಮ ದಿನ ಶುಭವಾಗಿರಲಿ! | |
 | Sorry, that didn't reach me. Please type it once more. | ಕ್ಷಮಿಸಿ, ಅದು ನನಗೆ ತಲುಪಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಇನ್ನೊಮ್ಮೆ type ಮಾಡಿ. | |
 | I'm sorry, this line has a technical problem, so I have to end the call. Please call again in a few minutes. | ಕ್ಷಮಿಸಿ, ಈ line ನಲ್ಲಿ technical ಸಮಸ್ಯೆ ಇದೆ, ಆದ್ದರಿಂದ ಈ call ಅನ್ನು ಮುಗಿಸಬೇಕಾಗಿದೆ. ದಯವಿಟ್ಟು ಕೆಲವು ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ call ಮಾಡಿ. | |
 | Sorry, I couldn't hear that properly. Could you say it once more? | ಕ್ಷಮಿಸಿ, ಸರಿಯಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ಇನ್ನೊಮ್ಮೆ ಹೇಳುತ್ತೀರಾ? | |
-| Let me check that for you once more. | ಇದನ್ನು ಇನ್ನೊಮ್ಮೆ ನೋಡುತ್ತೇನೆ. | |
+| One moment, let me check that. | ಒಂದು ಕ್ಷಣ, ಇದನ್ನು ನೋಡುತ್ತೇನೆ. | |
