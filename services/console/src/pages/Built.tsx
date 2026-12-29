@@ -147,8 +147,8 @@ export function Built() {
               list of the hardest names, and put known mistakes right before the AI reads them.
             </p>
             <p>
-              On the same {names.of} recorded questions, {names.before} names came through before and {names.after} do now. The
-              corrections were written from these recordings and the voice is clear and synthetic, so real calls will do worse.
+              On the same recorded questions, {names.before} names came through before and {names.after} do now. The corrections were
+              written from these recordings and the voice is clear and synthetic, so real calls will do worse.
             </p>
           </div>
         </section>
