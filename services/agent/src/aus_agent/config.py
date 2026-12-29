@@ -36,6 +36,7 @@ class AgentSettings(BaseSettings):
 
     # Speech
     sarvam_api_key: SecretStr = SecretStr("")
+    sarvam_api_key_backup: SecretStr = SecretStr("")  # used when the first is refused
     sarvam_stt_model: str = "saaras:v4"
     sarvam_tts_model: str = "bulbul:v4-flash"
     sarvam_voice: str = "simran_enhi_banking_expressive"  # female: server text uses feminine forms

@@ -24,6 +24,7 @@ from loguru import logger
 from aus_agent.language import PREVIEW, ReplyLanguage, is_preview
 from aus_agent.native_lines import native_line
 from aus_agent.safety.numbers import ascii_digits
+from aus_agent.speech_keys import SpeechKeys, post_with, speech_keys
 
 if TYPE_CHECKING:
     from aus_agent.config import AgentSettings
@@ -78,8 +79,10 @@ class Translator:
         model: str = DEFAULT_MODEL,
         timeout: float = 2.5,
         client: httpx.AsyncClient | None = None,
+        keys: SpeechKeys | None = None,
     ) -> None:
         self.api_key, self.model, self.timeout = api_key, model, timeout
+        self._keys = keys or SpeechKeys(api_key)
         self._client = client
         self._owns_client = client is None
         self._cache: dict[tuple[ReplyLanguage, str], str] = {}
@@ -131,10 +134,15 @@ class Translator:
             "target_language_code": lang.value,
             "model": self.model,
         }
-        headers = {"API-Subscription-Key": self.api_key}
         if self._client is None:  # one connection per call: no TLS handshake per sentence
             self._client = httpx.AsyncClient(timeout=self.timeout)
-        resp = await self._client.post(SARVAM_TRANSLATE_URL, json=body, headers=headers)
+        client = self._client
+        resp = await post_with(
+            self._keys,
+            lambda key: client.post(
+                SARVAM_TRANSLATE_URL, json=body, headers={"API-Subscription-Key": key}
+            ),
+        )
         resp.raise_for_status()
         return resp.json().get("translated_text", "")
 
@@ -146,5 +154,7 @@ class Translator:
 
 def translator_for(settings: "AgentSettings") -> Translator:
     return Translator(
-        settings.sarvam_api_key.get_secret_value(), model=settings.sarvam_translate_model
+        settings.sarvam_api_key.get_secret_value(),
+        model=settings.sarvam_translate_model,
+        keys=speech_keys(settings),
     )

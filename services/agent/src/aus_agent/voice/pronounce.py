@@ -7,6 +7,7 @@ Sarvam pronunciation dictionary (SARVAM_TTS_DICT_ID) replaces this when one is c
 """
 
 import re
+from dataclasses import dataclass
 
 SPELLED = ("AU", "EMI", "ATM", "UPI", "KYC", "FD", "NEFT", "IMPS", "RTGS", "OTP", "CVV", "SMS")
 # Card names the voice says wrongly. "Altura" was heard as "Altitude", "Altude" or "Altio" in every
@@ -21,7 +22,9 @@ _ENDING = re.compile(
 )
 _PER_YEAR = re.compile(r"\bp\.\s?a\.?(?=\W|$)", re.I)
 _PLUS = re.compile(r"(?<=[A-Za-z])\+(?!\w)")  # Zenith+
-_EITHER = re.compile(r"(?<=[A-Za-z\u0900-\u0963])/(?=[A-Za-z\u0900-\u0963])")  # family/group
+_EITHER = re.compile(
+    r"(?<=[A-Za-z\u0900-\u0963\u0980-\u0d7f])/(?=[A-Za-z\u0900-\u0963\u0980-\u0d7f])"
+)  # family/group
 _HINDI = re.compile(r"[\u0905-\u0939]")
 # Most short forms (NRE, NRO, NRI, FCNR, BSBDA, GST, POS, IFSC, TDS and others) the voice spells
 # out by itself: 30 were spoken in Hindi and English and written down again on 29 Dec 2026. "PIN"
@@ -57,7 +60,51 @@ _ALWAYS_OPEN = re.compile(r"\b24 ?[x×*/] ?7\b", re.I)
 _RATE = re.compile(r"(?<![\d.,₹])(\d+)\.(\d+)%")
 _PAISE = re.compile(r"₹(\d[\d,]*)\.(\d\d?)(?![\d%]|\s?(?:crore|lakh|करोड़|लाख|कोटी))")
 _AND_A_HALF = re.compile(r"₹([12])\.50?\s?(crore|lakh|करोड़|लाख)(?:\s+(?:रुपये|रुपए|rupees))?")
-_MARATHI = re.compile(r"आहे|आणि|साठी|तुम्ह|तुमच")
+_MARATHI = re.compile(r"आहे|आणि|साठी|तुम्ह|तुमच|किंवा|नाही|शकते|माझ|करा(?![\u0900-\u0963])|मध्ये")
+
+
+@dataclass(frozen=True)
+class Joins:
+    """The small words we put in when a sign is said aloud."""
+
+    to: str
+    and_: str
+    or_: str
+    then: str
+    always: str
+    paise: str
+
+
+_ENGLISH = Joins("to", "and", "or", "then", "24 hours, 7 days a week", "paise")
+_HINDI_JOINS = Joins("से", "और", "या", "फिर", "24 घंटे, सातों दिन", "पैसे")
+_MARATHI_JOINS = Joins("ते", "आणि", "किंवा", "मग", "24 तास, सातही दिवस", "पैसे")
+# By script. Until 29 Dec 2026 these five got the English words, and Marathi the Hindi ones.
+# Written by us, not checked by native speakers.
+_BY_SCRIPT = (
+    (re.compile("[\u0a00-\u0a7f]"), Joins("ਤੋਂ", "ਅਤੇ", "ਜਾਂ", "ਫਿਰ", "24 ਘੰਟੇ, ਸੱਤੇ ਦਿਨ", "ਪੈਸੇ")),
+    (
+        re.compile("[\u0b80-\u0bff]"),
+        Joins("முதல்", "மற்றும்", "அல்லது", "பிறகு", "24 மணி நேரமும், ஏழு நாட்களும்", "பைசா"),
+    ),
+    (
+        re.compile("[\u0c00-\u0c7f]"),
+        Joins("నుంచి", "మరియు", "లేదా", "తర్వాత", "24 గంటలూ, ఏడు రోజులూ", "పైసలు"),
+    ),
+    (re.compile("[\u0980-\u09ff]"), Joins("থেকে", "আর", "বা", "তারপর", "24 ঘণ্টা, সাত দিনই", "পয়সা")),
+    (re.compile("[\u0a80-\u0aff]"), Joins("થી", "અને", "અથવા", "પછી", "24 કલાક, સાતેય દિવસ", "પૈસા")),
+    (re.compile("[\u0c80-\u0cff]"), Joins("ರಿಂದ", "ಮತ್ತು", "ಅಥವಾ", "ನಂತರ", "24 ಗಂಟೆ, ಏಳೂ ದಿನ", "ಪೈಸೆ")),
+)
+
+
+def _joins(text: str) -> Joins:
+    for script, words in _BY_SCRIPT:
+        if script.search(text):
+            return words
+    if not _HINDI.search(text):
+        return _ENGLISH
+    return _MARATHI_JOINS if _MARATHI.search(text) else _HINDI_JOINS
+
+
 _NAME = re.compile(rf"(?<![A-Za-z0-9])({'|'.join(SOUNDS_LIKE)})(?![A-Za-z0-9])", re.I)
 _ACRONYM = re.compile(rf"(?<![A-Za-z0-9])({'|'.join(SPELLED)})(?![A-Za-z0-9])")
 
@@ -106,7 +153,7 @@ def _mail(m: re.Match[str]) -> str:
 
 
 def _rates_and_amounts(text: str, hindi: bool) -> str:
-    marathi = bool(_MARATHI.search(text))
+    marathi, join = bool(_MARATHI.search(text)), _joins(text)
 
     def rate(m: re.Match[str]) -> str:
         after = m[2].rstrip("0")
@@ -116,11 +163,10 @@ def _rates_and_amounts(text: str, hindi: bool) -> str:
 
     def paise(m: re.Match[str]) -> str:
         rupees, coins = m[1], int(m[2].ljust(2, "0"))
-        said = f"{coins} {'पैसे' if hindi else 'paise'}"
+        said = f"{coins} {join.paise}"
         if not coins:
             return f"₹{rupees}"
-        joined = "आणि" if marathi else "और" if hindi else "and"
-        return said if rupees == "0" else f"₹{rupees} {joined} {said}"
+        return said if rupees == "0" else f"₹{rupees} {join.and_} {said}"
 
     def half(m: re.Match[str]) -> str:
         unit = {"crore": "करोड़", "lakh": "लाख"}.get(m[2], m[2])
@@ -133,14 +179,15 @@ def _rates_and_amounts(text: str, hindi: bool) -> str:
 
 def _for_the_ear(text: str, hindi: bool) -> str:
     """Signs and numbers that are written for the eye (scan of 9,393 replies, 29 Dec 2026)."""
+    join = _joins(text)
     text = _REFERENCE.sub(lambda m: "A U C, " + ", ".join(" ".join(g) for g in m.groups()), text)
     text = _PHONE.sub(_one_by_one, _MAIL.sub(_mail, text))
     text = _CODE.sub(lambda m: f"{m[1]} " + " ".join(m[2]), text)
     text = _ZERO_FIRST.sub(lambda m: " ".join(m.group()), text)
-    text = _ALWAYS_OPEN.sub("24 घंटे, सातों दिन" if hindi else "24 hours, 7 days a week", text)
-    text = _RANGE.sub(r"\1 से \2" if hindi else r"\1 to \2", text)
-    text = re.sub(r"\s+>\s+", ", फिर " if hindi else ", then ", text)
-    text = re.sub(r"\s&\s", " और " if hindi else " and ", text)
+    text = _ALWAYS_OPEN.sub(join.always, text)
+    text = _RANGE.sub(rf"\1 {join.to} \2", text)
+    text = re.sub(r"\s+>\s+", f", {join.then} ", text)
+    text = re.sub(r"\s&\s", f" {join.and_} ", text)
     text = re.sub(r"₹(?=\d+(?:\.\d+)?%)|\*\*|[•`]", "", text)
     text = re.sub(r"\bNxt\b", "Next", re.sub(r"\bRs\.? ?(?=\d)", "₹", text))
     return _rates_and_amounts(text, hindi)
@@ -152,7 +199,7 @@ def as_spoken(text: str) -> str:
     text = _PIN.sub("pin", _money(_ENDING.sub(lambda m: " ".join(m.group()), text), hindi))
     text = _PLURAL.sub(lambda m: m[1] if hindi else " ".join(m[1]) + "'s", text)
     text = _PLUS.sub(" Plus", _PER_YEAR.sub("per year", text))
-    return _EITHER.sub(" या " if hindi else " or ", text)
+    return _EITHER.sub(f" {_joins(text).or_} ", text)
 
 
 async def spell_acronyms_transform(text: str, text_type: str) -> str:

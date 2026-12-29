@@ -55,7 +55,8 @@ _SENTENCE_END = re.compile(r"[.!?।]\s")
 # "Final rate and terms depend on your profile": true once, and tiresome after every rate.
 _OFFERS_THE_TEAM = re.compile(r"\bconnect\b|जोड़|\bteam\b|\bdesk\b", re.I)
 _PROFILE_LINE = re.compile(
-    r"(?:^|(?<=\S)\s*[;,—]\s*(?:और |and |but )?)\s*(?:the )?(?:final|अंतिम|rate|terms)\b"
+    r"(?:^|(?<=\S)\s*[;,—]\s*(?:और |and |but )?)\s*(?:the )?(?:(?:final|अंतिम|rate|terms)\b"
+    r"|(?:ਅੰਤਿਮ|இறுதி|అంతిమ|চূড়ান্ত|અંતિમ|ಅಂತಿಮ)(?=\s))"
     r"(?![^.।?;]*(?:eligib|approv|पात्र))[^.।?;\d]*(?:profile|प्रोफ़ाइल|प्रोफाइल)[^.।?;\d]*(?=[.।]?\s*$)",
     re.I,
 )

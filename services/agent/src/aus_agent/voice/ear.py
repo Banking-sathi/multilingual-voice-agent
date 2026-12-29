@@ -50,6 +50,7 @@ from aus_agent.language import (
     is_preview,
     speech_code,
 )
+from aus_agent.speech_keys import SpeechKeys, post_with, speech_keys
 
 if TYPE_CHECKING:
     from aus_agent.voice.call import VoiceCall
@@ -79,8 +80,14 @@ class Heard:
 class SpeechCheck:
     """One-shot speech-to-text that also names the language."""
 
-    def __init__(self, api_key: str, model: str, client: httpx.AsyncClient | None = None) -> None:
-        self.api_key, self.model = api_key, model
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        client: httpx.AsyncClient | None = None,
+        keys: SpeechKeys | None = None,
+    ) -> None:
+        self.model, self._keys = model, keys or SpeechKeys(api_key)
         self._client = client or httpx.AsyncClient(
             timeout=2.0, limits=httpx.Limits(keepalive_expiry=120)
         )
@@ -100,11 +107,14 @@ class SpeechCheck:
             sound.setframerate(sample_rate)
             sound.writeframes(audio)
         try:
-            resp = await self._client.post(
-                SARVAM_STT_URL,
-                headers={"api-subscription-key": self.api_key},
-                files={"file": ("line.wav", buffer.getvalue(), "audio/wav")},
-                data={"model": self.model, "mode": "codemix", "language_code": "unknown"},
+            resp = await post_with(
+                self._keys,
+                lambda key: self._client.post(
+                    SARVAM_STT_URL,
+                    headers={"api-subscription-key": key},
+                    files={"file": ("line.wav", buffer.getvalue(), "audio/wav")},
+                    data={"model": self.model, "mode": "codemix", "language_code": "unknown"},
+                ),
             )
             resp.raise_for_status()
             body = resp.json()
@@ -138,7 +148,8 @@ class LanguageEar(FrameProcessor):
         key = call.settings.sarvam_api_key.get_secret_value()
         self._check = check
         if check is None and key and call.settings.language_detection:
-            self._check = SpeechCheck(key, call.settings.sarvam_stt_model)
+            keys = speech_keys(call.settings)
+            self._check = SpeechCheck(key, call.settings.sarvam_stt_model, keys=keys)
         self._recent = bytearray()
         self._speaking: _Utterance | None = None
         self._spoken: _Utterance | None = None  # ended; its transcript is on the way

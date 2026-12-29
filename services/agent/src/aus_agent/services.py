@@ -18,6 +18,7 @@ from aus_agent.brain.llm import GEMINI_OPENAI_BASE
 from aus_agent.brain.prompt import system_prompt
 from aus_agent.config import AgentSettings, LLMProvider
 from aus_agent.language import ReplyLanguage, speech_code, voice_code
+from aus_agent.speech_keys import TwoKeySTT, TwoKeyTTS, speech_keys
 from aus_agent.voice.pronounce import spell_acronyms_transform
 
 PHONE_SAMPLE_RATE = 8000
@@ -109,8 +110,9 @@ def make_stt(
     sample_rate: int = PHONE_SAMPLE_RATE,
     lang: ReplyLanguage = ReplyLanguage.HINGLISH,
 ) -> SarvamRealtimeSTTService:
-    return SarvamRealtimeSTTService(
-        api_key=_key(s.sarvam_api_key, "SARVAM_API_KEY"),
+    _key(s.sarvam_api_key, "SARVAM_API_KEY")
+    return TwoKeySTT(
+        speech_keys(s),
         endpointing="vad",
         sample_rate=sample_rate,
         keyterms=KEYTERMS,
@@ -131,8 +133,9 @@ def make_tts(
     sample_rate: int = PHONE_SAMPLE_RATE,
     lang: ReplyLanguage = ReplyLanguage.HINGLISH,
 ) -> SarvamTTSService:
-    return SarvamTTSService(
-        api_key=_key(s.sarvam_api_key, "SARVAM_API_KEY"),
+    _key(s.sarvam_api_key, "SARVAM_API_KEY")
+    return TwoKeyTTS(
+        speech_keys(s),
         sample_rate=sample_rate,  # default is 24000 and ignores the pipeline rate
         # Spell acronyms for the voice only, unless a Sarvam pronunciation dictionary does it.
         text_transforms=None if s.sarvam_tts_dict_id else [("*", spell_acronyms_transform)],
