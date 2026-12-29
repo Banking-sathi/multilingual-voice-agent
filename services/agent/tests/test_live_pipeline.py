@@ -39,6 +39,7 @@ from aus_agent.safety.grounding import FALLBACK_EN, FALLBACK_HI
 from aus_agent.voice import call as call_module
 from aus_agent.voice import thinking
 from aus_agent.voice.call import CANNOT_ANSWER, VoiceCall
+from aus_shared.api import KeypadResponse
 from aus_shared.envelope import ToolResult
 from aus_shared.events import CallChannel
 from aus_shared.tools import ToolStage
@@ -380,6 +381,61 @@ def test_a_word_over_the_agent_is_answered_once_it_stops(monkeypatch, reply, wor
     assert len(bank.context) == (2 if answered else 1)
     assert not answered or word in bank.context[1]
     assert voice.said[0].startswith(reply[:20]), "the agent was not cut off"
+
+
+def test_a_yes_at_the_start_of_a_long_question_counts(monkeypatch):
+    """It was kept only within 2 s of our stopping, and a long question takes 5 s to say."""
+    monkeypatch.setattr(thinking.Thinking, "sound_for", lambda *_: None)
+    monkeypatch.setattr(call_module, "YES_WITHIN", 0.1)
+
+    async def happens(call, worker, voice):
+        await _says(worker, "Tell me about that, please.")
+        await _until(lambda: call.state.agent_speaking)
+        await asyncio.sleep(0.9)
+        await _says_briefly(worker, "हाँ।")
+        await _until(lambda: "Here it is." in voice.said)
+
+    _run(monkeypatch, [(OFFER, None), ("Here it is.", None)], happens)
+
+
+@pytest.mark.parametrize("wait", [0.6, 0.0])
+def test_a_rating_key_over_the_goodbye_counts(monkeypatch, wait):
+    goodbye = "Thank you for calling. Please rate this call from 1 to 5 on the keypad. Good day."
+    rated = []
+
+    async def happens(call, worker, voice):
+        async def event(_, kind, data):
+            rated.append((kind, data))
+
+        call.bank.event = event
+        call.state.begin_closing(rating=True)
+        await call.speak(goodbye, call_module.GOODBYE)
+        await _until(lambda: call.state.closing_phase == "speaking")
+        await asyncio.sleep(wait)
+        await worker.queue_frame(InputDTMFFrame(button=KeypadEntry("5")))
+        await _until(lambda: len(voice.said) == 2, 2)
+        await asyncio.sleep(0.5)
+        assert call.state.rating_phase == "given"
+
+    _run(monkeypatch, [], happens)
+    assert rated == [("feedback.received", {"rating": 5})]
+
+
+def test_a_code_typed_over_the_instructions_ends_them(monkeypatch):
+    async def happens(call, worker, voice):
+        async def keypad(call_id, digits, language=None):
+            return KeypadResponse(accepted=False, status="VERIFICATION_FAILED", say="Try again.")
+
+        call.bank.keypad = keypad
+        await _says(worker, "What is my balance?")
+        await _until(lambda: call.state.agent_speaking and call.state.awaiting_keypad)
+        started = time.monotonic()
+        for key in "01011990":
+            await worker.queue_frame(InputDTMFFrame(button=KeypadEntry(key)))
+        await _until(lambda: "Try again." in voice.said)
+        assert time.monotonic() - started < 1.0, "the rest of the instructions was played first"
+
+    _run(monkeypatch, [("", "start_verification")], happens, verified=False)
 
 
 def test_a_word_over_the_agent_and_then_a_sentence_get_one_answer(monkeypatch):

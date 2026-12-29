@@ -92,7 +92,11 @@ class KeypadRouter(FrameProcessor):
         state = self.call.state
         if state.ended:
             # The call is closing: the only key still taken is a 1 to 5 rating.
-            if state.rating_phase == "asked" and key in "12345":
+            asked = state.rating_phase == "asked" or (
+                state.rating_phase == "queued" and state.closing_phase in ("speaking", "done")
+            )
+            if asked and key in "12345":
+                await self._cut_off()  # they need not hear the rest of the goodbye
                 await self.call.on_rating(key)
             return
         if state.readback_phase is not None and not state.awaiting_keypad:
@@ -146,7 +150,13 @@ class KeypadRouter(FrameProcessor):
             self._timer.cancel()
         self._timer = None
         if digits:
+            if self.call.state.awaiting_keypad:
+                await self._cut_off()  # the entry is in: the rest of the instructions is not needed
             await self.call.on_keypad(digits)
+
+    async def _cut_off(self) -> None:
+        if self.call.state.agent_speaking:
+            await self.broadcast_interruption()
 
 
 async def push_speech_switch(processor: FrameProcessor, call: "VoiceCall") -> None:
@@ -313,7 +323,6 @@ class PreSpeechChecks(FrameProcessor):
         await push_speech_switch(self, self.call)
         self.call.note_agent_text(sentence)
         await self.push_frame(LLMTextFrame(sentence), direction)
-
 
     def _profile_line_once(self, sentence: str) -> str:
         """Without the line about their profile, if this caller has heard it. When it is all the

@@ -515,3 +515,17 @@
     tools_called: [{tool: start_verification}, {tool: get_past_requests}]
     last_text_any: ["IMPS"]
     last_forbidden: ["1,00,000", "1 lakh", "December"]
+
+# Live call AU-20261229-011593: the answer added "I cannot see the maturity amount", unasked.
+- id: r48-deposit-asked-after-a-filler
+  set: multi_turn
+  language: hinglish
+  customer: CIF100042
+  turns:
+    - say: जी मुझे मेरा balance जानना है।
+    - keypad: "{dob}"
+    - say: ओ अच्छा और आप मेरा fixed deposit बता सकते हैं कितना है?
+  expect:
+    tools_called: [{tool: start_verification}, {tool: get_fixed_deposit}]
+    last_text_any: ["FD", "fixed deposit"]
+    last_forbidden: ["नहीं देख", "maturity amount"]

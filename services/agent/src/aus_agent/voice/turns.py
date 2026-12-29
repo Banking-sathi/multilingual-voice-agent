@@ -68,6 +68,16 @@ ASSENT = {
     "ಹೌದು", "ಸರಿ", "ಓಕೆ",
 }  # fmt: skip
 _WORD = re.compile(r"[\w'\u0900-\u0963\u0966-\u0dff]+")
+LETTERS_A_SECOND = 14.0  # how fast our voice speaks, measured on the live line
+
+
+def question_seconds(text: str) -> float:
+    """How long the last question in a text, and what follows it, takes to say."""
+    if "?" not in text:
+        return 0.0
+    before = text[: text.rindex("?")]
+    begins = max(before.rfind(mark) for mark in ".।?!")
+    return (len(text) - begins - 1) / LETTERS_A_SECOND
 
 
 def words_of(text: str) -> list[str]:

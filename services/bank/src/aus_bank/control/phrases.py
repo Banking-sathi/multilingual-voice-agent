@@ -212,8 +212,8 @@ def outcome(
             CardAction.BLOCK_PERMANENT: "permanently block हो गया है। नया card मँगवाने के लिए मैं "
             "मदद कर सकती हूँ",
             CardAction.UNBLOCK: "unblock हो गया है और अब चल रहा है",
-            CardAction.CHANNEL_OFF: f"पर {CHANNEL_HI.get(channel, '')} बंद हो गया है",
-            CardAction.CHANNEL_ON: f"पर {CHANNEL_HI.get(channel, '')} चालू हो गया है",
+            CardAction.CHANNEL_OFF: f"उस पर {CHANNEL_HI.get(channel, '')} बंद हो गया है",
+            CardAction.CHANNEL_ON: f"उस पर {CHANNEL_HI.get(channel, '')} चालू हो गया है",
         }[action]
         return (
             f"हो गया। आपका {kind.value} card जो {d} पर ख़त्म होता है, {done}। "
