@@ -213,6 +213,44 @@ def normalise(text: str) -> str:
     return re.sub(rf"[^\w{_INDIC}]+", " ", text.lower()).strip()
 
 
+# Words that may differ when the LLM says the bank's sentence again in its own grammar.
+_SMALL_WORDS = {
+    "उस",
+    "उसे",
+    "वह",
+    "अब",
+    "जी",
+    "आपका",
+    "आपके",
+    "आपकी",
+    "the",
+    "your",
+    "now",
+    "is",
+    "has",
+}
+_NEGATIVE = {"not", "no", "never", "t", "cannot", "नहीं", "ना", "न", "मत"}
+
+
+def repeats(sentence: str, spoken: list[str]) -> bool:
+    """True if the sentence says what one of the texts just spoken (normalised) said: word for
+    word, or with only a small word more. Other digits, any other word or a "not" is news."""
+    n = normalise(sentence)
+    if not n:
+        return False
+    if any(n in s for s in spoken):
+        return True
+    words = n.replace("।", " ").split()
+    if len(words) < 6 or _NEGATIVE & set(words):
+        return False
+    digits = "".join(re.findall(r"\d", n))
+    return any(
+        set(words) - _SMALL_WORDS <= set(s.replace("।", " ").split())
+        and digits in "".join(re.findall(r"\d", s))
+        for s in spoken
+    )
+
+
 def _is_question(sentence: str) -> bool:
     return sentence.rstrip().endswith(("?", "？"))
 

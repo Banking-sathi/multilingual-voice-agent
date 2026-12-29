@@ -1,5 +1,5 @@
 import { ArrowLeft, Search } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Customer, type CustomerDetail } from "../api";
 import { Empty, ErrorLine, Panel, Segmented } from "../components/ui";
 import { day, humanise, inr, language } from "../format";
@@ -7,16 +7,56 @@ import { day, humanise, inr, language } from "../format";
 const PRODUCT: Record<string, string> = { savings: "Savings", fixed_deposit: "Fixed deposit", loan: "Loan", credit_card: "Credit card" };
 const CARD: Record<string, string> = { active: "Active", temp_blocked: "Blocked for now", perm_blocked: "Blocked for good" };
 
+const EVERY = 4000; // ms: a card changed on a call shows here without a page refresh
+
+/** Data from the server now, again every few seconds while the page is in view, and again at once
+ *  when `key` changes. An answer that arrives after a newer one is dropped. */
+function useFresh<T>(load: () => Promise<T>, key: string) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const latest = useRef(load);
+  latest.current = load;
+  const asked = useRef(0);
+  const shown = useRef(0);
+
+  useEffect(() => {
+    let open = true;
+    const pull = () => {
+      if (document.hidden) return;
+      const n = ++asked.current;
+      latest
+        .current()
+        .then((d) => {
+          if (!open || n < shown.current) return;
+          shown.current = n;
+          setData(d);
+          setError(null);
+        })
+        .catch((e) => open && setError((e as Error).message));
+    };
+    const first = window.setTimeout(pull, shown.current ? 250 : 0); // typing: once it pauses
+    const again = window.setInterval(pull, EVERY);
+    document.addEventListener("visibilitychange", pull);
+    return () => {
+      open = false;
+      window.clearTimeout(first);
+      window.clearInterval(again);
+      document.removeEventListener("visibilitychange", pull);
+    };
+  }, [key]);
+  return { data, error };
+}
+
 /** The bank's simulated customers, read only. */
 export function Customers({ openId }: { openId: string | null }) {
-  const [all, setAll] = useState<Customer[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  return openId ? <OneCustomer key={openId} id={openId} /> : <AllCustomers />;
+}
+
+function AllCustomers() {
   const [show, setShow] = useState<"test" | "all">("test");
   const [find, setFind] = useState("");
 
-  useEffect(() => {
-    if (!openId) api.customers().then(setAll).catch((e) => setError((e as Error).message));
-  }, [openId]);
+  const { data: all, error } = useFresh<Customer[]>(api.customers, find);
 
   const rows = useMemo(() => {
     const words = find.toLowerCase().trim();
@@ -25,7 +65,6 @@ export function Customers({ openId }: { openId: string | null }) {
     );
   }, [all, show, find]);
 
-  if (openId) return <OneCustomer id={openId} />;
   return (
     <>
       <div className="page-head">
@@ -130,12 +169,7 @@ function channels(k: { ecom_on: boolean; pos_on: boolean; atm_on: boolean }) {
 }
 
 function OneCustomer({ id }: { id: string }) {
-  const [c, setC] = useState<CustomerDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    setC(null);
-    api.customer(id).then(setC).catch((e) => setError((e as Error).message));
-  }, [id]);
+  const { data: c, error } = useFresh<CustomerDetail>(() => api.customer(id), id);
 
   return (
     <>

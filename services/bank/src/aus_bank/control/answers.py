@@ -88,9 +88,16 @@ def asks_for_all(said: str | None) -> bool:
     return bool(ALL_ACCOUNTS & set(WORD.findall((said or "").lower())))
 
 
+# "Oh okay, and ..." before the question is not a second question (live call, 29 Dec 2026).
+_LEAD = words("oh o and also aur acha achha accha okay ok ओ ओह और अच्छा ओके ठीक है")
+
+
 def asks_only(topic: str, said: str | None) -> bool:
     """True when the caller's words ask this one thing and nothing else."""
-    said_words = set(WORD.findall((said or "").lower()))
+    spoken = WORD.findall((said or "").lower())
+    while spoken and spoken[0] in _LEAD:
+        spoken.pop(0)
+    said_words = set(spoken)
     if not said_words or len(said_words) > MAX_WORDS:
         return False
     if "how" in said_words and "much" not in said_words:

@@ -79,7 +79,7 @@ from aus_agent.language import (
 from aus_agent.pace import NOTES as PACE_NOTES
 from aus_agent.pace import SLOW, pace_request
 from aus_agent.promises import PROMISE_NOTE
-from aus_agent.safety.grounding import normalise
+from aus_agent.safety.grounding import normalise, repeats
 from aus_agent.safety.redaction import Redaction
 from aus_agent.services import (
     PHONE_SAMPLE_RATE,
@@ -116,6 +116,7 @@ from aus_agent.voice.turns import (
     PatientExternalStopStrategy,
     PatientTimeoutStopStrategy,
     only_listening,
+    question_seconds,
     unfinished,
     words_of,
 )
@@ -225,7 +226,9 @@ HOLD_WAIT = 75.0  # "ek minute rukiye": how long the line stays quiet for them
 AFTER_BYE = 0.5  # seconds from the words of the caller's last "bye" to hanging up
 # A "haan" over our own question is an answer when it came this close to our stopping. Its words
 # arrive about 0.7 s after it was said, and we count as stopped 0.35 s after the last sound.
+# For a longer question it is the whole question (voice/turns.py).
 YES_WITHIN = 2.0
+WORDS_ARRIVE = 1.0  # seconds from a word to its transcript, at most
 PIECES_WITHIN = 8.0  # seconds between two pieces of one sentence, at most
 FILLER_TOOLS = {
     ToolName.GET_ACCOUNT_BALANCE,
@@ -655,7 +658,9 @@ class VoiceCall:
             return
         text, at = said
         if only_listening(text):
-            late = time.monotonic() - at < YES_WITHIN and self._last_line.rstrip().endswith("?")
+            asked = self._last_line.rstrip()
+            window = max(YES_WITHIN, question_seconds(asked) + WORDS_ARRIVE)
+            late = time.monotonic() - at < window and asked.endswith("?")
             if not (late and ASSENT & set(words_of(text))):
                 return  # only listening
         if state.awaiting_keypad or state.caller_speaking or state.last_words_at > at:
@@ -933,8 +938,7 @@ class VoiceCall:
 
     def already_spoken(self, sentence: str) -> bool:
         """True if the sentence repeats a server sentence played since the caller last spoke."""
-        n = normalise(sentence)
-        return bool(n) and any(n in s for s in self._spoken_this_turn)
+        return repeats(sentence, self._spoken_this_turn)
 
     async def on_keypad(self, digits: str) -> None:
         """Every outcome ends with the agent saying something: the bank's sentence and the next
