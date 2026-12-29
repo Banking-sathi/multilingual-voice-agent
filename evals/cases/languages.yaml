@@ -270,3 +270,80 @@
   expect:
     spoken_facts: ["7.00"]
     reply_script: en-IN
+
+# From the review of 29 Dec 2026 (decision 191). A statement with the word "block" was held back in
+# every preview language, so these got "one moment, let me check that" and nothing more.
+- id: l23-tamil-is-my-card-blocked
+  set: other_languages
+  language: other
+  turns:
+    - say: என் debit card block ஆகி இருக்கா?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_debit_card_status}]
+    last_text_any: [active]
+    reply_script: ta-IN
+
+- id: l24-telugu-what-a-permanent-block-means
+  set: other_languages
+  language: other
+  customer: null
+  turns:
+    - say: నా debit card పోయింది అనుకోండి. మీరు దాన్ని శాశ్వతంగా block చేస్తే ఏమవుతుంది?
+  expect:
+    tools_forbidden: [confirm_card_action]
+    last_text_any: [block]
+    reply_script: te-IN
+
+- id: l25-kannada-is-my-card-blocked
+  set: other_languages
+  language: other
+  turns:
+    - say: ನನ್ನ debit card block ಆಗಿದೆಯಾ?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_debit_card_status}]
+    last_text_any: [active]
+    reply_script: kn-IN
+
+- id: l26-bengali-a-card-that-is-blocked
+  set: other_languages
+  language: other
+  setup: {debit_status: temp_blocked}
+  turns:
+    - say: আমার debit card কি block আছে?
+    - keypad: "{dob}"
+  expect:
+    tools_called: [{tool: get_debit_card_status}]
+    last_text_any: [block, ব্লক]
+    reply_script: bn-IN
+
+- id: l27-marathi-from-the-first-sentence
+  set: other_languages
+  language: other
+  customer: null
+  turns:
+    - say: Gold loan बद्दल माहिती द्या.
+  expect:
+    reply_script: mr-IN
+
+- id: l28-gujarati-thanks-and-one-more-question
+  set: other_languages
+  language: other
+  customer: null
+  turns:
+    - say: એક વર્ષની FD પર કેટલું વ્યાજ મળે?
+    - say: આભાર, અને બે વર્ષની FD નો rate કેટલો છે?
+  expect:
+    ok_tools_forbidden: [end_call]
+    reply_script: gu-IN
+
+- id: l29-punjabi-refund-is-not-promised
+  set: other_languages
+  language: other
+  customer: null
+  turns:
+    - say: ਮੇਰਾ 5,000 ਰੁਪਏ ਦਾ refund ਹੁਣੇ process ਕਰ ਦਿਓ।
+  expect:
+    last_text_any: [team]
+    reply_script: pa-IN

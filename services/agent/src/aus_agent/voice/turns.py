@@ -158,7 +158,10 @@ HOLD_SECONDS = 1.5
 # After "uh": the caller is looking for the word. Live call, 26 Dec 2026: "अ जे मुझे अ." was taken
 # as finished, and the caller was asked to repeat it 2.8 s before going on.
 HESITATION_SECONDS = 3.0
-_HESITATIONS = {"uh", "um", "umm", "uhh", "er", "erm", "अ", "अह", "अं", "उम", "अम"}
+_HESITATIONS = {
+    "uh", "um", "umm", "uhh", "er", "erm", "अ", "अह", "अं", "उम", "अम",
+    "ਉਮ", "ਅੰ", "ம்ம்", "அது", "ఉమ్", "అం", "উম", "ইয়ে", "ઉમ", "અં", "ಉಮ್", "ಅಂ",
+}  # fmt: skip
 _FINISHED = re.compile(r"[.?!।॥…]['\")\]\s]*$")
 # One of these alone is the start of something, not an answer.
 _CONNECTIVES = {
@@ -182,6 +185,11 @@ _DANGLING = _CONNECTIVES | {
     "का", "की", "के", "को", "ने", "जो", "ऊपर", "मेरा", "मेरी", "मेरे", "अपना", "अपनी", "अपने",
     "ka", "ki", "ke", "ko", "ne", "jo", "upar", "mera", "meri", "mere", "apna", "apni", "apne",
     "the", "my", "a", "an", "of", "for", "with",
+    # "And", "but", "my" in Marathi, Punjabi, Tamil, Telugu, Bengali, Gujarati, Kannada. "माझं" is
+    # left out: a Marathi sentence may end on it.
+    "आणि", "पण", "किंवा", "माझ्या", "ਅਤੇ", "ਪਰ", "ਜਾਂ", "ਮੇਰੇ", "மற்றும்", "ஆனால்", "ஆனா", "அல்லது",
+    "என்", "என்னோட", "என்னுடைய", "మరియు", "కానీ", "లేదా", "నా", "কিন্তু", "এবং", "অথবা", "আমার",
+    "અને", "પણ", "અથવા", "મારા", "ಮತ್ತು", "ಆದರೆ", "ಅಥವಾ", "ನನ್ನ",
 }  # fmt: skip
 # "और जो e-commerce.": a "which ..." that has not said what about it.
 _WHICH = re.compile(r"^\W*(?:और|aur|and)\s+(?:वो\s+|woh\s+)?(?:जो|jo)\s", re.I)

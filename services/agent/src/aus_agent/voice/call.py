@@ -1116,6 +1116,7 @@ class VoiceCall:
         if result.say and not _is_readback(tool, result):  # read-backs stay as the bank wrote
             result = result.model_copy(update={"say": await self.localise(result.say)})
         self.guard.add_facts(result.facts)
+        self.guard.note_card(result.data)
         if tool is ToolName.GET_PAST_REQUESTS and result.status is ResultStatus.OK:
             self.guard.past_requests = True
         for passage in result.data.get("passages", []):

@@ -142,6 +142,26 @@ NO_MORE_ON_SIF_NOTE = (
 )
 
 
+# The same questions in the preview languages (29 Dec 2026): without them "tell me about gold loans"
+# was answered in 55 to 75 words in all seven.
+_NATIVE_GENERAL = re.compile(
+    r"बद्दल|विषयी|माहिती|ਬਾਰੇ|ਜਾਣਕਾਰੀ|பற்றி|பத்தி|விவரம்|தகவல்|గురించి|వివరాలు|সম্পর্কে|ব্যাপারে|বিষয়ে|তথ্য"
+    r"|વિશે|માહિતી|ಬಗ್ಗೆ|ಮಾಹಿತಿ"
+)
+_NATIVE_ONE_POINT = re.compile(
+    r"व्याज|फी(?![\u0900-\u0963])|शुल्क|माझ|ਵਿਆਜ|ਫੀਸ|ਮੇਰ|வட்டி|கட்டண|(?<!\S)என்(?!\S)|என்னோட|என்னுடைய"
+    r"|వడ్డీ|ఫీజు|(?<!\S)నా(?!\S)|সুদ|ফি(?![\u0980-\u09ff])|আমার|વ્યાજ|ફી(?![\u0a80-\u0aff])|માર[ાીોું]|ಬಡ್ಡಿ|ಶುಲ್ಕ|ನನ್ನ"
+)
+_CALL = r"(?:\bcall\b|कॉल|ਕਾਲ|கால்|కాల్|কল|ફોન|કૉલ|કોલ|ಕರೆ|ಕಾಲ್)"
+_LAST_TIME = (
+    r"(?:मागच्या|मागील|गेल्या|यापूर्वी|आधी|ਪਿਛਲ|ਪਹਿਲਾਂ|போன\s+(?:தடவை|முறை|வாட்டி)|கடந்த|முன்பு|முன்னாடி"
+    r"|పోయినసారి|గతంలో|గత|ఇంతకు\s*ముందు|ముందు|আগের|আগে|গতবার|গত|ગઈ|ગયા|અગાઉ|પહેલાં|ಕಳೆದ|ಹಿಂದಿನ|ಹಿಂದೆ|ಮೊದಲು)"
+)
+_NATIVE_EARLIER_CALL = re.compile(
+    rf"{_LAST_TIME}.{{0,40}}{_CALL}|{_CALL}.{{0,30}}{_LAST_TIME}", re.IGNORECASE
+)
+
+
 def hints(text: str) -> list[str]:
     if asks_to_wait(text):
         return [WAIT_NOTE]
@@ -150,7 +170,7 @@ def hints(text: str) -> list[str]:
         notes.append(SAY_IT_IN_THIS_LANGUAGE_NOTE)
     if _LIT_IS_NO_LOAN.search(text):
         notes.append(LIT_NOTE)
-    if _EARLIER_CALL.search(text):
+    if _EARLIER_CALL.search(text) or _NATIVE_EARLIER_CALL.search(text):
         notes.append(EARLIER_CALL_NOTE)
     if _SIF.search(text):
         notes.append(NO_MORE_ON_SIF_NOTE)
@@ -160,7 +180,8 @@ def hints(text: str) -> list[str]:
         notes.append(DEPOSIT_RATE_NOTE)
     if _ABOUT.search(text) and len(text.split()) >= 3:
         notes.append(ABOUT_NOTE)
-    if _GENERAL.search(text) and not _ONE_POINT.search(text):
+    one_point = _ONE_POINT.search(text) or _NATIVE_ONE_POINT.search(text)
+    if (_GENERAL.search(text) or _NATIVE_GENERAL.search(text)) and not one_point:
         notes.append(SPOKEN_LENGTH_NOTE)
     if _BETA.search(text):
         notes.append(BETA_NOTE)

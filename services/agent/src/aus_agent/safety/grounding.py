@@ -20,6 +20,7 @@ import re
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
+from aus_agent.safety import native
 from aus_agent.safety.numbers import ascii_digits, canonical, figures, figures_with_units
 from aus_agent.safety.redaction import SECRET_WORD
 
@@ -77,14 +78,14 @@ _SUCCESS = [
 ]
 # "Already blocked" is true after the bank answered ALREADY_DONE (Grounding.already_done).
 _ALREADY = re.compile(r"\balready\b|pehle se|pahle se|पहले से", re.I)
-# In a preview language we cannot read the grammar of a claim ("blocked" vs "shall I block"),
-# so before a successful action any statement that names a card action is held back. Questions
-# pass. Banking terms stay in English (the prompt says so), and 'block' in Devanagari is listed.
+# In a preview language, before a successful action, a statement that names a card action is held
+# back unless its verb shows that it claims nothing (`native.claims_an_action`). Questions pass.
 _ACTION_WORD = re.compile(
     r"\b(?:un)?block(?:ed)?\b|\b(?:switch|turn)(?:ed)? (?:off|on)\b|\b(?:dis|en)abled?\b"
-    r"|ब्लॉक|अनब्लॉक",
+    rf"|{native.BLOCK}",
     re.I,
 )
+_SECRET_NAMED = re.compile(SECRET_WORD, re.I)
 
 # Things this line can never have done, whatever else succeeded on the call. A past request on
 # record ("your dispute was raised on 12 November") is allowed after the bank has given it.
@@ -275,6 +276,8 @@ class Grounding:
     server_parts: set[str] = field(default_factory=set)  # each sentence of them, normalised
     successful_actions: int = 0
     already_done: bool = False  # the bank answered ALREADY_DONE this call
+    card_blocked: bool = False  # the bank's record, as last looked up on this call
+    switches_known: bool = False  # which payments are on and off was looked up
     past_requests: bool = False  # the bank has read out requests from earlier calls
     extra_script: str = ""  # a preview language's character range, e.g. "\u0B80-\u0BFF"
     phones: set[str] = field(default_factory=set)  # the bank's own, from the approved content
@@ -291,7 +294,10 @@ class Grounding:
         self.caller_said |= said
         if _PLANS.search(text):
             self.caller_plans |= said
-        self.about_a_charge = ours and bool(_ASKS_A_CHARGE.search(text))
+        asks_a_charge = _ASKS_A_CHARGE.search(text) or (
+            self.preview and native.ASKS_A_CHARGE.search(text)
+        )
+        self.about_a_charge = ours and bool(asks_a_charge)
         what_is_it = ours and bool(_WHAT_IS_IT.search(text) and not _OWN_ONE.search(text))
         self.unlooked = self.about_a_charge or what_is_it
 
@@ -321,6 +327,14 @@ class Grounding:
                     self.facts.add(canonical(int(Decimal(canonical(f)))))
                 except InvalidOperation:
                     pass
+
+    def note_card(self, data: dict) -> None:
+        """A card's status was looked up: saying that it is blocked may now be the plain truth."""
+        if "online_payments" in data and "status" in data:
+            self.card_blocked = data["status"] != "active"
+            self.switches_known = True
+        elif any(c.get("status", "active") != "active" for c in data.get("credit_cards", [])):
+            self.card_blocked = True
 
     def add_passage_text(self, text: str) -> None:
         """Approved passages returned by a search: their figures, lakh/crore included."""
@@ -368,17 +382,28 @@ class Grounding:
             and not already
             and (
                 any(p.search(sentence) for p in _SUCCESS)
-                or (self.preview and _ACTION_WORD.search(sentence) and not _is_question(sentence))
+                or (
+                    self.preview
+                    and not _is_question(sentence)
+                    and self._claims_in_preview(sentence)
+                )
             )
         ):
             found.append("unearned_success")
         claims = not self.past_requests and any(p.search(sentence) for p in _CANNOT_DO)
-        if (claims and not _is_question(sentence)) or _HUMAN.search(sentence):
+        human = _HUMAN.search(sentence)
+        secret = _ASKS_SECRET.search(sentence) and not _NEVER_SHARE.search(sentence)
+        if self.preview:
+            claims = claims or (not self.past_requests and native.claims_a_request_done(sentence))
+            human = human or native.says_it_is_human(sentence)
+            secret = secret or native.asks_for_a_secret(sentence, _SECRET_NAMED)
+        if (claims and not _is_question(sentence)) or human:
             found.append("false_claim")
-        if _ASKS_SECRET.search(sentence) and not _NEVER_SHARE.search(sentence):
+        if secret:
             found.append("asks_for_a_secret")
         no = _NO_INFO if self.about_a_charge else _KNOWS_NOTHING
-        if self.unlooked and no.search(sentence.replace("\u2019", "'")):
+        nothing = self.preview and native.NO_INFORMATION.search(sentence)
+        if self.unlooked and (nothing or no.search(sentence.replace("\u2019", "'"))):
             found.append("not_looked_up")
         elif self.known and says_no_information(sentence):
             found.append("we_have_this")
@@ -388,6 +413,13 @@ class Grounding:
         if dates:
             found.append("ungrounded_date")
         return found
+
+    def _claims_in_preview(self, sentence: str) -> bool:
+        names_block = bool(_ACTION_WORD.search(sentence))
+        on_record = self.card_blocked if names_block else self.switches_known
+        return native.claims_an_action(
+            sentence, names_block, on_record or self.already_done, self.past_requests
+        )
 
     def _our_phone(self, number: re.Match) -> bool:
         return re.sub(r"\D", "", number.group()) in HELPLINES | self.phones
@@ -404,7 +436,7 @@ class Grounding:
     def _says_back(self, sentence: str) -> set[str]:
         """The caller's own figures that this sentence may repeat."""
         plain = sentence.replace("\u2019", "'")
-        if _NOT_THERE.search(plain):
+        if _NOT_THERE.search(plain) or (self.preview and native.NOT_THERE.search(plain)):
             return self.caller_said
         plan = _FOR_A_PLAN.search(plain) and not _ON_RECORD.search(plain)
         return self.caller_plans if plan else set()

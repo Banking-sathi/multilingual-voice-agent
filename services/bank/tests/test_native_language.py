@@ -168,7 +168,8 @@ def test_a_language_counts_only_while_the_call_is_in_it():
     "said",
     ["வேற எதுவும் வேண்டாம், நன்றி.", "இல்லை.", "వద్దు, ధన్యవాదాలు.", "অন্য কিছু না, ধন্যবাদ।",
      "ના, આભાર.", "ಸಾಕು, ಧನ್ಯವಾದಗಳು.",
-     "ਨਹੀਂ, ਬੱਸ।", "नाही, एवढंच.", "அவ்வளவுதான்."],
+     "ਨਹੀਂ, ਬੱਸ।", "नाही, एवढंच.", "அவ்வளவுதான்.", "Card வேலை முடிஞ்சது, அவ்வளவுதான்.",
+     "না, card-এর ব্যাপারটা হয়ে গেছে, আর কিছু না।"],
 )  # fmt: skip
 def test_a_native_goodbye_may_end_the_call(said):
     assert caller_is_done(said)
@@ -177,7 +178,9 @@ def test_a_native_goodbye_may_end_the_call(said):
 @pytest.mark.parametrize(
     "said",
     ["இல்லை, என் debit card வேலை செய்யவில்லை.", "இல்லை, எனக்கு இன்னொரு கேள்வி இருக்கு கேட்கலாமா",
-     "ఒక సంవత్సరం వడ్డీ రేటు ఎంత?", "আমার আরেকটা প্রশ্ন আছে।"],
+     "ఒక సంవత్సరం వడ్డీ రేటు ఎంత?", "আমার আরেকটা প্রশ্ন আছে।",
+     "நன்றி, என் பேலன்ஸ் எவ்வளவு?", "ধন্যবাদ, আর আমার লোন কত বাকি?", "આભાર, અને મારું ખાતાનું બેલેન્સ?",
+     "ధన్యవాదాలు, నా లోన్ ఎంత ఉంది?"],
 )  # fmt: skip
 def test_a_native_question_never_ends_the_call(said):
     assert not caller_is_done(said)
@@ -252,3 +255,28 @@ def test_a_native_yes_with_anything_else_in_it_never_runs_the_action(lang, said)
         evidence, action=CardAction.BLOCK_TEMPORARY, kind=CardKind.DEBIT, last4="4761"
     )
     assert reply is not Reply.YES
+
+
+# What speech-to-text wrote for a spoken yes and no on 8 kHz phone audio (29 Dec 2026). The
+# Gujarati "હા" was lost and "કરી દો" (do it) was left, which is still a yes to a read-back.
+@pytest.mark.parametrize(
+    ("lang", "yes", "no"),
+    [
+        ("mr", "हो, करा.", "नको, राहू द्या."),
+        ("pa", "ਹਾਂ ਜੀ, ਕਰ ਦਿਓ।", "ਨਹੀਂ, ਰਹਿਣ ਦਿਓ।"),
+        ("ta", "ஆமாம், பண்ணுங்க.", "வேண்டாம், விடுங்க."),
+        ("te", "అవును చేయండి.", "వద్దు, వదిలేయండి."),
+        ("bn", "হ্যাঁ, করে দিন।", "না, থাক।"),
+        ("gu", "કરી દો.", "ના, રહેવા દો."),
+        ("kn", "ಹೌದು, ಮಾಡಿ.", "ಬೇಡ ಬಿಡಿ."),
+    ],
+)
+def test_a_spoken_yes_and_no_as_they_were_heard(lang: str, yes: str, no: str) -> None:
+    def reply(text: str) -> Reply:
+        heard = TurnEvidence(last_user_transcript=text, detected_language=f"{lang}-IN")
+        return classify_reply(
+            heard, action=CardAction.BLOCK_TEMPORARY, kind=CardKind.DEBIT, last4="4761"
+        )
+
+    assert reply(yes) is Reply.YES
+    assert reply(no) is Reply.NO

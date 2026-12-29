@@ -454,6 +454,7 @@ class TextAgent:
             )
         )
         self.guard.add_facts(result.facts)
+        self.guard.note_card(result.data)
         if tool is ToolName.GET_PAST_REQUESTS and result.status is ResultStatus.OK:
             self.guard.past_requests = True
         for passage in result.data.get("passages", []):

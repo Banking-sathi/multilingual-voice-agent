@@ -52,13 +52,19 @@ _PHRASES = (
 _BUSINESS = re.compile(
     r"\b(?:cards?|debit|credit|loan|emi|accounts?|balance|fd|deposit|payments?|transactions?"
     r"|statement|rate|interest|khata|paise|paisa|limit)\b"
-    r"|कार्ड|डेबिट|क्रेडिट|लोन|ईएमआई|अकाउंट|खात|बैलेंस|एफडी|पेमेंट|पैसे",
+    r"|कार्ड|डेबिट|क्रेडिट|लोन|ईएमआई|अकाउंट|खात|बैलेंस|एफडी|पेमेंट|पैसे"
+    # "Thanks, and what is my balance?" in the preview languages' own scripts
+    r"|बॅलन्स|व्याज|ਬੈਲੇਂਸ|ਬੈਲੈਂਸ|ਖਾਤ|ਲੋਨ|ਕਾਰਡ|ਵਿਆਜ|பேலன்ஸ்|கணக்கு|லோன்|கடன்|கார்டு|வட்டி"
+    r"|బ్యాలెన్స్|ఖాతా|లోన్|కార్డు|వడ్డీ|ব্যালেন্স|অ্যাকাউন্ট|লোন|কার্ড|সুদ"
+    r"|બેલેન્સ|ખાતા|લોન|કાર્ડ|વ્યાજ|ಬ್ಯಾಲೆನ್ಸ್|ಖಾತೆ|ಲೋನ್|ಸಾಲ|ಕಾರ್ಡ್|ಬಡ್ಡಿ",
     re.IGNORECASE,
 )
 _GOODBYE = re.compile(
     r"\bbye|\bgoodbye|that'?s (?:all|it)|that is all|no more|nothing|alvida|itna hi|kuch nah"
     r"|call cut|cut (?:kar|the call)|hang up|end the call"
-    r"|बाय|अलविदा|इतना ही|कुछ नहीं|कॉल कट",
+    r"|बाय|अलविदा|इतना ही|कुछ नहीं|कॉल कट"
+    r"|एवढ[ंे]च|ਇੰਨਾ ਹੀ|ਹੋਰ ਕੁਝ ਨਹੀਂ|அவ்வளவுதான்|அவ்ளோதான்|வேற எதுவும்|வேறு எதுவும்|అంతే|ఇంకేమీ|এটুকুই|আর কিছু"
+    r"|એટલું જ|બીજું કંઈ|ಅಷ್ಟೇ|ಅಷ್ಟೆ|ಬೇರೆ ಏನೂ",
     re.IGNORECASE,
 )
 
