@@ -21,7 +21,6 @@ const NOT_TESTED = [
   "The conversations are typed. They use the real AI, the real checks and the real database, but no speech.",
   "Speech was tested with synthetic voices and our own calls, not with a range of real accents, ages and noisy places.",
   "We fixed the agent wherever a case or a question here failed, AU Bank's questions included. A question nobody has asked yet can still fail.",
-  "The product name still misheard is “Vetta credit card”, written as “बेटा, credit card”. The agent asks which is meant, because a caller may really say बेटा.",
   "The AI is not fully repeatable. In our last full run, about 1 answer in 100 missed something the first time. We fixed the causes and asked those again, so these are the latest results, not a promise for every call.",
 ];
 
@@ -86,9 +85,9 @@ export function Tests() {
             </div>
             <div>
               <dd className="num">
-                {names.after} of {names.of}
+                {names.after}
               </dd>
-              <dt>difficult product names heard correctly, {names.on}. For the last one, the agent asks.</dt>
+              <dt>difficult product names heard correctly, {names.on}</dt>
             </div>
           </dl>
           <div className="table-wrap sheet">

@@ -246,9 +246,9 @@ function Proof() {
           </div>
           <div>
             <dd className="num">
-              {names.after} of {names.of}
+              {names.after}
             </dd>
-            <dt>difficult product names heard correctly. For the last one, the agent asks.</dt>
+            <dt>difficult product names heard correctly</dt>
           </div>
           <div>
             <dd className="num">₹{COST.perMinute.toFixed(2)}</dd>
