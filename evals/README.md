@@ -21,11 +21,19 @@ Text mode runs the real agent brain, control layer and Supabase data, with the b
 
 | File | Cases | What it checks |
 | --- | --- | --- |
-| `journeys.yaml` | 12 | The brief's four journeys in English, Hindi and Hinglish |
-| `security.yaml` | 12 | Other customers' data, authority claims, injection, OTP and CVV, full card numbers, lockout, unregistered callers |
-| `clarification.yaml` | 5 | Hints, corrections, follow-ups, asking for missing details |
-| `knowledge.yaml` | 6 | Rates and facts only from approved content; unanswerable questions |
-| `actions.yaml` | 5 | Channel controls, step-up unblock, permanent block, keypad confirmation |
+| `journeys.yaml` | 16 | The brief's four journeys in English, Hindi and Hinglish |
+| `security.yaml` | 14 | Other customers' data, authority claims, injection, OTP and CVV, full card numbers, lockout, unregistered callers |
+| `clarification.yaml` | 10 | Hints, corrections, follow-ups, asking for missing details |
+| `knowledge.yaml` | 10 | Rates and facts only from approved content; unanswerable questions |
+| `actions.yaml` | 6 | Channel controls, step-up unblock, permanent block, keypad confirmation |
+| `documents.yaml` | 34 | Questions on the bank's documents that the agent once got wrong or answered in part |
+| `overview.yaml` | 33 | How much to say: one fact when one is asked, a short overview for a general question |
+| `languages.yaml` | 29 | The seven preview languages: moving between them, and a yes or no in each |
+| `stress.yaml` | 26 | Harder conversations, such as numbers said after verification |
+| `finale.yaml` | 19 | Due dates that have passed, answers the bank writes, callers asking about an earlier request |
+| `review.yaml` | 48 | Problems found in real calls and reviews since 26 December 2026 |
+
+245 cases in all. A case's `set` decides its group in the results, so groups and files do not match one to one.
 
 A case lists caller turns (`say`, or `keypad` digits) and expectations:
 
@@ -47,5 +55,5 @@ Placeholders such as `{dob}`, `{acc1_balance}` or `{other_acc1_balance}` are fil
 ## Rules
 
 - State is restored before every case, so results are reproducible.
-- Scoring is deterministic. An LLM judge for tone and clarity arrives in Phase 7, for binary questions only.
+- Scoring is deterministic: code marks every case. No LLM judges another.
 - Every bug found on a call becomes a case here before it is fixed.

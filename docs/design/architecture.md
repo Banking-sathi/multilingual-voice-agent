@@ -48,12 +48,12 @@ Four deployable pieces: the **agent service**, the **bank service**, the **conso
 | Orchestration | Pipecat 1.18 (Python 3.11+) | LiveKit Agents 1.9 | Confirmed by research |
 | Phone line | Plivo India number, bidirectional mu-law 8 kHz stream | Exotel Voicebot applet (start KYC on day 1) | Confirmed |
 | Speech to text | Sarvam `saaras:v4` realtime, `mode="codemix"` | Deepgram `flux-general-multi` | Confirmed; our own audio test still needed |
-| LLM | OpenAI GPT-5.6 Luna (reasoning none); Phase 4 text evals compare it with Gemini 3.6 Flash | Gemini, wired as automatic failover | Decision 50 |
+| LLM | OpenAI GPT-5.6 Luna (reasoning none); Phase 4 text evals compare it with Gemini 3.6 Flash | Gemini, used only if `LLM_FALLBACK` is set; off on the demo server | Decision 50 |
 | Text to speech | Sarvam `bulbul:v4-flash`, a banking persona voice | Cartesia `sonic-3.6` | Confirmed; voice audition needed |
 | Post-call analysis and eval judge | A larger OpenAI or Gemini model, chosen in Phase 7 | The other vendor | Off the live path |
 | Bank and control layer | FastAPI + Supabase PostgreSQL (Mumbai), via the session pooler | In-memory stores for unit tests | — |
 | Console | React single-page app served by the bank service | — | Low-stakes choice |
-| Hosting | One VM in AWS ap-south-1 (Mumbai), Docker Compose, Caddy for TLS | Pipecat Cloud `ap-south` for the agent | — |
+| Hosting | One EC2 instance in AWS ap-south-1 (Mumbai), systemd services behind Nginx, no Docker | Pipecat Cloud `ap-south` for the agent | — |
 
 ## Call lifecycle
 
@@ -174,8 +174,8 @@ For the simplest questions there is no second pass: the bank writes the whole se
 
 | Failure | Behaviour |
 | --- | --- |
-| LLM errors or stalls | Automatic failover to the second LLM (`LLMSwitcher`), with a first-token timeout of about 2 s |
-| Speech to text or text to speech drops | Failover to the backup vendor; if both fail, a pre-recorded apology plays and the call transfers to a human |
+| LLM errors or stalls | If `LLM_FALLBACK` is set, the call moves to the second LLM (`LLMSwitcher`). It is not set on the demo server |
+| Speech to text or text to speech drops | If Sarvam refuses the first key, a second key takes over (decision 192). There is no second speech vendor, so calls fail if Sarvam is down |
 | Bank service slow or down | Tool returns `unavailable`; the agent says so, offers a retry or a transfer, and claims nothing |
 | Agent process dies mid-call | Plivo's `<Wait>` and stream status callback route the caller to a human queue |
 | Caller goes silent | One prompt, then a polite close with disposition `abandoned` |
@@ -194,8 +194,8 @@ The bot is written once against a transport-neutral entry point, so the same cod
 
 ## Deployment
 
-- **Production-like:** one AWS ap-south-1 VM running Docker Compose with `agent`, `bank`, `postgres` and `caddy`. Plivo webhooks use the Mumbai origin (`#er=mumbai`).
-- **Development:** Docker Compose on a laptop, with ngrok exposing the Answer URL and WebSocket to Plivo.
+- **Production-like:** one AWS ap-south-1 instance runs the agent and the bank as systemd services behind Nginx, which handles TLS. The database is Supabase. GitHub Actions deploys it: see [infra/deploy](../../infra/deploy/README.md). Plivo webhooks use the Mumbai origin (`#er=mumbai`).
+- **Development:** both services run on a laptop through `uv run poe`, with ngrok exposing the Answer URL and WebSocket to Plivo.
 - **Concurrency:** one process with a task per call is enough for the hackathon. The scale story for the pitch is one agent container per N calls behind a load balancer, with the bank service and database scaled separately.
 - **Data location:** Plivo anchors Indian calls in Mumbai, and Sarvam runs on Azure Central India. GPT-5.6 Luna has an India-only Bedrock profile, which matters for production and is worth stating in the pitch.
 
@@ -211,4 +211,6 @@ Estimate for a 3-minute call, list prices as of December 2026:
 | Phone line | 3 min × ₹0.38 | ₹1.14 |
 | **Total** | | **about ₹5.80, roughly ₹2 a minute** |
 
-Text to speech is half the bill, so short answers save money as well as time. A transferred call adds an outbound leg at ₹0.38 a minute. Measured averages are in the [evaluation report](../../evals/reports/benchmark-report.md); each call record holds its own estimate.
+This was the design estimate. From six phone calls, 25 to 27 December 2026, we now estimate ₹6.77 a call, or ₹2.26 a minute, at standard prices ([decisions.md](../plan/decisions.md), row 168).
+
+Text to speech is about half the bill, so short answers save money as well as time. A transferred call adds an outbound leg at ₹0.38 a minute. Measured averages are in the [evaluation report](../../evals/reports/benchmark-report.md); each call record holds its own estimate.

@@ -67,6 +67,7 @@ It is copied once by hand, never by CI. It is your laptop `.env` with these chan
 | `DATABASE_ADMIN_URL`, `DATABASE_APP_PASSWORD`, `DATABASE_CONSOLE_PASSWORD` | Removed. Migrations and data loads stay on the laptop |
 | `PUBLIC_BASE_URL` | `https://au-sathi.prashantsh.in` |
 | `CONSOLE_PASSWORD` | Set. The current value is in `.exclude/console-password.txt` on the laptop |
+| `SARVAM_API_KEY_BACKUP` | Optional. A key from another Sarvam account, used when the first is refused. It helps only while that account has credit |
 | `BANK_SERVICE_URL` | Not needed. The agent's unit sets `http://127.0.0.1:8001` |
 
 To change a value, edit `/opt/au-saathi/app/.env` on the server, then restart both services.

@@ -33,7 +33,7 @@ Thirty minutes before:
 - [ ] Second phone (the "human agent") charged, ringer on, in a presenter's hand
 - [ ] Console open on the live call page; a second tab on the agent desk
 - [ ] Demo profile loaded: barge-in needs three words, noise settings as rehearsed
-- [ ] Vendor status pages checked; failover switches armed
+- [ ] Vendor status pages checked; the backup Sarvam account (`SARVAM_API_KEY_BACKUP`) has credit
 - [ ] Browser fallback tab open and tested
 - [ ] Backup videos on the laptop and on a USB stick
 - [ ] Laptop on power; notifications off; phone on do-not-disturb except for the call
@@ -68,7 +68,7 @@ Each step is still a live demo. Move down only when the step above has failed tw
 | 5 | Pipecat's built-in browser client | Plivo is down |
 | 6 | Recorded video, narrated live, followed by the console's stored interactions | Everything is down |
 
-If a vendor fails mid-demo, the automatic failover should cover it. Say so if it happens: a visible recovery is a point in our favour.
+Only one failure is covered automatically: if the first Sarvam key is refused, the second takes over in the middle of the call. There is no second speech vendor, and no second LLM is switched on. For anything else, move down this list.
 
 ## When the jury tests it themselves
 

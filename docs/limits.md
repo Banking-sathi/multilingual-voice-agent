@@ -7,7 +7,7 @@ What this prototype does not do, what we have not measured, and whose services i
 | Limit | What happens instead |
 | --- | --- |
 | It cannot move money, book or close a deposit, take a loan application or raise a dispute | It offers the right team, with a summary of the call |
-| It cannot see a foreclosure amount, an FD's maturity pay-out or renewal instruction, the minimum due on a card, lounge visits used, or why a payment or EMI failed. The provided data does not hold them | It says what it can see, says plainly that it cannot see the rest, and offers a colleague |
+| It cannot see a foreclosure amount, an FD's maturity pay-out or renewal instruction, the minimum due on a card, lounge visits used, or why a payment or EMI failed. The provided data does not hold them | It says what it can see, says plainly that it cannot see the rest, and offers our team |
 | It switches a debit card's online use on or off as a whole, not domestic and international separately, and not contactless by itself | It says so and offers the cards team |
 | It gives no account details to a number that is not registered | Product answers and a transfer still work |
 | A browser call cannot be moved to a desk phone | The agent desk gets a callback with the call's context |
