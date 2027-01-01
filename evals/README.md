@@ -55,5 +55,5 @@ Placeholders such as `{dob}`, `{acc1_balance}` or `{other_acc1_balance}` are fil
 ## Rules
 
 - State is restored before every case, so results are reproducible.
-- Scoring is deterministic. An LLM judge for tone and clarity arrives in Phase 7, for binary questions only.
+- Scoring is deterministic: code marks every case. No LLM judges another.
 - Every bug found on a call becomes a case here before it is fixed.
