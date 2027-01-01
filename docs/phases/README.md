@@ -8,8 +8,8 @@ One document per completed phase: what was built, how it was verified, decisions
 | 2. Mock data and knowledge base | Done, 11 Dec | [phase-2-mock-data.md](phase-2-mock-data.md) |
 | 3. Bank and control logic | Done, 12 Dec | [phase-3-control-logic.md](phase-3-control-logic.md) |
 | 4. Agent brain, text mode | Done, 12 Dec | [phase-4-agent-brain.md](phase-4-agent-brain.md) |
-| 5. Voice | Next | — |
-| 6. Console | — | — |
-| 7. Evals and benchmark | — | — |
+| 5. Voice | Done, live on the phone and in the browser | No separate record: see [decisions.md](../plan/decisions.md) |
+| 6. Console | Done | [Console README](../../services/console/README.md) |
+| 7. Evals and benchmark | Done, report of 25 Dec | [benchmark-report.md](../../evals/reports/benchmark-report.md) |
 | 8. Submission | — | — |
 | 9. Finale | — | — |
