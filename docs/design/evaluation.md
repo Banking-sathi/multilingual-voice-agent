@@ -88,10 +88,10 @@ Honest failures are part of the deliverable. The brief asks for them by name.
 
 ## Reproducibility
 
-- `scripts/reset_bank` restores the database before every run.
+- The text runner restores the demo customers before every case.
 - Model names, settings, prompt version and case-file hashes are written into each run's output.
 - Audio clips and noise files are versioned in `evals/audio/`.
-- One command runs everything: `make benchmark` (text, then simulated, then audio, then the report).
+- `poe eval-text -- --runs 3` runs the text cases three times, and `poe report` writes the report from the saved results.
 
 ## Daily use
 
