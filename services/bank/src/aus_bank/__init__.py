@@ -7,5 +7,4 @@ Module boundaries (see services/bank/README.md):
   knowledge/   rates table, approved passages, product features
   telephony/   human transfer via Plivo, routing table
   api/         HTTP routes
-  worker/      post-call summaries
 """
