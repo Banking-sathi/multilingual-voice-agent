@@ -45,11 +45,11 @@ Four deployable pieces: the **agent service**, the **bank service**, the **conso
 
 | Layer | Pick | Backup | Status |
 | --- | --- | --- | --- |
-| Orchestration | Pipecat 1.18 (Python 3.11+) | LiveKit Agents 1.9 | Confirmed by research |
+| Orchestration | Pipecat 1.18 (Python 3.12) | LiveKit Agents 1.9 | Confirmed by research |
 | Phone line | Plivo India number, bidirectional mu-law 8 kHz stream | Exotel Voicebot applet (start KYC on day 1) | Confirmed |
-| Speech to text | Sarvam `saaras:v4` realtime, `mode="codemix"` | Deepgram `flux-general-multi` | Confirmed; our own audio test still needed |
+| Speech to text | Sarvam `saaras:v4` realtime, `mode="codemix"` | Deepgram `flux-general-multi` | In use; results in the [evaluation report](../../evals/reports/benchmark-report.md) |
 | LLM | OpenAI GPT-5.6 Luna (reasoning none); Phase 4 text evals compare it with Gemini 3.6 Flash | Gemini, used only if `LLM_FALLBACK` is set; off on the demo server | Decision 50 |
-| Text to speech | Sarvam `bulbul:v4-flash`, a banking persona voice | Cartesia `sonic-3.6` | Confirmed; voice audition needed |
+| Text to speech | Sarvam `bulbul:v4-flash`, the banking voice Simran | Cartesia `sonic-3.6` | In use |
 | Post-call analysis and eval judge | A larger OpenAI or Gemini model, chosen in Phase 7 | The other vendor | Off the live path |
 | Bank and control layer | FastAPI + Supabase PostgreSQL (Mumbai), via the session pooler | In-memory stores for unit tests | — |
 | Console | React single-page app served by the bank service | — | Low-stakes choice |
