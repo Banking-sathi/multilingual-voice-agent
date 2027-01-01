@@ -35,11 +35,10 @@ flowchart TB
   plivo -- "transferred call" --> human([Human agent's phone])
 
   console[Ops console<br/>live call, agent desk, analytics] --> pg
-  worker[Post-call worker<br/>summary, intents, friction] --> pg
   evals[Eval harness<br/>text and audio modes] --> agent
 ```
 
-Four deployable pieces: the **agent service**, the **bank service**, the **console**, and **PostgreSQL**. The eval harness and post-call worker are scripts that run against them.
+Four deployable pieces: the **agent service**, the **bank service**, the **console**, and **PostgreSQL**. The eval harness is a set of scripts that run against them.
 
 ## Stack
 
@@ -50,7 +49,6 @@ Four deployable pieces: the **agent service**, the **bank service**, the **conso
 | Speech to text | Sarvam `saaras:v4` realtime, `mode="codemix"` | Deepgram `flux-general-multi` | In use; results in the [evaluation report](../../evals/reports/benchmark-report.md) |
 | LLM | OpenAI GPT-5.6 Luna (reasoning none); Phase 4 text evals compare it with Gemini 3.6 Flash | Gemini, used only if `LLM_FALLBACK` is set; off on the demo server | Decision 50 |
 | Text to speech | Sarvam `bulbul:v4-flash`, the banking voice Simran | Cartesia `sonic-3.6` | In use |
-| Post-call analysis and eval judge | A larger OpenAI or Gemini model, chosen in Phase 7 | The other vendor | Off the live path |
 | Bank and control layer | FastAPI + Supabase PostgreSQL (Mumbai), via the session pooler | In-memory stores for unit tests | — |
 | Console | React single-page app served by the bank service | — | Low-stakes choice |
 | Hosting | One EC2 instance in AWS ap-south-1 (Mumbai), systemd services behind Nginx, no Docker | Pipecat Cloud `ap-south` for the agent | — |

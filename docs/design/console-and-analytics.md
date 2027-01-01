@@ -48,7 +48,7 @@ What the human sees when a transfer rings their phone.
 
 ## The interaction record
 
-One row per call, written by the control layer during the call and completed by the post-call worker.
+One row per call, written by the control layer during the call and completed by code when it ends.
 
 | Group | Fields |
 | --- | --- |
@@ -62,18 +62,11 @@ One row per call, written by the control layer during the call and completed by 
 | Disposition | `answered`, `completed`, `transferred` or `abandoned` |
 | Quality | Clarifications, repairs, barge-ins, guard blocks, tool errors, friction score |
 | Performance | Latency p50 and p95 for the call, per-stage averages, estimated cost |
-| Summary | Two sentences, written after the call |
+| Summary | One line, built from the audit events when the call ends |
 
-## Post-call worker
+## How the record is completed
 
-Runs after each call ends, off the live path, using the stronger background model.
-
-1. Writes the two-sentence summary.
-2. Tags intents from a fixed list, plus a free-text label for anything outside it.
-3. Marks each intent resolved or unresolved.
-4. Flags the call for review if it had a guard block, a refusal or a forced escalation.
-
-The worker reads the redacted transcript only.
+There is no post-call worker and no second language model. When a call ends, code in `control/record.py` reads the call's own audit events and fills in the needs, the actions, the disposition and a one-line summary. The same call always gives the same record.
 
 ## Analytics
 
@@ -104,7 +97,7 @@ A friction score per call, then averaged per journey:
 
 The panel shows the points by signal and ranks needs by the average points of a call.
 
-**As built, 27 Dec 2026.** Both panels are computed from the audit trail when the page opens; there is no post-call worker. "Didn't catch that" and a second clarifying question count as one signal, "asked to repeat again". A caller who repeats the same information is not counted, because nothing records it. Friction inside one journey is not split by step.
+**As built, 27 Dec 2026.** Both panels are computed from the audit trail when the page opens. "Didn't catch that" and a second clarifying question count as one signal, "asked to repeat again". A caller who repeats the same information is not counted, because nothing records it. Friction inside one journey is not split by step.
 
 ### Supporting panels
 
