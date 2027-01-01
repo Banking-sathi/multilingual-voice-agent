@@ -82,7 +82,7 @@ The control layer exposes one endpoint per tool to the agent service, authentica
 | `get_loan_details()` | Outstanding, EMI, EMIs paid and left, next due date | — |
 | `get_credit_card()` | Type, last 4, outstanding, limit, available limit, due date, bill date | — |
 | `get_debit_card_status(card_hint?)` | Type, last 4, block status, the three channel switches | More than one card |
-| `get_recent_transactions(account_hint?, count≤5)` | Date, description, credit or debit, amount | More than one account |
+| `get_recent_transactions(account_hint?, count≤10, position?, dates?, type?, amount?, contains?)` | Matching transactions from every savings account, newest first: date, description, credit or debit, amount, with how many match and their totals | The hint fits more than one account |
 | `get_relationship_summary()` | Products held, with one headline figure each | — |
 | `get_past_requests()` | This customer's transfers and card actions on earlier calls, last 30 days: date, team, status | — |
 | `prepare_card_action(card_hint, action, channel?)` | Pending ID and the read-back sentence | The card is ambiguous |
