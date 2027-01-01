@@ -174,7 +174,7 @@ Two stores, both in PostgreSQL.
 | Field | Meaning |
 | --- | --- |
 | `interaction_id`, `seq`, `ts` | Which call, order, time |
-| `actor` | caller, agent, control, bank or human |
+| `actor` | caller, agent, control, bank, human or system |
 | `type` | See the list below |
 | `tool`, `args_masked` | What was asked, with identifiers masked |
 | `decision`, `reason` | allow, deny, needs verification and so on, with the reason code |
@@ -182,7 +182,7 @@ Two stores, both in PostgreSQL.
 | `result_summary`, `latency_ms`, `error` | What came back and how long it took |
 | `prev_hash`, `hash` | SHA-256 chain over the canonical event, so any edit or deletion is detectable |
 
-Event types: `call.started`, `language.set`, `intent.recognised`, `auth.challenged`, `auth.passed`, `auth.failed`, `auth.locked`, `tool.requested`, `policy.decided`, `bank.called`, `action.prepared`, `confirmation.read_back`, `confirmation.received`, `action.executed`, `action.failed`, `guard.blocked`, `escalation.triggered`, `transfer.started`, `error`, `call.ended`.
+Event types: `call.started`, `language.set`, `intent.recognised`, `auth.challenged`, `auth.passed`, `auth.failed`, `auth.locked`, `tool.requested`, `policy.decided`, `bank.called`, `action.prepared`, `confirmation.read_back`, `confirmation.received`, `action.executed`, `action.failed`, `guard.blocked`, `secret.redacted`, `feedback.received`, `escalation.triggered`, `transfer.started`, `error`, `call.ended`.
 
 These cover every item the brief lists: timestamps, recognised intent, confirmations, system calls, outcomes, errors and escalation events. The audit role can insert but not update or delete, and a `verify` endpoint recomputes the chain for a call. That check is a live demo moment.
 
