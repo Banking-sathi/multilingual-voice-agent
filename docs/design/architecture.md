@@ -48,7 +48,7 @@ Four deployable pieces: the **agent service**, the **bank service**, the **conso
 | Orchestration | Pipecat 1.18 (Python 3.11+) | LiveKit Agents 1.9 | Confirmed by research |
 | Phone line | Plivo India number, bidirectional mu-law 8 kHz stream | Exotel Voicebot applet (start KYC on day 1) | Confirmed |
 | Speech to text | Sarvam `saaras:v4` realtime, `mode="codemix"` | Deepgram `flux-general-multi` | Confirmed; our own audio test still needed |
-| LLM | OpenAI GPT-5.6 Luna (reasoning none); Phase 4 text evals compare it with Gemini 3.6 Flash | Gemini, wired as automatic failover | Decision 50 |
+| LLM | OpenAI GPT-5.6 Luna (reasoning none); Phase 4 text evals compare it with Gemini 3.6 Flash | Gemini, used only if `LLM_FALLBACK` is set; off on the demo server | Decision 50 |
 | Text to speech | Sarvam `bulbul:v4-flash`, a banking persona voice | Cartesia `sonic-3.6` | Confirmed; voice audition needed |
 | Post-call analysis and eval judge | A larger OpenAI or Gemini model, chosen in Phase 7 | The other vendor | Off the live path |
 | Bank and control layer | FastAPI + Supabase PostgreSQL (Mumbai), via the session pooler | In-memory stores for unit tests | — |
@@ -174,8 +174,8 @@ For the simplest questions there is no second pass: the bank writes the whole se
 
 | Failure | Behaviour |
 | --- | --- |
-| LLM errors or stalls | Automatic failover to the second LLM (`LLMSwitcher`), with a first-token timeout of about 2 s |
-| Speech to text or text to speech drops | Failover to the backup vendor; if both fail, a pre-recorded apology plays and the call transfers to a human |
+| LLM errors or stalls | If `LLM_FALLBACK` is set, the call moves to the second LLM (`LLMSwitcher`). It is not set on the demo server |
+| Speech to text or text to speech drops | If Sarvam refuses the first key, a second key takes over (decision 192). There is no second speech vendor, so calls fail if Sarvam is down |
 | Bank service slow or down | Tool returns `unavailable`; the agent says so, offers a retry or a transfer, and claims nothing |
 | Agent process dies mid-call | Plivo's `<Wait>` and stream status callback route the caller to a human queue |
 | Caller goes silent | One prompt, then a polite close with disposition `abandoned` |
