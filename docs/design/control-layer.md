@@ -68,7 +68,7 @@ Rules:
 - The server replies with one generic result, "verified" or "could not verify". It never says which field was wrong; leaking that was the weakest area across the stacks tested in VAmoS.
 - Three failed attempts lock verification for the call and for that customer for 30 minutes. The agent then offers a human, and the transfer carries the failed-verification flag.
 - Verification answers are never stored. The audit log records the factor type and pass or fail.
-- A caller from an unregistered number stays at L0. The agent explains that personal requests need a call from the registered number, and offers a transfer. A config flag can allow identification by spoken mobile number plus two factors for demos.
+- A caller from an unregistered number stays at L0. The agent explains that personal requests need a call from the registered number, and offers a transfer. For a demo, a number is linked to a test customer instead (below).
 - **Demo binding:** judges will call from their own phones, which are not in the data. The console can bind a phone number to a synthetic customer for a limited time. The binding is logged and labelled as a simulated registration.
 
 ## Policy table
