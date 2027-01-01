@@ -42,9 +42,9 @@ The test cases and the language samples come from the code, not from hand-writte
 
 - Data comes from the bank service's `/console` API and a server-sent event stream.
 - The live call page is projected during the demo: large type, high contrast, colour-coded verdicts.
-- A shared password protects it for the hackathon.
+- One shared password protects it. There are no user accounts or roles yet.
 
-## Backend API (built 14 Dec)
+## Backend API
 
 Served by the bank service. During `poe phone` or `poe voice`: http://127.0.0.1:8001. Auth: header `x-console-password`, or the cookie from `POST /console/login`; with no `CONSOLE_PASSWORD` set, localhost only.
 
@@ -68,7 +68,3 @@ Served by the bank service. During `poe phone` or `poe voice`: http://127.0.0.1:
 The reset restores card state from `bank.card_baseline`, which `poe data-load` writes. After migration 0007 on a database that was already loaded, run `uv run poe data-baseline` once (it changes nothing else).
 
 Friction does not yet count a caller who has to say the same thing twice.
-
-## First tasks
-
-See Day 3 and Day 4, track E, in the [build plan](../../docs/plan/build-plan.md).
