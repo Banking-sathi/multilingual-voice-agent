@@ -1,1 +1,1 @@
-"""Runners: text mode (Phase 4), simulated caller and audio mode (Phase 7)."""
+"""Runners: text mode. Scripted audio calls are in plivo_sim/."""
