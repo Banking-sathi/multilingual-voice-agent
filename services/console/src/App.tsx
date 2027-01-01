@@ -43,10 +43,26 @@ function useHash(): string {
   return hash;
 }
 
+/** The browser tab's name for each page, so several open tabs can be told apart. */
+const TITLES: Record<string, string> = {
+  "": "Home",
+  home: "Home",
+  try: "Make a test call",
+  built: "How it's built",
+  tests: "Test cases",
+  live: "Live call",
+  desk: "Agent desk",
+  calls: "Calls",
+  analytics: "Analytics",
+  customers: "Customer data",
+  demo: "Demo controls",
+};
+
 export function App() {
   // Public pages (no console password): home, how it's built, the test cases and the browser call.
   const area = useHash().replace(/^#\/?/, "").split(/[/?]/)[0];
   useEffect(() => void window.scrollTo(0, 0), [area]); // a new page starts at its top
+  useEffect(() => void (document.title = `${TITLES[area] ?? "Live call"} | AU Saathi`), [area]);
   if (area === "" || area === "home") return <Home />;
   if (area === "try") return <TryCall />;
   if (area === "built") return <Built />;
