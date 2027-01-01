@@ -117,16 +117,16 @@ Tool handlers that change bank state are registered so that a caller interruptio
 
 ### Turn-taking
 
-Starting values, to be tuned on real phone calls:
+The values in use (`services.py`, `voice/call.py` and `voice/turns.py`):
 
-| Setting | Start with | Why |
+| Setting | Value | Why |
 | --- | --- | --- |
-| End of speech | Sarvam server-side detection, `silence_duration_ms=500`, `min_speech_duration_ms=200`, `threshold=0.7` | Sarvam's default is 1000 ms, which alone would break the latency target. These apply at connect time only. |
-| Turn stop | `ExternalUserTurnStopStrategy(timeout=0.3, wait_for_transcript=True)` | Lets the speech model decide, then waits for the final text |
-| Barge-in | `MinWordsUserTurnStartStrategy(min_words=2)` as the only start strategy | "Haan" or "achha" alone does not cut the agent off |
+| End of speech | Sarvam server-side detection, `silence_duration_ms=400`, `min_speech_duration_ms=200`, `threshold=0.7` | Sarvam's default is 1000 ms, which alone would break the latency target. These apply at connect time only. |
+| Turn stop | `PatientExternalStopStrategy(timeout=0.3, wait_for_transcript=True)`, with our own voice detection as a fallback | Lets the speech model decide, then waits for the final text. An unfinished sentence gets a little longer |
+| Barge-in | Two real words or one stop word (`BackchannelAwareStartStrategy`), or 0.8 s of speech | "Haan" or "achha" alone does not cut the agent off |
 | Greeting | Caller muted until the first agent sentence completes | Line noise at pickup does not interrupt the disclosure |
 | Read-back | Caller muted for the duration of the read-back | Consent must follow a sentence the caller actually heard. Muting is used because a known Pipecat bug lets Plivo's `clearAudio` cut "uninterruptible" speech. |
-| Silence | `user_idle_timeout` of about 12 s, one gentle prompt, then a polite close | — |
+| Silence | 15 s, up to two gentle prompts, then a polite close | A silent line does not stay open |
 | Noise | Test Plivo `noiseCancellation` and Krisp on our own clips before enabling either | Vendor data shows noise filters can hurt single-speaker audio |
 
 If server-side detection cuts callers off while they read out numbers, the fallback is manual endpointing with Silero and Smart Turn v3.2, which supports Hindi.
