@@ -107,9 +107,9 @@ Callers jump between topics: a rate question, then a balance, then a card block.
 | Stage | Tools the LLM can see |
 | --- | --- |
 | **Public** (L0, L1) | `get_rate`, `search_knowledge`, `start_verification`, `submit_verification`, `transfer_to_human`, `end_call` |
-| **Verified** (L2, L3) | All of the above plus the seven data tools, `prepare_card_action`, `confirm_card_action`, `request_step_up` |
+| **Verified** (L2, L3) | The same without the two verification tools, plus the eight data tools, `prepare_card_action`, `confirm_card_action`, `request_step_up` |
 
-The swap happens once, when verification passes. Hiding tools improves accuracy; the control layer still checks every call, because visibility is not a security control. Pipecat Flows (now `pipecat.flows`) was considered and is the fallback if the single prompt proves unreliable.
+That is 6 tools before verification and 15 after it, 17 in all. The swap happens once, when verification passes. Hiding tools improves accuracy; the control layer still checks every call, because visibility is not a security control. Pipecat Flows (now `pipecat.flows`) was considered and is the fallback if the single prompt proves unreliable.
 
 Tool handlers that change bank state are registered so that a caller interruption does not cancel them mid-flight (`cancel_on_interruption=False` with a timeout).
 
