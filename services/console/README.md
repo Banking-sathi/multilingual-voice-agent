@@ -59,10 +59,12 @@ Served by the bank service. During `poe phone` or `poe voice`: http://127.0.0.1:
 | `GET /console/handoffs?status=&traffic=` | Transferred calls with context packet and last 6 lines |
 | `POST /console/handoffs/{id}` `{status: accepted\|resolved}` | Agent desk buttons |
 | `GET /console/analytics` and `/console/analytics/{panel}?traffic=&days=` | Panels: outcomes, needs, unresolved, friction, escalations, verification, actions, language, latency, controls |
+| `GET /console/customers`, `GET /console/customers/{cif_id}` | What each test customer holds; one customer with transactions |
+| `GET /demo/line` | The phone number to call |
 | `GET/POST /demo/bindings`, `POST /demo/bindings/remove` | Link a phone to a demo customer |
 | `GET /demo/sms?cif_id=` | Simulated SMS inbox |
 | `POST/DELETE /demo/faults` | Fault injection |
-| `GET /demo/reset` | How CIF0000001 to CIF0000003 differ from the loaded data: card state, locks, open read-backs, SMS, remembered language, armed fault, live calls |
+| `GET /demo/reset` | How the twelve demo customers (`DEMO_CIFS` in `demo_reset.py`) differ from the loaded data: card state, locks, open read-backs, SMS, remembered language, armed fault, live calls |
 | `POST /demo/reset` `{unlink_phones, force}` | Puts them back. Refused with 409 while a call on one of them is in progress, unless `force` |
 
 The reset restores card state from `bank.card_baseline`, which `poe data-load` writes. After migration 0007 on a database that was already loaded, run `uv run poe data-baseline` once (it changes nothing else).

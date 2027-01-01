@@ -12,6 +12,7 @@ Everything on it is labelled "SIMULATED data".
 | **Agent desk** | Transferred calls with their context packets | P0 |
 | **Calls** | Every past call, with its full record | P0 |
 | **Analytics** | Unresolved needs, friction, outcomes, latency, cost | P1 |
+| **Customer data** | What each test customer holds, view only | P1 |
 | **Demo controls** | Bind a phone number to a customer, reset data, inject faults, view simulated SMS | P0 |
 
 ### Live call
