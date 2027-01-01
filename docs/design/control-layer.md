@@ -159,7 +159,7 @@ The same pattern runs on the way in: if the caller says an OTP, PIN or CVV, the 
 | **Access control** | Session bound to one customer; agent service has no database access; separate database roles for bank data, control state and audit |
 | **Masking** | Account and card numbers leave the control layer as "ending 1234"; first name only; the LLM never receives a full identifier |
 | **Encryption** | TLS on every hop; mobile number and date of birth encrypted at rest with a keyed hash for lookup; secrets in environment variables, never in the repo |
-| **Data minimisation** | One narrow tool per need, nothing prefetched, transactions capped at five, summaries as counts and totals |
+| **Data minimisation** | One narrow tool per need, nothing prefetched, at most ten transactions in one answer, summaries as counts and totals |
 | **No secrets stored** | Keypad digits bypass speech and logs; verification answers not stored; spoken secrets redacted |
 | **Vendor exposure** | Speech vendor retention set to the shortest available; note in the README which vendors process audio and where |
 
