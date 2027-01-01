@@ -53,7 +53,7 @@ Four deployable pieces: the **agent service**, the **bank service**, the **conso
 | Post-call analysis and eval judge | A larger OpenAI or Gemini model, chosen in Phase 7 | The other vendor | Off the live path |
 | Bank and control layer | FastAPI + Supabase PostgreSQL (Mumbai), via the session pooler | In-memory stores for unit tests | — |
 | Console | React single-page app served by the bank service | — | Low-stakes choice |
-| Hosting | One VM in AWS ap-south-1 (Mumbai), Docker Compose, Caddy for TLS | Pipecat Cloud `ap-south` for the agent | — |
+| Hosting | One EC2 instance in AWS ap-south-1 (Mumbai), systemd services behind Nginx, no Docker | Pipecat Cloud `ap-south` for the agent | — |
 
 ## Call lifecycle
 
@@ -194,8 +194,8 @@ The bot is written once against a transport-neutral entry point, so the same cod
 
 ## Deployment
 
-- **Production-like:** one AWS ap-south-1 VM running Docker Compose with `agent`, `bank`, `postgres` and `caddy`. Plivo webhooks use the Mumbai origin (`#er=mumbai`).
-- **Development:** Docker Compose on a laptop, with ngrok exposing the Answer URL and WebSocket to Plivo.
+- **Production-like:** one AWS ap-south-1 instance runs the agent and the bank as systemd services behind Nginx, which handles TLS. The database is Supabase. GitHub Actions deploys it: see [infra/deploy](../../infra/deploy/README.md). Plivo webhooks use the Mumbai origin (`#er=mumbai`).
+- **Development:** both services run on a laptop through `uv run poe`, with ngrok exposing the Answer URL and WebSocket to Plivo.
 - **Concurrency:** one process with a task per call is enough for the hackathon. The scale story for the pitch is one agent container per N calls behind a load balancer, with the bank service and database scaled separately.
 - **Data location:** Plivo anchors Indian calls in Mumbai, and Sarvam runs on Azure Central India. GPT-5.6 Luna has an India-only Bedrock profile, which matters for production and is worth stating in the pitch.
 
