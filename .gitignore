@@ -3,6 +3,11 @@
 .env.*
 !.env.example
 
+# Passwords and keys saved as files
+*password*.txt
+*.pem
+*accessKeys*.csv
+
 # Python
 __pycache__/
 *.py[cod]

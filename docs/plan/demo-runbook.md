@@ -24,7 +24,7 @@ If time is cut to three minutes: steps 0, 2, 3 and 6.
 
 Thirty minutes before:
 
-- [ ] `reset_bank` run; demo customer has two accounts, a fixed deposit and an active debit card
+- [ ] Demo customers reset on the Demo controls page; the one you call as has two accounts, a fixed deposit and an active debit card
 - [ ] Demo phone linked to the demo customer in the console
 - [ ] `uv run poe system-check --site https://au-sathi.prashantsh.in` shows 0 failed (read-only, about 40 seconds, costs nothing)
 - [ ] Plivo balance positive, the number active, and its application pointing at the live site (`scripts/plivo_point.py`)

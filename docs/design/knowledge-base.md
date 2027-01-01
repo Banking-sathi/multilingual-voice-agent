@@ -4,7 +4,7 @@
 
 How the agent answers product, policy, eligibility, rate and card-benefit questions without inventing anything. This is Task 3 of the brief. Research behind it: [llm-and-knowledge-base.md](../research/llm-and-knowledge-base.md).
 
-**We author the knowledge base ourselves;** the organisers do not supply it. Every document is marked "SIMULATED — illustrative content, not AU Small Finance Bank's published terms or rates" (decision 40).
+**The product content is condensed from the three documents and the rate sheet AU Bank provided** (decision 94). One more document, `phone_service.md`, is ours: it says what this phone line can and cannot do.
 
 ## Sources
 
@@ -15,8 +15,9 @@ All in `kb/source/`:
 | `casa_td.md` | Six savings accounts, debit and credit cards, lounge access, card controls and blocking, fixed and recurring deposits, TDS, deposit insurance, complaints |
 | `assets.md` | Home, property, car, two-wheeler, personal, gold and business loans; EMIs, prepayment, missed EMIs, closure |
 | `mf_insurance_3in1.md` | Mutual funds, health and life insurance, the 3-in-1 account, and what the phone agent can and cannot do |
+| `phone_service.md` | What the line does, card controls, and where it hands over. Written by us |
 | `rates_at_a_glance.csv` | Every rate and charge on AU Bank's sheet, effective 23 April 2026, plus the few found only in its documents (their note says so): 239 rows |
-| `products.csv` | 28 products with feature tags, for recommendations |
+| `products.csv` | 29 products with feature tags, for recommendations |
 | `glossary.csv` | Hindi and Hinglish banking words mapped to the documents' vocabulary |
 
 These are the agent's only approved content. It does not answer from general knowledge about AU, even where that is probably right.
@@ -40,7 +41,7 @@ The build rejects duplicate IDs, reversed ranges and overlapping tenures, so any
 
 ## Passages in the prompt
 
-The whole knowledge base is about **6,300 tokens** (measured 11 December), far under the 40K threshold. So it goes in the cached system prompt: one LLM pass, no retrieval misses, no vector database (decision 46).
+The whole knowledge base is about 71,000 characters, which we estimate at 18,000 tokens (it was 6,300 before AU Bank's documents came in). That is still under the 40K threshold. So it goes in the cached system prompt: one LLM pass, no retrieval misses, no vector database (decision 46).
 
 `uv run poe kb-build` writes `kb/built/`:
 

@@ -35,22 +35,20 @@ flowchart TB
   plivo -- "transferred call" --> human([Human agent's phone])
 
   console[Ops console<br/>live call, agent desk, analytics] --> pg
-  worker[Post-call worker<br/>summary, intents, friction] --> pg
   evals[Eval harness<br/>text and audio modes] --> agent
 ```
 
-Four deployable pieces: the **agent service**, the **bank service**, the **console**, and **PostgreSQL**. The eval harness and post-call worker are scripts that run against them.
+Four deployable pieces: the **agent service**, the **bank service**, the **console**, and **PostgreSQL**. The eval harness is a set of scripts that run against them.
 
 ## Stack
 
 | Layer | Pick | Backup | Status |
 | --- | --- | --- | --- |
-| Orchestration | Pipecat 1.18 (Python 3.11+) | LiveKit Agents 1.9 | Confirmed by research |
+| Orchestration | Pipecat 1.18 (Python 3.12) | LiveKit Agents 1.9 | Confirmed by research |
 | Phone line | Plivo India number, bidirectional mu-law 8 kHz stream | Exotel Voicebot applet (start KYC on day 1) | Confirmed |
-| Speech to text | Sarvam `saaras:v4` realtime, `mode="codemix"` | Deepgram `flux-general-multi` | Confirmed; our own audio test still needed |
+| Speech to text | Sarvam `saaras:v4` realtime, `mode="codemix"` | Deepgram `flux-general-multi` | In use; results in the [evaluation report](../../evals/reports/benchmark-report.md) |
 | LLM | OpenAI GPT-5.6 Luna (reasoning none); Phase 4 text evals compare it with Gemini 3.6 Flash | Gemini, used only if `LLM_FALLBACK` is set; off on the demo server | Decision 50 |
-| Text to speech | Sarvam `bulbul:v4-flash`, a banking persona voice | Cartesia `sonic-3.6` | Confirmed; voice audition needed |
-| Post-call analysis and eval judge | A larger OpenAI or Gemini model, chosen in Phase 7 | The other vendor | Off the live path |
+| Text to speech | Sarvam `bulbul:v4-flash`, the banking voice Simran | Cartesia `sonic-3.6` | In use |
 | Bank and control layer | FastAPI + Supabase PostgreSQL (Mumbai), via the session pooler | In-memory stores for unit tests | — |
 | Console | React single-page app served by the bank service | — | Low-stakes choice |
 | Hosting | One EC2 instance in AWS ap-south-1 (Mumbai), systemd services behind Nginx, no Docker | Pipecat Cloud `ap-south` for the agent | — |
@@ -109,24 +107,24 @@ Callers jump between topics: a rate question, then a balance, then a card block.
 | Stage | Tools the LLM can see |
 | --- | --- |
 | **Public** (L0, L1) | `get_rate`, `search_knowledge`, `start_verification`, `submit_verification`, `transfer_to_human`, `end_call` |
-| **Verified** (L2, L3) | All of the above plus the seven data tools, `prepare_card_action`, `confirm_card_action`, `request_step_up` |
+| **Verified** (L2, L3) | The same without the two verification tools, plus the eight data tools, `prepare_card_action`, `confirm_card_action`, `request_step_up` |
 
-The swap happens once, when verification passes. Hiding tools improves accuracy; the control layer still checks every call, because visibility is not a security control. Pipecat Flows (now `pipecat.flows`) was considered and is the fallback if the single prompt proves unreliable.
+That is 6 tools before verification and 15 after it, 17 in all. The swap happens once, when verification passes. Hiding tools improves accuracy; the control layer still checks every call, because visibility is not a security control. Pipecat Flows (now `pipecat.flows`) was considered and is the fallback if the single prompt proves unreliable.
 
 Tool handlers that change bank state are registered so that a caller interruption does not cancel them mid-flight (`cancel_on_interruption=False` with a timeout).
 
 ### Turn-taking
 
-Starting values, to be tuned on real phone calls:
+The values in use (`services.py`, `voice/call.py` and `voice/turns.py`):
 
-| Setting | Start with | Why |
+| Setting | Value | Why |
 | --- | --- | --- |
-| End of speech | Sarvam server-side detection, `silence_duration_ms=500`, `min_speech_duration_ms=200`, `threshold=0.7` | Sarvam's default is 1000 ms, which alone would break the latency target. These apply at connect time only. |
-| Turn stop | `ExternalUserTurnStopStrategy(timeout=0.3, wait_for_transcript=True)` | Lets the speech model decide, then waits for the final text |
-| Barge-in | `MinWordsUserTurnStartStrategy(min_words=2)` as the only start strategy | "Haan" or "achha" alone does not cut the agent off |
+| End of speech | Sarvam server-side detection, `silence_duration_ms=400`, `min_speech_duration_ms=200`, `threshold=0.7` | Sarvam's default is 1000 ms, which alone would break the latency target. These apply at connect time only. |
+| Turn stop | `PatientExternalStopStrategy(timeout=0.3, wait_for_transcript=True)`, with our own voice detection as a fallback | Lets the speech model decide, then waits for the final text. An unfinished sentence gets a little longer |
+| Barge-in | Two real words or one stop word (`BackchannelAwareStartStrategy`), or 0.8 s of speech | "Haan" or "achha" alone does not cut the agent off |
 | Greeting | Caller muted until the first agent sentence completes | Line noise at pickup does not interrupt the disclosure |
 | Read-back | Caller muted for the duration of the read-back | Consent must follow a sentence the caller actually heard. Muting is used because a known Pipecat bug lets Plivo's `clearAudio` cut "uninterruptible" speech. |
-| Silence | `user_idle_timeout` of about 12 s, one gentle prompt, then a polite close | — |
+| Silence | 15 s, up to two gentle prompts, then a polite close | A silent line does not stay open |
 | Noise | Test Plivo `noiseCancellation` and Krisp on our own clips before enabling either | Vendor data shows noise filters can hurt single-speaker audio |
 
 If server-side detection cuts callers off while they read out numbers, the fallback is manual endpointing with Silero and Smart Turn v3.2, which supports Hindi.

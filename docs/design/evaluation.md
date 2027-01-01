@@ -10,13 +10,15 @@ The brief asks for "a small, reproducible benchmark across supported languages a
 
 ## Three run modes
 
+**As built:** text mode is the full suite, and scripted audio calls run through the Plivo simulator (`poe voice-sim`). The simulated caller was planned and not built.
+
 | Mode | What runs | Catches | Speed |
 | --- | --- | --- | --- |
 | **Text** | Scripted caller turns go straight to the LLM, tools and control layer | Tool choice, arguments, policy, grounding, wording | Minutes for the full set; run on every change |
-| **Simulated caller** | An LLM plays a customer with a persona and a goal, in text | Multi-turn behaviour, corrections, clarification, drift | Tens of minutes; run nightly |
+| **Simulated caller** (not built) | An LLM plays a customer with a persona and a goal, in text | Multi-turn behaviour, corrections, clarification, drift | Tens of minutes; run nightly |
 | **Audio** | Recorded or synthesised audio is streamed through the real phone pipeline | Speech recognition, turn-taking, barge-in, real latency | Slowest; run nightly on a subset and in full before the report |
 
-**Audio mode uses our own harness.** Pipecat Evals' audio mode does not support WebSocket-streaming speech services, which is what Sarvam uses. So a small "Plivo simulator" speaks Plivo's stream protocol to the agent's real WebSocket endpoint: it sends mu-law 8 kHz frames from a WAV file, can send keypad events, and records what comes back with timestamps. That exercises the same serializer and sample rates as a real call. Text and simulated-caller modes use Pipecat Evals where it fits.
+**Audio mode uses our own harness.** Pipecat Evals' audio mode does not support WebSocket-streaming speech services, which is what Sarvam uses. So a small "Plivo simulator" speaks Plivo's stream protocol to the agent's real WebSocket endpoint: it sends mu-law 8 kHz frames from a WAV file, can send keypad events, and records what comes back with timestamps. That exercises the same serializer and sample rates as a real call. Text mode has its own runner too (`aus_evals/runners/text.py`).
 
 ## Test sets
 
@@ -88,10 +90,10 @@ Honest failures are part of the deliverable. The brief asks for them by name.
 
 ## Reproducibility
 
-- `scripts/reset_bank` restores the database before every run.
+- The text runner restores the demo customers before every case.
 - Model names, settings, prompt version and case-file hashes are written into each run's output.
 - Audio clips and noise files are versioned in `evals/audio/`.
-- One command runs everything: `make benchmark` (text, then simulated, then audio, then the report).
+- `poe eval-text -- --runs 3` runs the text cases three times, and `poe report` writes the report from the saved results.
 
 ## Daily use
 

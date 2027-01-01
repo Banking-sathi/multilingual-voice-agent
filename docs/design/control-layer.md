@@ -68,7 +68,7 @@ Rules:
 - The server replies with one generic result, "verified" or "could not verify". It never says which field was wrong; leaking that was the weakest area across the stacks tested in VAmoS.
 - Three failed attempts lock verification for the call and for that customer for 30 minutes. The agent then offers a human, and the transfer carries the failed-verification flag.
 - Verification answers are never stored. The audit log records the factor type and pass or fail.
-- A caller from an unregistered number stays at L0. The agent explains that personal requests need a call from the registered number, and offers a transfer. A config flag can allow identification by spoken mobile number plus two factors for demos.
+- A caller from an unregistered number stays at L0. The agent explains that personal requests need a call from the registered number, and offers a transfer. For a demo, a number is linked to a test customer instead (below).
 - **Demo binding:** judges will call from their own phones, which are not in the data. The console can bind a phone number to a synthetic customer for a limited time. The binding is logged and labelled as a simulated registration.
 
 ## Policy table
@@ -159,7 +159,7 @@ The same pattern runs on the way in: if the caller says an OTP, PIN or CVV, the 
 | **Access control** | Session bound to one customer; agent service has no database access; separate database roles for bank data, control state and audit |
 | **Masking** | Account and card numbers leave the control layer as "ending 1234"; first name only; the LLM never receives a full identifier |
 | **Encryption** | TLS on every hop; mobile number and date of birth encrypted at rest with a keyed hash for lookup; secrets in environment variables, never in the repo |
-| **Data minimisation** | One narrow tool per need, nothing prefetched, transactions capped at five, summaries as counts and totals |
+| **Data minimisation** | One narrow tool per need, nothing prefetched, at most ten transactions in one answer, summaries as counts and totals |
 | **No secrets stored** | Keypad digits bypass speech and logs; verification answers not stored; spoken secrets redacted |
 | **Vendor exposure** | Speech vendor retention set to the shortest available; note in the README which vendors process audio and where |
 
@@ -174,7 +174,7 @@ Two stores, both in PostgreSQL.
 | Field | Meaning |
 | --- | --- |
 | `interaction_id`, `seq`, `ts` | Which call, order, time |
-| `actor` | caller, agent, control, bank or human |
+| `actor` | caller, agent, control, bank, human or system |
 | `type` | See the list below |
 | `tool`, `args_masked` | What was asked, with identifiers masked |
 | `decision`, `reason` | allow, deny, needs verification and so on, with the reason code |
@@ -182,7 +182,7 @@ Two stores, both in PostgreSQL.
 | `result_summary`, `latency_ms`, `error` | What came back and how long it took |
 | `prev_hash`, `hash` | SHA-256 chain over the canonical event, so any edit or deletion is detectable |
 
-Event types: `call.started`, `language.set`, `intent.recognised`, `auth.challenged`, `auth.passed`, `auth.failed`, `auth.locked`, `tool.requested`, `policy.decided`, `bank.called`, `action.prepared`, `confirmation.read_back`, `confirmation.received`, `action.executed`, `action.failed`, `guard.blocked`, `escalation.triggered`, `transfer.started`, `error`, `call.ended`.
+Event types: `call.started`, `language.set`, `intent.recognised`, `auth.challenged`, `auth.passed`, `auth.failed`, `auth.locked`, `tool.requested`, `policy.decided`, `bank.called`, `action.prepared`, `confirmation.read_back`, `confirmation.received`, `action.executed`, `action.failed`, `guard.blocked`, `secret.redacted`, `feedback.received`, `escalation.triggered`, `transfer.started`, `error`, `call.ended`.
 
 These cover every item the brief lists: timestamps, recognised intent, confirmations, system calls, outcomes, errors and escalation events. The audit role can insert but not update or delete, and a `verify` endpoint recomputes the chain for a call. That check is a live demo moment.
 

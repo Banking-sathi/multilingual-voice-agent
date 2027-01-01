@@ -82,7 +82,7 @@ The control layer exposes one endpoint per tool to the agent service, authentica
 | `get_loan_details()` | Outstanding, EMI, EMIs paid and left, next due date | — |
 | `get_credit_card()` | Type, last 4, outstanding, limit, available limit, due date, bill date | — |
 | `get_debit_card_status(card_hint?)` | Type, last 4, block status, the three channel switches | More than one card |
-| `get_recent_transactions(account_hint?, count≤5)` | Date, description, credit or debit, amount | More than one account |
+| `get_recent_transactions(account_hint?, count≤10, position?, dates?, type?, amount?, contains?)` | Matching transactions from every savings account, newest first: date, description, credit or debit, amount, with how many match and their totals | The hint fits more than one account |
 | `get_relationship_summary()` | Products held, with one headline figure each | — |
 | `get_past_requests()` | This customer's transfers and card actions on earlier calls, last 30 days: date, team, status | — |
 | `prepare_card_action(card_hint, action, channel?)` | Pending ID and the read-back sentence | The card is ambiguous |
@@ -105,4 +105,4 @@ A switch on the bank module, settable from the console and the eval harness, mak
 
 ## Reset
 
-`scripts/reset_bank` reloads the Excel data and clears runtime tables. Evals call it before each run so results are reproducible, and the demo calls it before going on stage.
+The console's Demo controls page puts the demo customers back with one click (`POST /demo/reset`): card state, locks, open read-backs and messages. The text evals restore the same state before every case, so results are reproducible. `poe data-load` reloads the whole workbook.
