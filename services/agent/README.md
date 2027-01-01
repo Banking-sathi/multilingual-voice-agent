@@ -32,6 +32,6 @@ Paths are inside `src/aus_agent/`.
 - `PlivoFrameSerializer` with `auto_hang_up=False`; hang up explicitly; for transfers call the Transfer API before closing the stream.
 - `SarvamRealtimeSTTService` with `sample_rate=8000` and `endpointing="vad"` on the constructor; `model`, `mode="codemix"` and `stream_type="fast"` in `Settings`.
 - `SarvamTTSService` with `sample_rate=8000` on the constructor; `model="bulbul:v4-flash"` and `min_buffer_size=30` in `Settings`.
-- `MinWordsUserTurnStartStrategy` as the only start strategy; `ExternalUserTurnStopStrategy` for stop.
+- Our own start and stop strategies in `voice/turns.py`, built on Pipecat's: "haan" and "hmm" do not stop the agent, and an unfinished sentence gets longer.
 - State-changing tool handlers: `cancel_on_interruption=False` with a timeout.
-- `PipelineWorker(processor_unusable_policy=ProcessorUnusablePolicy.END)`.
+- `PipelineWorker(processor_unusable_policy=ProcessorUnusablePolicy.CONTINUE)`. With `END` a refused key cut the call without a word; now the agent says sorry first (`_service_gone`).
