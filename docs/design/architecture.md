@@ -211,4 +211,6 @@ Estimate for a 3-minute call, list prices as of December 2026:
 | Phone line | 3 min × ₹0.38 | ₹1.14 |
 | **Total** | | **about ₹5.80, roughly ₹2 a minute** |
 
-Text to speech is half the bill, so short answers save money as well as time. A transferred call adds an outbound leg at ₹0.38 a minute. Measured averages are in the [evaluation report](../../evals/reports/benchmark-report.md); each call record holds its own estimate.
+This was the design estimate. From six phone calls, 25 to 27 December 2026, we now estimate ₹6.77 a call, or ₹2.26 a minute, at standard prices ([decisions.md](../plan/decisions.md), row 168).
+
+Text to speech is about half the bill, so short answers save money as well as time. A transferred call adds an outbound leg at ₹0.38 a minute. Measured averages are in the [evaluation report](../../evals/reports/benchmark-report.md); each call record holds its own estimate.
