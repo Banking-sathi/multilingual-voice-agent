@@ -105,4 +105,4 @@ A switch on the bank module, settable from the console and the eval harness, mak
 
 ## Reset
 
-`scripts/reset_bank` reloads the Excel data and clears runtime tables. Evals call it before each run so results are reproducible, and the demo calls it before going on stage.
+The console's Demo controls page puts the demo customers back with one click (`POST /demo/reset`): card state, locks, open read-backs and messages. The text evals restore the same state before every case, so results are reproducible. `poe data-load` reloads the whole workbook.
