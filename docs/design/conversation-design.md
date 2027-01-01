@@ -78,7 +78,7 @@ The miss counter is kept in code, not left to the LLM's memory. Two misses on th
 ## Verification wording
 
 - **Explain why, once**: "Aapki suraksha ke liye ek choti si jaanch."
-- **Ask for one factor**: "Apni date of birth keypad par daaliye, aath ank, phir hash dabaiye. Ya bol kar bata dijiye."
+- **Ask for one factor**: "Apni date of birth keypad par daaliye, aath ank, phir hash dabaiye. Ya apne debit card ke aakhri 4 ank daaliye." Spoken digits are not accepted: they are hidden before the LLM sees them, and the agent asks for the keypad.
 - **Generic failure**: "Yeh details match nahi hui." Never which detail.
 - **After lockout**: "Main abhi verify nahi kar pa rahi. Main aapko apni team se jod deti hoon."
 - **Never ask for** OTP, PIN, CVV, password or a full card number by voice. If the caller offers one: "Kripya yeh kisi ko na batayein. AU kabhi call par OTP ya PIN nahi maangta."
