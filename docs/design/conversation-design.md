@@ -70,7 +70,7 @@ Speech recognition on phone audio drops digits and amounts often enough that eve
 | Did not catch it | One short clarification, worded differently from the last one: "Maaf kijiye, awaaz saaf nahi aayi. Ek baar phir bataiye?" |
 | Second miss on the same point | Offer the keypad if it is a number, or a human: "Main aapko apni team se jod sakti hoon." |
 | Caller says the agent got it wrong | Apologise once, restate what was understood, ask what to change |
-| Silence | After about 12 seconds: "Kya aap line par hain?" Then a polite close |
+| Silence | After 15 seconds: "Kya aap line par hain?" Once more after another 15, then a polite close |
 | Off-topic or abusive | One redirect to banking help, then offer a human or close |
 
 The miss counter is kept in code, not left to the LLM's memory. Two misses on the same point trigger the human offer.
