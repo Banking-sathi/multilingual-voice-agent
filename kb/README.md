@@ -1,6 +1,6 @@
 # Knowledge base
 
-We author the knowledge base ourselves; the organisers do not supply it. Every document is marked **"SIMULATED — illustrative content, not AU Small Finance Bank's published terms or rates"**.
+The content is condensed from the documents and the rate sheet AU Small Finance Bank provided for this project (decision 94). It belongs to the bank and is not covered by this repository's MIT licence. The agent is a prototype: check any rate or term with the bank before relying on it.
 
 | File in `source/` | Covers |
 | --- | --- |
