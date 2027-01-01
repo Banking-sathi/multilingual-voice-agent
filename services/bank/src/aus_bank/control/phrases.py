@@ -24,11 +24,6 @@ def _digits(last4: str) -> str:
     return " ".join(last4)
 
 
-def card_label(kind: CardKind, last4: str, card_type: str) -> str:
-    label = f"{kind.value} card ending {_digits(last4)}"
-    return f"{label} ({card_type})" if card_type else label  # some cards have no type on record
-
-
 # --- verification --------------------------------------------------------------
 
 
