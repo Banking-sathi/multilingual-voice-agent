@@ -109,3 +109,7 @@ AU Bank's workbook of dummy data is not in this repository. Without it, the same
 - [Sample audit trail](evals/reports/sample-audit-trail.md): one call, decision by decision
 - [Architecture](docs/design/architecture.md) and [control layer](docs/design/control-layer.md): the design in detail
 - [Known limits](docs/limits.md): what is simulated, and what it cannot do
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The licence does not cover the product and rate content in `kb/`, which is condensed from documents AU Small Finance Bank provided, or AU Small Finance Bank's name and logo. Those belong to the bank.
