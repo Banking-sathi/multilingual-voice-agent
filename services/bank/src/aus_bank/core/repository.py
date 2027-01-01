@@ -56,15 +56,6 @@ async def list_credit_cards(conn, cif_id: str) -> list[Row]:
     return [dict(r) for r in rows]
 
 
-async def recent_transactions(conn, cif_id: str, account_no: str, limit: int) -> list[Row]:
-    rows = await conn.fetch(
-        "SELECT txn_date, description, cr_dr, amount, product FROM bank.transactions"
-        " WHERE cif_id = $1 AND account_no = $2 ORDER BY txn_date DESC, txn_id DESC LIMIT $3",
-        cif_id, account_no, limit,
-    )  # fmt: skip
-    return [dict(r) for r in rows]
-
-
 async def search_transactions(
     conn, cif_id: str, account_nos: list[str], cr_dr: str | None, low, high, since, until,
     contains: str | None,
